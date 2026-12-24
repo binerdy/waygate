@@ -18,7 +18,7 @@ public sealed class AppServices
         this.store = store;
         this.Settings = settings;
         this.Packs = packs;
-        this.Campaigns = new CampaignLibrary(DataDirectory);
+        this.Campaigns = new CampaignLibrary(DataDirectory) { NameFirstPlaythrough = () => Tr("Playthrough 1") };
         this.Sounds.IsOn = settings.HasSound;
     }
 

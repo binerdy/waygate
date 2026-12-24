@@ -18,6 +18,8 @@ public sealed class CampaignLibrary(string dataDirectory)
     private readonly string own = Path.Combine(dataDirectory, "campaigns");
     private readonly string joined = Path.Combine(dataDirectory, "joined");
 
+    public Func<string> NameFirstPlaythrough { get; init; } = () => CampaignStore.FirstPlaythrough;
+
     public string BackupFolder => Path.Combine(dataDirectory, "backups");
 
     public static string NewPlaythrough(string path, string name)
@@ -47,7 +49,7 @@ public sealed class CampaignLibrary(string dataDirectory)
     public async Task<CampaignSession> CreateAsync(CampaignInfo info, RulePack pack)
     {
         ArgumentNullException.ThrowIfNull(info);
-        var session = new CampaignSession(CampaignStore.Open(FreeFolder(this.own, info.Name)), pack, TimeProvider.System, backupFolder: this.BackupFolder);
+        var session = new CampaignSession(CampaignStore.Open(FreeFolder(this.own, info.Name), firstName: this.NameFirstPlaythrough()), pack, TimeProvider.System, backupFolder: this.BackupFolder);
         await session.SendAsync(new PutDocument(info, "Create the campaign"));
         CampaignGuide.PutInto(session.Store.Path);
         return session;
@@ -67,7 +69,7 @@ public sealed class CampaignLibrary(string dataDirectory)
 
         var pack = packs.FirstOrDefault(p => p.Id == packId) ?? throw new RuleException($"This campaign needs the rule pack \"{packId}\", which is not installed.");
         CampaignGuide.PutInto(path);
-        return new CampaignSession(CampaignStore.Open(path, playthrough), pack, TimeProvider.System, backupFolder: this.BackupFolder);
+        return new CampaignSession(CampaignStore.Open(path, playthrough, this.NameFirstPlaythrough()), pack, TimeProvider.System, backupFolder: this.BackupFolder);
     }
 
     public RemoteSession Join(string invitationText, PlayerIdentity identity)

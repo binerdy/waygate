@@ -11,8 +11,8 @@ public sealed class CampaignStore : IDisposable
 {
     public const string Extension = ".waygate";
     public const string PlaythroughFolder = "playthroughs";
+    public const string FirstPlaythrough = "Playthrough 1";
 
-    private const string FirstPlaythrough = "Playthrough 1";
     private const string InfoFile = "campaign.yaml";
     private const string StartFolder = "start";
     private const string SystemFolder = "system";
@@ -81,10 +81,10 @@ public sealed class CampaignStore : IDisposable
         }
     }
 
-    public static CampaignStore Open(string path, string? playthrough = null)
+    public static CampaignStore Open(string path, string? playthrough = null, string firstName = FirstPlaythrough)
     {
         Directory.CreateDirectory(path);
-        return new CampaignStore(path, playthrough ?? Playthroughs(path).Select(p => p.Name).FirstOrDefault() ?? FirstPlaythrough);
+        return new CampaignStore(path, playthrough ?? Playthroughs(path).Select(p => p.Name).FirstOrDefault() ?? firstName);
     }
 
     // The one played last comes first.
