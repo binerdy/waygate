@@ -250,6 +250,7 @@ public sealed partial class PlayerView(CampaignState state, string memberId)
         return pending with
         {
             Question = source.Name.Length > 0 ? pending.Question.Replace(source.Name, this.NameOf(source), StringComparison.Ordinal) : pending.Question,
+            Damage = [],
             AttackRoll = battle.HidesFoeRolls && source.Side != Side.Heroes ? null : pending.AttackRoll,
         };
     }

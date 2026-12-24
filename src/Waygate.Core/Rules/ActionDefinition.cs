@@ -29,6 +29,9 @@ public sealed record ActionDefinition
 
     public IReadOnlyList<DamagePart> Damage { get; init; } = [];
 
+    // Replaces the dice of the first damage as the hero grows.
+    public IReadOnlyList<string> DamageByLevel { get; init; } = [];
+
     public string? Healing { get; init; }
 
     public ActionArea? Area { get; init; }
@@ -38,6 +41,10 @@ public sealed record ActionDefinition
     public int MaxTargets { get; init; } = 1;
 
     public IReadOnlyList<string> Conditions { get; init; } = [];
+
+    public IReadOnlyList<string> EndsConditions { get; init; } = [];
+
+    public bool Stabilizes { get; init; }
 
     public ReactionTrigger Trigger { get; init; }
 
@@ -54,4 +61,23 @@ public sealed record ActionDefinition
     public string? ResourceId { get; init; }
 
     public int ResourceCost { get; init; } = 1;
+
+    // Goes on for the targets, or for whoever uses it when there are none.
+    public LastingEffect? Effect { get; init; }
+
+    // Dice for hit points that are shared out, starting with the weakest, as sleep does.
+    public string? HitPointPool { get; init; }
+
+    public bool GrantsAction { get; init; }
+
+    public bool IsPrecise { get; init; }
+
+    public bool UsesStrength { get; init; }
+
+    public bool RerollsLowDamage { get; init; }
+
+    public bool IsOffHand { get; init; }
+
+    // Works while resting, not in a battle.
+    public bool IsForRests { get; init; }
 }

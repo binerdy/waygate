@@ -124,6 +124,9 @@ public sealed class BattleTests
         this.table.Dice.Then(6, 4, 2, 20, 1);
 
         this.table.As(TestTable.BenMember, new UseAction(battle.Id, "hero-ben", "spell-burst", []) { AreaCell = new Cell(2, 2), SpellLevel = 2 });
+        var own = Assert.Single(this.table.Battle(battle.Id).Pending);
+        this.table.Refused(TestTable.BenMember, new AnswerReaction(battle.Id, own.Id, null));
+        this.table.As(TestTable.AnnaMember, new AnswerReaction(battle.Id, own.Id, null));
         var after = this.table.Battle(battle.Id);
 
         Assert.Equal(12 + 40 - 12 - 6, after.Find("hero-anna")!.HitPoints + after.Find("goblin")!.HitPoints);

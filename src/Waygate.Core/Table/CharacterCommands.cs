@@ -24,7 +24,6 @@ internal static class CharacterCommands
             case GrantLevel grant: Grant(context, grant.CharacterIds); break;
             case RollHitPoints roll: RollHitPoints(context, roll.CharacterId); break;
             case TrackCharacter track: Track(context, track); break;
-            case TakeRest rest: Rest(context, rest); break;
             default: return false;
         }
 
@@ -74,7 +73,13 @@ internal static class CharacterCommands
     private static void Save(CommandContext context, Character edited)
     {
         var known = context.RequireOwnCharacter(edited.Id);
-        context.Put(context.Actor.IsDungeonMaster ? edited : Merge(context, known, edited));
+        var saved = context.Actor.IsDungeonMaster ? edited : Grow(context, known, Merge(context, known, edited));
+        context.Put(saved);
+        if (!context.Actor.IsDungeonMaster && known.IsSettled && BaggageChange.Between(known, saved, context.Pack) is { Length: > 0 } change)
+        {
+            context.Log(LogKind.Character, $"{known.Name}, belongings: {change}.", [known.Id]);
+        }
+
         context.Label = $"Edit {known.Name}";
     }
 
@@ -104,17 +109,23 @@ internal static class CharacterCommands
             return written;
         }
 
-        return written with
+        var chosen = known.IsSettled
+            ? written with { SubclassId = known.SubclassId ?? edited.SubclassId }
+            : written with
+            {
+                SpeciesId = edited.SpeciesId,
+                ClassId = edited.ClassId,
+                SubclassId = edited.SubclassId,
+                BackgroundId = edited.BackgroundId,
+                BaseAbilities = edited.BaseAbilities,
+                FreeSpeciesBonuses = edited.FreeSpeciesBonuses,
+            };
+        return chosen with
         {
             Name = TableCommands.Limit(edited.Name, MaxNameLength),
-            SpeciesId = edited.SpeciesId,
-            ClassId = edited.ClassId,
-            SubclassId = edited.SubclassId,
-            BackgroundId = edited.BackgroundId,
-            BaseAbilities = edited.BaseAbilities,
-            FreeSpeciesBonuses = edited.FreeSpeciesBonuses,
             Improvements = edited.Improvements,
             SkillIds = edited.SkillIds,
+            ChoiceIds = edited.ChoiceIds,
             ExpertiseIds = edited.ExpertiseIds,
             FeatIds = edited.FeatIds,
             SpellIds = edited.SpellIds,
@@ -160,23 +171,28 @@ internal static class CharacterCommands
             return;
         }
 
-        var approved = character with { Status = CharacterStatus.Approved, Comments = comments };
+        var approved = character with { Status = CharacterStatus.Approved, Comments = comments, IsSettled = true };
         var maximum = context.Sheet(approved).MaxHitPoints;
-        var isNew = approved.HitPoints <= 0 || approved.Level == 1;
-        context.Put(approved with { HitPoints = isNew ? maximum : Math.Min(maximum, approved.HitPoints + Gained(context, approved)) });
+        var isNew = !character.IsSettled && (approved.HitPoints <= 0 || approved.Level == 1);
+        context.Put(approved with { HitPoints = isNew ? maximum : Math.Min(maximum, approved.HitPoints) });
         context.Log(LogKind.Character, $"{character.Name} is approved.", [character.Id]);
         context.Label = $"Approve {character.Name}";
     }
 
-    private static int Gained(CommandContext context, Character character) =>
-        character.Level < 2 ? 0 : context.Sheet(character).MaxHitPoints - context.Sheet(character with { Level = character.Level - 1 }).MaxHitPoints;
+    // More hit points at most are more hit points now, except for whoever lies on the ground.
+    private static Character Grow(CommandContext context, Character before, Character after)
+    {
+        var gained = context.Sheet(after).MaxHitPoints - context.Sheet(before).MaxHitPoints;
+        return before is { IsSettled: true, HitPoints: > 0 } ? after with { HitPoints = Math.Max(1, after.HitPoints + gained) } : after;
+    }
 
     private static void Grant(CommandContext context, IReadOnlyList<string> characterIds)
     {
         context.RequireDungeonMaster();
         foreach (var character in characterIds.Select(context.Require<Character>).Where(c => c.Level < 20))
         {
-            context.Put(character with { Level = character.Level + 1, Status = CharacterStatus.ChangesRequested });
+            var known = character with { IsSettled = character.IsSettled || character.Status == CharacterStatus.Approved };
+            context.Put(Grow(context, known, known with { Level = known.Level + 1, Status = CharacterStatus.ChangesRequested }));
             context.Signal(new TableSignal { Kind = SignalKind.LevelUp, Text = character.Name, Amount = character.Level + 1, CharacterIds = [character.Id] });
             context.Log(LogKind.Character, string.Create(CultureInfo.InvariantCulture, $"{character.Name} reaches level {character.Level + 1}!"), [character.Id]);
         }
@@ -195,7 +211,7 @@ internal static class CharacterCommands
 
         var roll = new DiceExpression([new DiceTerm(1, context.Pack.FindClass(character.ClassId)?.HitDie ?? 8, 0, false)], 0).Roll(context.Dice);
         context.Throw(roll, character.Name, "Hit points", character.Id);
-        context.Put(character with { HitPointRolls = [.. character.HitPointRolls, roll.Total] });
+        context.Put(Grow(context, character, character with { HitPointRolls = [.. character.HitPointRolls, roll.Total] }));
         context.Log(LogKind.Character, string.Create(CultureInfo.InvariantCulture, $"{character.Name} rolled {roll.Total} for hit points."), [character.Id], roll: roll);
         context.Label = "Roll hit points";
     }
@@ -226,28 +242,6 @@ internal static class CharacterCommands
         context.Actor.IsDungeonMaster
             ? used
             : context.Sheet(character).Resources.Where(r => used.ContainsKey(r.Id)).ToDictionary(r => r.Id, r => Math.Clamp(used[r.Id], 0, r.Maximum));
-
-    private static void Rest(CommandContext context, TakeRest rest)
-    {
-        context.RequireDungeonMaster();
-        foreach (var character in rest.CharacterIds.Select(context.Require<Character>).ToList())
-        {
-            var sheet = context.Sheet(character);
-            var isLong = rest.Kind == RestKind.LongRest;
-            var kept = character.ResourcesUsed.Where(u => !isLong && sheet.Resources.Any(r => r.Id == u.Key && r.Recovery == RestKind.LongRest)).ToDictionary(u => u.Key, u => u.Value);
-            var rested = character with { ResourcesUsed = kept };
-            if (isLong)
-            {
-                rested = rested.WithHitPoints(sheet.MaxHitPoints) with { TemporaryHitPoints = 0, SlotsUsed = [], HitDiceUsed = Math.Max(0, character.HitDiceUsed - Math.Max(1, character.Level / 2)) };
-            }
-
-            context.Put(rested);
-            context.Log(LogKind.Character, $"{character.Name} finishes a {(isLong ? "long" : "short")} rest.", [character.Id]);
-        }
-
-        context.Signal(new TableSignal { Kind = SignalKind.Rest, Amount = rest.Kind == RestKind.LongRest ? 1 : 0, CharacterIds = rest.CharacterIds });
-        context.Label = "Rest";
-    }
 
     private static void RequireEditable(CommandContext context, Character character)
     {

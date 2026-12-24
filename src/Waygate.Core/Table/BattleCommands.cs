@@ -2,7 +2,6 @@
 using Waygate.Core.Campaigns;
 using Waygate.Core.Catalog;
 using Waygate.Core.Characters;
-using Waygate.Core.Rules;
 
 namespace Waygate.Core.Table;
 
@@ -34,21 +33,32 @@ internal static class BattleCommands
         foreach (var change in context.Changes)
         {
             if (change is { Before: Character before, After: Character after } &&
-                (before.HitPoints != after.HitPoints || before.TemporaryHitPoints != after.TemporaryHitPoints || !before.Conditions.SequenceEqual(after.Conditions)))
+                !ReferenceEquals(before, after))
             {
-                MirrorToBattles(context, after);
+                MirrorToBattles(context, before, after);
             }
         }
     }
 
-    private static void MirrorToBattles(CommandContext context, Character character)
+    private static void MirrorToBattles(CommandContext context, Character before, Character character)
     {
+        var (was, now) = (context.Sheet(before), context.Sheet(character));
         foreach (var battle in context.All<Battle>().Where(b => b.Status is BattleStatus.Initiative or BattleStatus.Running).ToList())
         {
             if (battle.Combatants.FirstOrDefault(c => c.CharacterId == character.Id) is { } token)
             {
-                var changed = token.WithHitPoints(character.HitPoints) with { TemporaryHitPoints = character.TemporaryHitPoints, Conditions = character.Conditions };
-                Play(context, battle, turn => turn.Replace(changed));
+                var changed = token.WithHitPoints(character.HitPoints) with
+                {
+                    TemporaryHitPoints = character.TemporaryHitPoints,
+                    Conditions = character.Conditions,
+                    Effects = character.Effects,
+                    ArmorClass = token.ArmorClass + now.ArmorClass - was.ArmorClass,
+                    MaxHitPoints = token.MaxHitPoints + now.MaxHitPoints - was.MaxHitPoints,
+                };
+                if (changed != token)
+                {
+                    Play(context, battle, turn => turn.Replace(changed));
+                }
             }
         }
     }
@@ -160,7 +170,7 @@ internal static class BattleCommands
         var combatant = RequireControl(context, battle, use.CombatantId);
         var ignoresRules = use.IgnoresRules && context.Actor.IsDungeonMaster;
         var action = combatant.Actions.FirstOrDefault(a => a.Id == use.ActionId);
-        var level = action is null ? 0 : LevelFor(context, combatant, action, use.SpellLevel);
+        var level = action is null ? 0 : Expenses.LevelFor(context, combatant.CharacterId, action, use.SpellLevel);
         if (!context.Actor.IsDungeonMaster)
         {
             RequireFairUse(battle, use);
@@ -168,13 +178,13 @@ internal static class BattleCommands
 
         if (action is not null && !ignoresRules)
         {
-            RequireResources(context, combatant, action, level);
+            Expenses.Require(context, combatant.CharacterId, action, level);
         }
 
         Run(context, battle, turn => turn.Use(combatant.Id, use.ActionId, use.TargetIds, use.AreaCell, level, ignoresRules));
         if (action is not null && !ignoresRules)
         {
-            SpendResources(context, combatant, action, level);
+            Expenses.Spend(context, combatant.CharacterId, action, level);
         }
 
         context.Label = $"{combatant.Name}: {action?.Name ?? "action"}";
@@ -188,13 +198,13 @@ internal static class BattleCommands
         var action = reactor.Actions.FirstOrDefault(a => a.Id == answer.ActionId);
         if (action is not null)
         {
-            RequireResources(context, reactor, action, action.SpellLevel);
+            Expenses.Require(context, reactor.CharacterId, action, action.SpellLevel);
         }
 
         Run(context, battle, turn => turn.Answer(answer.ReactionId, answer.ActionId));
         if (action is not null)
         {
-            SpendResources(context, reactor, action, action.SpellLevel);
+            Expenses.Spend(context, reactor.CharacterId, action, action.SpellLevel);
         }
 
         context.Label = "React";
@@ -302,6 +312,11 @@ internal static class BattleCommands
         var battle = context.Require<Battle>(battleId);
         var (isForEveryone, characterIds) = AudienceOf(context, battle);
         context.Put(battle with { Status = BattleStatus.Finished, Pending = [], Suspended = null, CurrentId = null });
+        foreach (var hero in battle.Combatants.Select(c => context.Find<Character>(c.CharacterId)).OfType<Character>().ToList())
+        {
+            context.Put(hero with { Conditions = PassingConditions.AfterBattle(hero.Conditions, hero.HitPoints <= 0), Effects = [.. hero.Effects.Where(e => !e.EndsWithBattle)] });
+        }
+
         if (context.Find<Scene>(Scene.FixedId)?.TargetId == battleId)
         {
             context.Put(new Scene());
@@ -324,11 +339,11 @@ internal static class BattleCommands
         return seen.Exists(c => c.Side == Side.Foes) && seen.TrueForAll(c => c.Side != Side.Foes || c.IsDown || c.IsDead) ? 1 : 0;
     }
 
-    private static void Run(CommandContext context, Battle battle, Action<BattleTurn> play) => Store(context, Play(context, battle, play));
+    private static void Run(CommandContext context, Battle battle, Action<BattleTurn> play) => Store(context, battle, Play(context, battle, play));
 
     private static Battle Play(CommandContext context, Battle battle, Action<BattleTurn> play)
     {
-        var turn = new BattleTurn(battle, context.Find<GameMap>(battle.MapId), context.Dice) { SkinOf = c => context.SkinFor(c.CharacterId), IsForPlayer = !context.Actor.IsDungeonMaster };
+        var turn = new BattleTurn(battle, context.Find<GameMap>(battle.MapId), context.Dice) { SkinOf = c => context.SkinFor(c.CharacterId), IsForPlayer = !context.Actor.IsDungeonMaster, RollsOwnSaves = c => context.Find<Character>(c.CharacterId)?.MemberId is not null };
         play(turn);
         var (isForEveryone, characterIds) = AudienceOf(context, battle);
         foreach (var signal in turn.Signals)
@@ -357,17 +372,33 @@ internal static class BattleCommands
         return scene.CharacterIds.Count == 0 ? new Audience(true, heroes) : new Audience(false, scene.CharacterIds);
     }
 
-    private static void Store(CommandContext context, Battle battle)
+    private static void Store(CommandContext context, Battle before, Battle battle)
     {
-        context.Put(battle);
-        foreach (var token in battle.Combatants.Where(c => c.CharacterId is not null))
+        foreach (var token in battle.Combatants)
         {
-            if (context.Find<Character>(token.CharacterId) is { } character &&
-                (character.HitPoints != token.HitPoints || character.TemporaryHitPoints != token.TemporaryHitPoints || !character.Conditions.SequenceEqual(token.Conditions)))
+            if (context.Find<Character>(token.CharacterId) is not { } character)
             {
-                context.Put(character with { HitPoints = token.HitPoints, TemporaryHitPoints = token.TemporaryHitPoints, Conditions = token.Conditions });
+                continue;
+            }
+
+            var changed = character with { HitPoints = token.HitPoints, TemporaryHitPoints = token.TemporaryHitPoints, Conditions = token.Conditions, Effects = token.Effects };
+            if (before.Find(token.Id)?.Talents.StaysUpWith is { } used && token.Talents.StaysUpWith is null)
+            {
+                changed = changed.WithUsed(used, 1);
+            }
+
+            if (changed != character)
+            {
+                context.Put(changed);
+            }
+
+            if (!ReferenceEquals(character.Effects, token.Effects))
+            {
+                battle = battle.With(token with { ArmorClass = token.ArmorClass + context.Sheet(changed).ArmorClass - context.Sheet(character).ArmorClass });
             }
         }
+
+        context.Put(battle);
     }
 
     private static Combatant RequireControl(CommandContext context, Battle battle, string? combatantId)
@@ -400,57 +431,5 @@ internal static class BattleCommands
         {
             throw new RuleException("Choose a target you can see.");
         }
-    }
-
-    private static int LevelFor(CommandContext context, Combatant combatant, ActionDefinition action, int wanted)
-    {
-        const int Highest = 9;
-        if (action is not { IsSpell: true, SpellLevel: > 0 })
-        {
-            return action.SpellLevel;
-        }
-
-        var highest = context.Find<Character>(combatant.CharacterId) is { } character ? context.Sheet(character).Slots.Select(s => s.Level).DefaultIfEmpty(0).Max() : Highest;
-        return Math.Clamp(wanted, action.SpellLevel, Math.Max(action.SpellLevel, Math.Min(highest, Highest)));
-    }
-
-    private static void RequireResources(CommandContext context, Combatant combatant, ActionDefinition action, int level)
-    {
-        if (context.Find<Character>(combatant.CharacterId) is not { } character)
-        {
-            return;
-        }
-
-        var sheet = context.Sheet(character);
-        if (action is { IsSpell: true, SpellLevel: > 0 } && sheet.Slots.FirstOrDefault(s => s.Level == level) is not { Left: > 0 })
-        {
-            throw new RuleException("No spell slot of that level is left.");
-        }
-
-        if (action.ResourceId is { } id && sheet.Resources.FirstOrDefault(r => r.Id == id) is { } resource && resource.Left < action.ResourceCost)
-        {
-            throw new RuleException($"Not enough {resource.Name} left.");
-        }
-    }
-
-    private static void SpendResources(CommandContext context, Combatant combatant, ActionDefinition action, int level)
-    {
-        if (context.Find<Character>(combatant.CharacterId) is not { } character)
-        {
-            return;
-        }
-
-        if (action is { IsSpell: true, SpellLevel: > 0 })
-        {
-            var used = Enumerable.Range(0, Math.Max(level, character.SlotsUsed.Count)).Select(i => (character.SlotsUsed.Count > i ? character.SlotsUsed[i] : 0) + (i == level - 1 ? 1 : 0));
-            character = character with { SlotsUsed = [.. used] };
-        }
-
-        if (action.ResourceId is { } id)
-        {
-            character = character with { ResourcesUsed = new Dictionary<string, int>(character.ResourcesUsed) { [id] = character.ResourcesUsed.GetValueOrDefault(id) + action.ResourceCost } };
-        }
-
-        context.Put(character);
     }
 }

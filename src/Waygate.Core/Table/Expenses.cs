@@ -1,0 +1,56 @@
+﻿using Waygate.Core.Characters;
+using Waygate.Core.Rules;
+
+namespace Waygate.Core.Table;
+
+// Spell slots and limited uses. Creatures have none to count.
+internal static class Expenses
+{
+    private const int HighestLevel = 9;
+
+    public static int LevelFor(CommandContext context, string? characterId, ActionDefinition action, int wanted)
+    {
+        if (action is not { IsSpell: true, SpellLevel: > 0 })
+        {
+            return action.SpellLevel;
+        }
+
+        var highest = context.Find<Character>(characterId) is { } character ? context.Sheet(character).Slots.Select(s => s.Level).DefaultIfEmpty(0).Max() : HighestLevel;
+        return Math.Clamp(wanted, action.SpellLevel, Math.Max(action.SpellLevel, Math.Min(highest, HighestLevel)));
+    }
+
+    public static void Require(CommandContext context, string? characterId, ActionDefinition action, int level)
+    {
+        if (context.Find<Character>(characterId) is not { } character)
+        {
+            return;
+        }
+
+        var sheet = context.Sheet(character);
+        if (action is { IsSpell: true, SpellLevel: > 0 } && sheet.Slots.FirstOrDefault(s => s.Level == level) is not { Left: > 0 })
+        {
+            throw new RuleException("No spell slot of that level is left.");
+        }
+
+        if (action.ResourceId is { } id && sheet.Resources.FirstOrDefault(r => r.Id == id) is { } resource && resource.Left < action.ResourceCost)
+        {
+            throw new RuleException($"{resource.Name}: used up until the next rest.");
+        }
+    }
+
+    public static void Spend(CommandContext context, string? characterId, ActionDefinition action, int level)
+    {
+        if (context.Find<Character>(characterId) is not { } character)
+        {
+            return;
+        }
+
+        if (action is { IsSpell: true, SpellLevel: > 0 })
+        {
+            var used = Enumerable.Range(0, Math.Max(level, character.SlotsUsed.Count)).Select(i => (character.SlotsUsed.Count > i ? character.SlotsUsed[i] : 0) + (i == level - 1 ? 1 : 0));
+            character = character with { SlotsUsed = [.. used] };
+        }
+
+        context.Put(action.ResourceId is { } id ? character.WithUsed(id, action.ResourceCost) : character);
+    }
+}

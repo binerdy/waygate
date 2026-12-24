@@ -91,7 +91,7 @@ public sealed class CampaignEngine(CampaignState state, RulePack pack, IDiceSour
             return;
         }
 
-        if (TableCommands.TryHandle(context, command) || CharacterCommands.TryHandle(context, command))
+        if (TableCommands.TryHandle(context, command) || CharacterCommands.TryHandle(context, command) || AdventureCommands.TryHandle(context, command))
         {
             BattleCommands.MirrorChanges(context);
         }

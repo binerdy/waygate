@@ -10,6 +10,13 @@ public sealed record WeaponProfile
 
     public bool IsRanged { get; init; }
 
+    public bool IsLight { get; init; }
+
+    public bool IsTwoHanded { get; init; }
+
+    // Damage when a versatile weapon is held in both hands.
+    public string? TwoHandedDamage { get; init; }
+
     public int ReachFeet { get; init; } = 5;
 
     public int RangeFeet { get; init; }

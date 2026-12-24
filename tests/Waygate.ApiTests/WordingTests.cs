@@ -20,7 +20,7 @@ public sealed partial class WordingTests
         .. EntryKind.BuiltIn, EntryKind.Hero, EntryKind.Battle, .. LookAnimation.All, .. DiceSkin.All.Select(s => s.Name), "Tavern", "Pirate", "Wizard",
         "Story", "Abilities", "Class and skills", "Spells", "Equipment", "Something else", "Rules",
         "Acrobatics", "Animal Handling", "Arcana", "Athletics", "Deception", "History", "Insight", "Intimidation", "Investigation", "Medicine", "Nature", "Perception", "Performance", "Persuasion", "Religion", "Sleight of Hand", "Stealth", "Survival",
-        "Blinded", "Charmed", "Deafened", "Exhaustion", "Frightened", "Grappled", "Incapacitated", "Invisible", "Paralyzed", "Petrified", "Poisoned", "Prone", "Restrained", "Stunned", "Unconscious", "Concentration",
+        "Blinded", "Charmed", "Deafened", "Exhaustion", "Frightened", "Grappled", "Hidden", "Incapacitated", "Invisible", "Paralyzed", "Petrified", "Poisoned", "Prone", "Restrained", "Stunned", "Unconscious", "Concentration",
         "acid", "bludgeoning", "cold", "fire", "force", "lightning", "necrotic", "piercing", "poison", "psychic", "radiant", "slashing", "thunder",
     ];
 

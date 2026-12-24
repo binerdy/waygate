@@ -1,19 +1,27 @@
-﻿using Waygate.Core.Catalog;
+﻿using System.Globalization;
+using System.Text.RegularExpressions;
+using Waygate.Core.Catalog;
 using Waygate.Core.Characters;
 using Waygate.Core.Dice;
 using Waygate.Core.Rules;
 
 namespace Waygate.Core.Battles;
 
-public static class CombatantFactory
+public static partial class CombatantFactory
 {
+    public static string IdOf(Character character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        return $"hero-{character.Id}";
+    }
+
     public static Combatant From(CharacterSheet sheet)
     {
         ArgumentNullException.ThrowIfNull(sheet);
         var character = sheet.Character;
         return new Combatant
         {
-            Id = $"hero-{character.Id}",
+            Id = IdOf(character),
             Name = character.Name,
             Side = Side.Heroes,
             CharacterId = character.Id,
@@ -29,8 +37,14 @@ public static class CombatantFactory
             InitiativeBonus = sheet.Initiative,
             AttacksPerAction = sheet.AttacksPerAction,
             Conditions = character.Conditions,
-            Actions = [.. sheet.Actions, .. BonusBasics(sheet)],
+            Actions = [.. sheet.Actions, .. BonusBasics(sheet.Features)],
             Traits = sheet.Features,
+            Talents = sheet.Talents,
+            Resistances = sheet.Resistances,
+            ConditionImmunities = [.. sheet.FeatureEffects.SelectMany(e => e.ConditionImmunities).Distinct()],
+            Skills = sheet.Skills.ToDictionary(s => s.Id, s => s.Bonus),
+            PassivePerception = sheet.PassivePerception,
+            Effects = character.Effects,
         };
     }
 
@@ -61,7 +75,9 @@ public static class CombatantFactory
             Vulnerabilities = creature.Vulnerabilities,
             Immunities = creature.Immunities,
             ConditionImmunities = creature.ConditionImmunities,
-            Actions = creature.Actions,
+            Skills = SkillsFrom(creature.SkillsText),
+            PassivePerception = NumberAfter(creature.SensesText, "passive perception") ?? (10 + creature.Abilities.Modifier(Ability.Wisdom)),
+            Actions = [.. creature.Actions, .. BonusBasics(creature.Traits)],
             Traits = creature.Traits,
         };
     }
@@ -74,9 +90,24 @@ public static class CombatantFactory
         _ => 1,
     };
 
-    private static IEnumerable<ActionDefinition> BonusBasics(CharacterSheet sheet)
+    // Written as "Perception +3, Stealth +6".
+    private static Dictionary<string, int> SkillsFrom(string text) => SkillEntry().Matches(text)
+        .GroupBy(m => m.Groups["name"].Value.Replace(' ', '-'), StringComparer.OrdinalIgnoreCase)
+        .ToDictionary(g => g.Key, g => int.Parse(g.First().Groups["bonus"].Value, CultureInfo.InvariantCulture));
+
+    private static int? NumberAfter(string text, string label)
     {
-        var texts = sheet.Features.Select(f => f.Text).Where(t => t.Contains("bonus action", StringComparison.OrdinalIgnoreCase)).ToList();
+        var at = text.IndexOf(label, StringComparison.OrdinalIgnoreCase);
+        var digits = at < 0 ? string.Empty : string.Concat(text[(at + label.Length)..].SkipWhile(c => !char.IsDigit(c)).TakeWhile(char.IsDigit));
+        return int.TryParse(digits, CultureInfo.InvariantCulture, out var number) ? number : null;
+    }
+
+    [GeneratedRegex(@"(?<name>[A-Za-z][A-Za-z ]*[A-Za-z])\s*(?<bonus>[+-]\d+)", RegexOptions.ExplicitCapture)]
+    private static partial Regex SkillEntry();
+
+    private static IEnumerable<ActionDefinition> BonusBasics(IReadOnlyList<RuleFeature> features)
+    {
+        var texts = features.Select(f => f.Text).Where(t => t.Contains("bonus action", StringComparison.OrdinalIgnoreCase)).ToList();
         return new[] { (BasicActions.Dash, "Dash"), (BasicActions.Disengage, "Disengage"), (BasicActions.Dodge, "Dodge"), (BasicActions.Hide, "Hide") }
             .Where(a => texts.Exists(t => t.Contains(a.Item2, StringComparison.Ordinal)))
             .Select(a => BasicActions.AsBonus(a.Item1));

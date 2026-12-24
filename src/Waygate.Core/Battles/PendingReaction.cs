@@ -22,5 +22,10 @@ public sealed record PendingReaction
 
     public int SpellLevel { get; init; }
 
+    public Ability? SaveAbility { get; init; }
+
+    // SavingThrow: what happens if it fails.
+    public IReadOnlyList<DealtDamage> Damage { get; init; } = [];
+
     public string Question { get; init; } = string.Empty;
 }

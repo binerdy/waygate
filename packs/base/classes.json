@@ -23,7 +23,56 @@
         "id": "fighter-fighting-style",
         "name": "Fighting Style",
         "level": 1,
-        "text": "Choose one style. Archery: +2 to ranged weapon attack rolls. Defense: +1 AC while wearing armor. Dueling: +2 damage with a one-handed melee weapon when you hold no other weapon. Two-Weapon Fighting: add your ability modifier to the damage of the off-hand attack. Great Weapon Fighting: with a melee weapon held in two hands, reroll each damage die that shows 1 or 2 once. Protection: with a shield, use your reaction to impose disadvantage on an attack against another creature within 5 feet of you."
+        "text": "Choose the way of fighting you have trained most.",
+        "choice": {
+          "options": [
+            {
+              "id": "style-archery",
+              "name": "Archery",
+              "text": "+2 to attack rolls with ranged weapons.",
+              "effect": {
+                "rangedAttack": 2
+              }
+            },
+            {
+              "id": "style-defense",
+              "name": "Defense",
+              "text": "+1 to armor class while you wear armor.",
+              "effect": {
+                "armoredArmorClass": 1
+              }
+            },
+            {
+              "id": "style-dueling",
+              "name": "Dueling",
+              "text": "+2 damage with a melee weapon held in one hand while the other holds no weapon.",
+              "effect": {
+                "oneHandedDamage": 2
+              }
+            },
+            {
+              "id": "style-great-weapon-fighting",
+              "name": "Great Weapon Fighting",
+              "text": "With a melee weapon in both hands, damage dice that show 1 or 2 are rolled again once.",
+              "effect": {
+                "rerollsLowDamage": true
+              }
+            },
+            {
+              "id": "style-protection",
+              "name": "Protection",
+              "text": "With a shield, use your reaction to give an attack against somebody within 5 feet of you disadvantage."
+            },
+            {
+              "id": "style-two-weapon-fighting",
+              "name": "Two-Weapon Fighting",
+              "text": "The attack with your off hand adds your ability modifier to the damage.",
+              "effect": {
+                "strengthensOffHand": true
+              }
+            }
+          ]
+        }
       },
       {
         "id": "fighter-second-wind",
@@ -35,9 +84,9 @@
           "name": "Second Wind",
           "text": "Regain 1d10 hit points and add your fighter level.",
           "cost": "BonusAction",
-          "automation": "Assisted",
+          "automation": "Full",
           "rangeFeet": 0,
-          "healing": "1d10",
+          "healing": "1d10+level",
           "isSelfOnly": true,
           "resourceId": "second-wind"
         }
@@ -50,12 +99,13 @@
         "action": {
           "id": "fighter-action-surge",
           "name": "Action Surge",
-          "text": "Gain one additional action this turn. Only once per turn.",
+          "text": "Take one more action this turn, after you have used the first.",
           "cost": "Free",
-          "automation": "Text",
+          "automation": "Full",
           "rangeFeet": 0,
           "isSelfOnly": true,
-          "resourceId": "action-surge"
+          "resourceId": "action-surge",
+          "grantsAction": true
         }
       },
       {
@@ -191,7 +241,10 @@
             "id": "champion-improved-critical",
             "name": "Improved Critical",
             "level": 3,
-            "text": "Your weapon attacks score a critical hit on a roll of 19 or 20."
+            "text": "Your weapon attacks score a critical hit on a roll of 19 or 20.",
+            "effect": {
+              "criticalFrom": 19
+            }
           },
           {
             "id": "champion-remarkable-athlete",
@@ -203,13 +256,65 @@
             "id": "champion-additional-fighting-style",
             "name": "Additional Fighting Style",
             "level": 10,
-            "text": "Choose a second Fighting Style."
+            "text": "Choose a second Fighting Style.",
+            "choice": {
+              "options": [
+                {
+                  "id": "style-archery",
+                  "name": "Archery",
+                  "text": "+2 to attack rolls with ranged weapons.",
+                  "effect": {
+                    "rangedAttack": 2
+                  }
+                },
+                {
+                  "id": "style-defense",
+                  "name": "Defense",
+                  "text": "+1 to armor class while you wear armor.",
+                  "effect": {
+                    "armoredArmorClass": 1
+                  }
+                },
+                {
+                  "id": "style-dueling",
+                  "name": "Dueling",
+                  "text": "+2 damage with a melee weapon held in one hand while the other holds no weapon.",
+                  "effect": {
+                    "oneHandedDamage": 2
+                  }
+                },
+                {
+                  "id": "style-great-weapon-fighting",
+                  "name": "Great Weapon Fighting",
+                  "text": "With a melee weapon in both hands, damage dice that show 1 or 2 are rolled again once.",
+                  "effect": {
+                    "rerollsLowDamage": true
+                  }
+                },
+                {
+                  "id": "style-protection",
+                  "name": "Protection",
+                  "text": "With a shield, use your reaction to give an attack against somebody within 5 feet of you disadvantage."
+                },
+                {
+                  "id": "style-two-weapon-fighting",
+                  "name": "Two-Weapon Fighting",
+                  "text": "The attack with your off hand adds your ability modifier to the damage.",
+                  "effect": {
+                    "strengthensOffHand": true
+                  }
+                }
+              ]
+            }
           },
           {
             "id": "champion-superior-critical",
             "name": "Superior Critical",
             "level": 15,
-            "text": "Your weapon attacks score a critical hit on a roll of 18 to 20."
+            "text": "Your weapon attacks score a critical hit on a roll of 18 to 20.",
+            "effect": {
+              "criticalFrom": 18
+            }
           },
           {
             "id": "champion-survivor",
@@ -248,13 +353,19 @@
         "id": "rogue-expertise",
         "name": "Expertise",
         "level": 1,
-        "text": "Choose two of your skill proficiencies, or one skill and thieves' tools. Your proficiency bonus is doubled for them."
+        "text": "Choose two skills you are proficient in. Your proficiency bonus counts double for them.",
+        "effect": {
+          "expertiseChoices": 2
+        }
       },
       {
         "id": "rogue-sneak-attack",
         "name": "Sneak Attack",
         "level": 1,
-        "text": "Once per turn, add 1d6 damage when you hit with a finesse or ranged weapon and have advantage, or when another enemy of the target is within 5 feet of it, is not incapacitated and you do not have disadvantage. The extra damage grows by 1d6 at every odd rogue level: 2d6 at 3rd, 3d6 at 5th, up to 10d6 at 19th."
+        "text": "Once per turn, add 1d6 damage when you hit with a finesse or ranged weapon and have advantage, or when another enemy of the target is within 5 feet of it, is not incapacitated and you do not have disadvantage. The extra damage grows by 1d6 at every odd rogue level: 2d6 at 3rd, 3d6 at 5th, up to 10d6 at 19th.",
+        "effect": {
+          "sneakAttackDiceByLevel": [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10]
+        }
       },
       {
         "id": "rogue-thieves-cant",
@@ -301,13 +412,19 @@
         "id": "rogue-expertise-6",
         "name": "Expertise",
         "level": 6,
-        "text": "Choose two more proficiencies whose bonus is doubled."
+        "text": "Choose two more proficiencies whose bonus is doubled.",
+        "effect": {
+          "expertiseChoices": 2
+        }
       },
       {
         "id": "rogue-evasion",
         "name": "Evasion",
         "level": 7,
-        "text": "When a Dexterity save would halve damage, you take none on a success and half on a failure."
+        "text": "When a Dexterity save would halve damage, you take none on a success and half on a failure.",
+        "effect": {
+          "evades": true
+        }
       },
       {
         "id": "rogue-asi-8",
@@ -343,7 +460,10 @@
         "id": "rogue-slippery-mind",
         "name": "Slippery Mind",
         "level": 15,
-        "text": "You gain proficiency in Wisdom saving throws."
+        "text": "You gain proficiency in Wisdom saving throws.",
+        "effect": {
+          "saves": ["Wisdom"]
+        }
       },
       {
         "id": "rogue-asi-16",
@@ -476,7 +596,7 @@
         "id": "wizard-arcane-recovery",
         "name": "Arcane Recovery",
         "level": 1,
-        "text": "Once per day after a short rest, recover expended spell slots with a combined level of up to half your wizard level, rounded up. None may be 6th level or higher.",
+        "text": "Once per day, a short rest brings back expended spell slots with a combined level of up to half your wizard level, rounded up. None may be 6th level or higher. This happens by itself, highest slots first.",
         "action": {
           "id": "wizard-arcane-recovery",
           "name": "Arcane Recovery",
@@ -485,7 +605,11 @@
           "automation": "Text",
           "rangeFeet": 0,
           "isSelfOnly": true,
-          "resourceId": "arcane-recovery"
+          "resourceId": "arcane-recovery",
+          "isForRests": true
+        },
+        "effect": {
+          "recoversSlotsWith": "arcane-recovery"
         }
       },
       {
@@ -790,13 +914,19 @@
             "id": "life-domain-disciple-of-life",
             "name": "Disciple of Life",
             "level": 1,
-            "text": "Your healing spells of 1st level or higher restore an additional 2 + the spell's level hit points."
+            "text": "Your healing spells of 1st level or higher restore an additional 2 + the spell's level hit points.",
+            "effect": {
+              "spellHealing": 2
+            }
           },
           {
             "id": "life-domain-domain-spells",
             "name": "Domain Spells",
             "level": 1,
-            "text": "Always prepared, not counted against your limit. 1st level: bless, cure wounds. 3rd: lesser restoration, spiritual weapon. 5th: beacon of hope, revivify. 7th: death ward, guardian of faith. 9th: mass cure wounds, raise dead."
+            "text": "You always know the spells of your domain; they do not count against your limit. 1st level: bless, cure wounds. 3rd: lesser restoration, spiritual weapon. 5th: beacon of hope, revivify. 7th: death ward, guardian of faith. 9th: mass cure wounds, raise dead.",
+            "effect": {
+              "spells": ["bless", "cure-wounds"]
+            }
           },
           {
             "id": "life-domain-preserve-life",
@@ -815,6 +945,24 @@
             }
           },
           {
+            "id": "life-domain-domain-spells-3",
+            "name": "Domain Spells",
+            "level": 3,
+            "text": "You always know lesser restoration and spiritual weapon.",
+            "effect": {
+              "spells": ["lesser-restoration", "spiritual-weapon"]
+            }
+          },
+          {
+            "id": "life-domain-domain-spells-5",
+            "name": "Domain Spells",
+            "level": 5,
+            "text": "You always know beacon of hope and revivify.",
+            "effect": {
+              "spells": ["revivify"]
+            }
+          },
+          {
             "id": "life-domain-blessed-healer",
             "name": "Blessed Healer",
             "level": 6,
@@ -824,7 +972,34 @@
             "id": "life-domain-divine-strike",
             "name": "Divine Strike",
             "level": 8,
-            "text": "Once on each of your turns, a weapon hit deals an extra 1d8 radiant damage, 2d8 from 14th level."
+            "text": "Once on each of your turns, a weapon hit deals an extra 1d8 radiant damage.",
+            "effect": {
+              "weaponBonus": {
+                "dice": "1d8",
+                "type": "radiant"
+              }
+            }
+          },
+          {
+            "id": "life-domain-domain-spells-9",
+            "name": "Domain Spells",
+            "level": 9,
+            "text": "You always know mass cure wounds and raise dead.",
+            "effect": {
+              "spells": ["mass-cure-wounds"]
+            }
+          },
+          {
+            "id": "life-domain-divine-strike-14",
+            "name": "Divine Strike",
+            "level": 14,
+            "text": "Divine Strike now deals an extra 2d8 radiant damage.",
+            "effect": {
+              "weaponBonus": {
+                "dice": "2d8",
+                "type": "radiant"
+              }
+            }
           },
           {
             "id": "life-domain-supreme-healing",
@@ -855,12 +1030,20 @@
         "action": {
           "id": "barbarian-rage",
           "name": "Rage",
-          "text": "1 minute: advantage on Strength checks and saves, resistance to bludgeoning, piercing and slashing damage, bonus damage on Strength melee attacks (+2; +3 from 9th level; +4 from 16th).",
+          "text": "Until the battle ends: resistance to bludgeoning, piercing and slashing damage, extra damage on melee attacks that use Strength (+2; +3 from 9th level; +4 from 16th), advantage on Strength checks and saves.",
           "cost": "BonusAction",
-          "automation": "Text",
+          "automation": "Full",
           "rangeFeet": 0,
           "isSelfOnly": true,
-          "resourceId": "rage"
+          "resourceId": "rage",
+          "effect": {
+            "id": "rage",
+            "name": "Rage",
+            "meleeDamageByLevel": [2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4],
+            "resistances": ["bludgeoning", "piercing", "slashing"],
+            "saveAdvantages": ["Strength"],
+            "endsWithBattle": true
+          }
         }
       },
       {
@@ -879,16 +1062,26 @@
           "name": "Reckless Attack",
           "text": "Advantage on Strength melee attacks this turn; attacks against you have advantage until your next turn.",
           "cost": "Free",
-          "automation": "Text",
+          "automation": "Full",
           "rangeFeet": 0,
-          "isSelfOnly": true
+          "isSelfOnly": true,
+          "effect": {
+            "id": "reckless-attack",
+            "name": "Reckless Attack",
+            "hasMeleeAdvantage": true,
+            "isExposed": true,
+            "endsNextTurn": true
+          }
         }
       },
       {
         "id": "barbarian-danger-sense",
         "name": "Danger Sense",
         "level": 2,
-        "text": "Advantage on Dexterity saves against effects you can see, unless you are blinded, deafened or incapacitated."
+        "text": "Advantage on Dexterity saves against effects you can see, unless you are blinded, deafened or incapacitated.",
+        "effect": {
+          "saveAdvantages": ["Dexterity"]
+        }
       },
       {
         "id": "barbarian-primal-path",
@@ -912,7 +1105,10 @@
         "id": "barbarian-fast-movement",
         "name": "Fast Movement",
         "level": 5,
-        "text": "Your speed increases by 10 feet while you are not wearing heavy armor."
+        "text": "Your speed increases by 10 feet while you are not wearing heavy armor.",
+        "effect": {
+          "speed": 10
+        }
       },
       {
         "id": "barbarian-feral-instinct",
@@ -930,7 +1126,10 @@
         "id": "barbarian-brutal-critical",
         "name": "Brutal Critical",
         "level": 9,
-        "text": "Roll one additional weapon damage die on a critical hit with a melee attack."
+        "text": "Roll one additional weapon damage die on a critical hit with a melee attack.",
+        "effect": {
+          "extraCriticalDice": 1
+        }
       },
       {
         "id": "barbarian-relentless-rage",
@@ -948,7 +1147,10 @@
         "id": "barbarian-brutal-critical-13",
         "name": "Brutal Critical",
         "level": 13,
-        "text": "Brutal Critical now adds two dice."
+        "text": "Brutal Critical now adds two dice.",
+        "effect": {
+          "extraCriticalDice": 1
+        }
       },
       {
         "id": "barbarian-persistent-rage",
@@ -966,7 +1168,10 @@
         "id": "barbarian-brutal-critical-17",
         "name": "Brutal Critical",
         "level": 17,
-        "text": "Brutal Critical now adds three dice."
+        "text": "Brutal Critical now adds three dice.",
+        "effect": {
+          "extraCriticalDice": 1
+        }
       },
       {
         "id": "barbarian-indomitable-might",
@@ -1036,7 +1241,8 @@
               "automation": "Assisted",
               "rangeFeet": 30,
               "save": {
-                "ability": "Wisdom"
+                "ability": "Wisdom",
+                "dcFrom": "Charisma"
               },
               "conditions": ["frightened"]
             }
@@ -1066,7 +1272,16 @@
     "hitDie": 10,
     "saveProficiencies": ["Strength", "Dexterity"],
     "skillChoiceCount": 3,
-    "skillChoices": ["animal-handling", "athletics", "insight", "investigation", "nature", "perception", "stealth", "survival"],
+    "skillChoices": [
+      "animal-handling",
+      "athletics",
+      "insight",
+      "investigation",
+      "nature",
+      "perception",
+      "stealth",
+      "survival"
+    ],
     "proficiencyText": "Light and medium armor, shields; simple and martial weapons.",
     "equipmentText": "(a) scale mail or (b) leather armor; (a) two shortswords or (b) two simple melee weapons; (a) dungeoneer's pack or (b) explorer's pack; a longbow and a quiver of 20 arrows.",
     "spellAbility": "Wisdom",
@@ -1110,7 +1325,43 @@
         "id": "ranger-fighting-style",
         "name": "Fighting Style",
         "level": 2,
-        "text": "Choose one style. Archery: +2 to ranged weapon attack rolls. Defense: +1 AC while wearing armor. Dueling: +2 damage with a one-handed melee weapon when you hold no other weapon. Two-Weapon Fighting: add your ability modifier to the damage of the off-hand attack."
+        "text": "Choose the way of fighting you have trained most.",
+        "choice": {
+          "options": [
+            {
+              "id": "style-archery",
+              "name": "Archery",
+              "text": "+2 to attack rolls with ranged weapons.",
+              "effect": {
+                "rangedAttack": 2
+              }
+            },
+            {
+              "id": "style-defense",
+              "name": "Defense",
+              "text": "+1 to armor class while you wear armor.",
+              "effect": {
+                "armoredArmorClass": 1
+              }
+            },
+            {
+              "id": "style-dueling",
+              "name": "Dueling",
+              "text": "+2 damage with a melee weapon held in one hand while the other holds no weapon.",
+              "effect": {
+                "oneHandedDamage": 2
+              }
+            },
+            {
+              "id": "style-two-weapon-fighting",
+              "name": "Two-Weapon Fighting",
+              "text": "The attack with your off hand adds your ability modifier to the damage.",
+              "effect": {
+                "strengthensOffHand": true
+              }
+            }
+          ]
+        }
       },
       {
         "id": "ranger-spellcasting",
@@ -1243,25 +1494,120 @@
             "id": "hunter-hunters-prey",
             "name": "Hunter's Prey",
             "level": 3,
-            "text": "Choose one. Colossus Slayer: once per turn, a weapon hit deals an extra 1d8 to a target below its hit point maximum. Giant Killer: when a Large or larger creature within 5 feet attacks you, use your reaction to attack it right after. Horde Breaker: once per turn, make another attack with the same weapon against a different creature within 5 feet of the first target."
+            "text": "Choose how you hunt.",
+            "choice": {
+              "options": [
+                {
+                  "id": "hunter-colossus-slayer",
+                  "name": "Colossus Slayer",
+                  "text": "Once per turn, a weapon hit deals an extra 1d8 to a target that is already wounded.",
+                  "effect": {
+                    "weaponBonus": {
+                      "dice": "1d8",
+                      "type": ""
+                    },
+                    "isWeaponBonusForWounded": true
+                  }
+                },
+                {
+                  "id": "hunter-giant-killer",
+                  "name": "Giant Killer",
+                  "text": "When a Large or larger creature within 5 feet attacks you, use your reaction to attack it right after."
+                },
+                {
+                  "id": "hunter-horde-breaker",
+                  "name": "Horde Breaker",
+                  "text": "Once per turn, make another attack with the same weapon against a different creature within 5 feet of the first target."
+                }
+              ]
+            }
           },
           {
             "id": "hunter-defensive-tactics",
             "name": "Defensive Tactics",
             "level": 7,
-            "text": "Choose one. Escape the Horde: opportunity attacks against you have disadvantage. Multiattack Defense: after a creature hits you, you have +4 AC against its other attacks this turn. Steel Will: advantage on saves against being frightened."
+            "text": "Choose how you protect yourself.",
+            "choice": {
+              "options": [
+                {
+                  "id": "hunter-escape-the-horde",
+                  "name": "Escape the Horde",
+                  "text": "Opportunity attacks against you have disadvantage."
+                },
+                {
+                  "id": "hunter-multiattack-defense",
+                  "name": "Multiattack Defense",
+                  "text": "After a creature hits you, you have +4 to armor class against its other attacks this turn."
+                },
+                {
+                  "id": "hunter-steel-will",
+                  "name": "Steel Will",
+                  "text": "Advantage on saving throws against being frightened.",
+                  "effect": {
+                    "advantageAgainst": ["frightened"]
+                  }
+                }
+              ]
+            }
           },
           {
             "id": "hunter-multiattack",
             "name": "Multiattack",
             "level": 11,
-            "text": "Choose one. Volley: as an action, make a ranged attack against any number of creatures within 10 feet of a point in range, one roll per target. Whirlwind Attack: as an action, make a melee attack against any number of creatures within 5 feet of you."
+            "text": "Choose how you attack several enemies at once.",
+            "choice": {
+              "options": [
+                {
+                  "id": "hunter-volley",
+                  "name": "Volley",
+                  "text": "As an action, make a ranged attack against any number of creatures within 10 feet of a point in range, one roll per target."
+                },
+                {
+                  "id": "hunter-whirlwind-attack",
+                  "name": "Whirlwind Attack",
+                  "text": "As an action, make a melee attack against any number of creatures within 5 feet of you."
+                }
+              ]
+            }
           },
           {
             "id": "hunter-superior-hunters-defense",
             "name": "Superior Hunter's Defense",
             "level": 15,
-            "text": "Choose one. Evasion: no damage on a successful Dexterity save for half, half on a failure. Stand Against the Tide: when a melee attack misses you, use your reaction to make the attacker repeat it against another creature. Uncanny Dodge: use your reaction to halve the damage of an attack that hits you."
+            "text": "Choose your last line of defense.",
+            "choice": {
+              "options": [
+                {
+                  "id": "hunter-evasion",
+                  "name": "Evasion",
+                  "text": "When a Dexterity save would halve damage, you take none on a success and half on a failure.",
+                  "effect": {
+                    "evades": true
+                  }
+                },
+                {
+                  "id": "hunter-stand-against-the-tide",
+                  "name": "Stand Against the Tide",
+                  "text": "When a melee attack misses you, use your reaction to make the attacker repeat it against another creature."
+                },
+                {
+                  "id": "hunter-uncanny-dodge",
+                  "name": "Uncanny Dodge",
+                  "text": "Use your reaction to halve the damage of an attack that hits you.",
+                  "action": {
+                    "id": "hunter-uncanny-dodge",
+                    "name": "Uncanny Dodge",
+                    "text": "Halve the damage of the attack that just hit you. You must see the attacker.",
+                    "cost": "Reaction",
+                    "automation": "Full",
+                    "rangeFeet": 0,
+                    "isSelfOnly": true,
+                    "trigger": "WhenHit",
+                    "halvesDamage": true
+                  }
+                }
+              ]
+            }
           }
         ]
       }

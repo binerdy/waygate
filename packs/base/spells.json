@@ -315,9 +315,10 @@
       "id": "spare-the-dying",
       "name": "Spare the Dying",
       "cost": "Action",
-      "automation": "Text",
+      "automation": "Full",
       "isSpell": true,
-      "rangeFeet": 5
+      "rangeFeet": 5,
+      "stabilizes": true
     }
   },
   {
@@ -356,7 +357,7 @@
       "id": "bane",
       "name": "Bane",
       "cost": "Action",
-      "automation": "Assisted",
+      "automation": "Full",
       "isSpell": true,
       "rangeFeet": 30,
       "save": {
@@ -364,7 +365,13 @@
       },
       "maxTargets": 3,
       "spellLevel": 1,
-      "needsConcentration": true
+      "needsConcentration": true,
+      "effect": {
+        "id": "bane",
+        "name": "Bane",
+        "rollBonus": "-1d4",
+        "endsWithBattle": true
+      }
     }
   },
   {
@@ -383,12 +390,18 @@
       "id": "bless",
       "name": "Bless",
       "cost": "Action",
-      "automation": "Text",
+      "automation": "Full",
       "isSpell": true,
       "rangeFeet": 30,
       "maxTargets": 3,
       "spellLevel": 1,
-      "needsConcentration": true
+      "needsConcentration": true,
+      "effect": {
+        "id": "bless",
+        "name": "Bless",
+        "rollBonus": "1d4",
+        "endsWithBattle": true
+      }
     }
   },
   {
@@ -491,7 +504,7 @@
       "id": "cure-wounds",
       "name": "Cure Wounds",
       "cost": "Action",
-      "automation": "Assisted",
+      "automation": "Full",
       "isSpell": true,
       "rangeFeet": 5,
       "healing": "1d8",
@@ -566,7 +579,7 @@
       "id": "guiding-bolt",
       "name": "Guiding Bolt",
       "cost": "Action",
-      "automation": "Full",
+      "automation": "Assisted",
       "isSpell": true,
       "isAttack": true,
       "rangeFeet": 120,
@@ -578,7 +591,13 @@
         }
       ],
       "spellLevel": 1,
-      "higherLevelDice": "1d6"
+      "higherLevelDice": "1d6",
+      "effect": {
+        "id": "guiding-bolt",
+        "name": "Guiding Bolt",
+        "isExposed": true,
+        "endsNextTurn": true
+      }
     }
   },
   {
@@ -596,7 +615,7 @@
       "id": "healing-word",
       "name": "Healing Word",
       "cost": "BonusAction",
-      "automation": "Assisted",
+      "automation": "Full",
       "isSpell": true,
       "rangeFeet": 60,
       "healing": "1d4",
@@ -620,11 +639,20 @@
       "id": "hunters-mark",
       "name": "Hunter's Mark",
       "cost": "BonusAction",
-      "automation": "Text",
+      "automation": "Full",
       "isSpell": true,
       "rangeFeet": 90,
       "spellLevel": 1,
-      "needsConcentration": true
+      "needsConcentration": true,
+      "effect": {
+        "id": "hunters-mark",
+        "name": "Hunter's Mark",
+        "damageFromSource": {
+          "dice": "1d6",
+          "type": ""
+        },
+        "endsWithBattle": true
+      }
     }
   },
   {
@@ -671,10 +699,15 @@
       "id": "mage-armor",
       "name": "Mage Armor",
       "cost": "Action",
-      "automation": "Text",
+      "automation": "Full",
       "isSpell": true,
       "rangeFeet": 5,
-      "spellLevel": 1
+      "spellLevel": 1,
+      "effect": {
+        "id": "mage-armor",
+        "name": "Mage Armor",
+        "unarmoredArmorClass": 13
+      }
     }
   },
   {
@@ -692,7 +725,7 @@
       "id": "magic-missile",
       "name": "Magic Missile",
       "cost": "Action",
-      "automation": "Assisted",
+      "automation": "Full",
       "isSpell": true,
       "rangeFeet": 120,
       "damage": [
@@ -745,11 +778,17 @@
       "id": "shield-of-faith",
       "name": "Shield of Faith",
       "cost": "BonusAction",
-      "automation": "Text",
+      "automation": "Full",
       "isSpell": true,
       "rangeFeet": 60,
       "spellLevel": 1,
-      "needsConcentration": true
+      "needsConcentration": true,
+      "effect": {
+        "id": "shield-of-faith",
+        "name": "Shield of Faith",
+        "armorClassBonus": 2,
+        "endsWithBattle": true
+      }
     }
   },
   {
@@ -767,14 +806,17 @@
       "id": "sleep",
       "name": "Sleep",
       "cost": "Action",
-      "automation": "Text",
+      "automation": "Full",
       "isSpell": true,
       "rangeFeet": 90,
       "area": {
         "shape": "Sphere",
         "feet": 20
       },
-      "spellLevel": 1
+      "spellLevel": 1,
+      "hitPointPool": "5d8",
+      "conditions": ["unconscious"],
+      "higherLevelDice": "2d8"
     }
   },
   {
@@ -932,10 +974,11 @@
       "id": "lesser-restoration",
       "name": "Lesser Restoration",
       "cost": "Action",
-      "automation": "Text",
+      "automation": "Full",
       "isSpell": true,
       "rangeFeet": 5,
-      "spellLevel": 2
+      "spellLevel": 2,
+      "endsConditions": ["blinded", "deafened", "paralyzed", "poisoned"]
     }
   },
   {
@@ -1021,7 +1064,7 @@
       "id": "prayer-of-healing",
       "name": "Prayer of Healing",
       "cost": "Action",
-      "automation": "Assisted",
+      "automation": "Full",
       "isSpell": true,
       "rangeFeet": 30,
       "healing": "2d8",
@@ -1331,11 +1374,18 @@
       "id": "haste",
       "name": "Haste",
       "cost": "Action",
-      "automation": "Text",
+      "automation": "Assisted",
       "isSpell": true,
       "rangeFeet": 30,
       "spellLevel": 3,
-      "needsConcentration": true
+      "needsConcentration": true,
+      "effect": {
+        "id": "haste",
+        "name": "Haste",
+        "armorClassBonus": 2,
+        "saveAdvantages": ["Dexterity"],
+        "endsWithBattle": true
+      }
     }
   },
   {
@@ -1420,7 +1470,7 @@
       "id": "mass-healing-word",
       "name": "Mass Healing Word",
       "cost": "BonusAction",
-      "automation": "Assisted",
+      "automation": "Full",
       "isSpell": true,
       "rangeFeet": 60,
       "healing": "1d4",
@@ -1497,7 +1547,13 @@
       },
       "maxTargets": 6,
       "spellLevel": 3,
-      "needsConcentration": true
+      "needsConcentration": true,
+      "effect": {
+        "id": "slow",
+        "name": "Slow",
+        "armorClassBonus": -2,
+        "endsWithBattle": true
+      }
     }
   },
   {
@@ -1719,11 +1775,17 @@
       "id": "stoneskin",
       "name": "Stoneskin",
       "cost": "Action",
-      "automation": "Text",
+      "automation": "Full",
       "isSpell": true,
       "rangeFeet": 5,
       "spellLevel": 4,
-      "needsConcentration": true
+      "needsConcentration": true,
+      "effect": {
+        "id": "stoneskin",
+        "name": "Stoneskin",
+        "resistances": ["bludgeoning", "piercing", "slashing"],
+        "endsWithBattle": true
+      }
     }
   },
   {
@@ -1879,7 +1941,7 @@
       "id": "mass-cure-wounds",
       "name": "Mass Cure Wounds",
       "cost": "Action",
-      "automation": "Assisted",
+      "automation": "Full",
       "isSpell": true,
       "rangeFeet": 60,
       "healing": "3d8",

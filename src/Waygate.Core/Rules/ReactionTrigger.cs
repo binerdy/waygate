@@ -5,4 +5,5 @@ public enum ReactionTrigger
     None,
     LeavesReach,
     WhenHit,
+    SavingThrow,
 }

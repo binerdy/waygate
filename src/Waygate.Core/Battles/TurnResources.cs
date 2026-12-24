@@ -11,4 +11,8 @@ public sealed record TurnResources
     public int AttacksLeft { get; init; }
 
     public bool IsDisengaged { get; init; }
+
+    public bool HasAttacked { get; init; }
+
+    public bool HasUsedWeaponBonus { get; init; }
 }

@@ -71,6 +71,22 @@ public sealed record Combatant
 
     public IReadOnlyList<RuleFeature> Traits { get; init; } = [];
 
+    public Talents Talents { get; init; } = new();
+
+    public IReadOnlyDictionary<string, int> Skills { get; init; } = new Dictionary<string, int>();
+
+    public int PassivePerception { get; init; } = 10;
+
+    public IReadOnlyList<LastingEffect> Effects { get; init; } = [];
+
+    // What caused a condition, so that it can end again.
+    public IReadOnlyList<Hold> Holds { get; init; } = [];
+
+    public string? HelpedById { get; init; }
+
+    // Round and turn of the last sneak attack: it works once in every turn, also in somebody else's.
+    public string LastSneakAttack { get; init; } = string.Empty;
+
     public TurnResources Turn { get; init; } = new();
 
     public bool HasReaction { get; init; } = true;
@@ -92,6 +108,15 @@ public sealed record Combatant
 
     [JsonIgnore]
     public bool IsStable => this.IsDown && this.DeathSaveSuccesses >= 3;
+
+    public int SkillBonus(string skillId, Ability ability) =>
+        this.Skills.Where(s => s.Key.Equals(skillId, StringComparison.OrdinalIgnoreCase)).Select(s => (int?)s.Value).FirstOrDefault() ?? this.Abilities.Modifier(ability);
+
+    public Combatant Without(string conditionId) => this with
+    {
+        Conditions = [.. this.Conditions.Where(c => c != conditionId)],
+        Holds = [.. this.Holds.Where(h => h.ConditionId != conditionId)],
+    };
 
     public Combatant WithHitPoints(int hitPoints) => this.IsDown && hitPoints > 0
         ? this with { HitPoints = hitPoints, DeathSaveFailures = 0, DeathSaveSuccesses = 0, Conditions = [.. this.Conditions.Where(c => c != Unconscious)] }

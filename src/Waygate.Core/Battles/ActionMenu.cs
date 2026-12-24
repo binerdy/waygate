@@ -1,4 +1,5 @@
 ﻿using Waygate.Core.Catalog;
+using Waygate.Core.Characters;
 using Waygate.Core.Rules;
 
 namespace Waygate.Core.Battles;
@@ -13,7 +14,8 @@ public static class ActionMenu
         return !combatant.IsDown && !combatant.IsDead && !Helpless.Any(combatant.Has);
     }
 
-    public static IReadOnlyList<ActionOption> For(Battle battle, GameMap? map, Combatant combatant)
+    // With the sheet of a hero, actions without a slot or a use left are refused as well.
+    public static IReadOnlyList<ActionOption> For(Battle battle, GameMap? map, Combatant combatant, CharacterSheet? sheet = null)
     {
         ArgumentNullException.ThrowIfNull(battle);
         ArgumentNullException.ThrowIfNull(combatant);
@@ -21,9 +23,23 @@ public static class ActionMenu
         return
         [
             .. combatant.Actions.Concat(BasicActions.Standard)
-                .Where(a => a.Id != BasicActions.StandUp || combatant.Has("prone"))
-                .Select(a => Describe(battle, board, combatant, a)),
+                .Where(a => BasicActions.IsOffered(a, combatant) && !a.IsForRests)
+                .Select(a => Describe(battle, board, combatant, a))
+                .Where(o => o.Action.Id != BasicActions.Stabilize || o.TargetIds.Count > 0)
+                .Select(o => o.IsAvailable && sheet is not null && Exhausted(sheet, o.Action) is { } reason ? o with { IsAvailable = false, Reason = reason } : o),
         ];
+    }
+
+    public static string? Exhausted(CharacterSheet sheet, ActionDefinition action)
+    {
+        ArgumentNullException.ThrowIfNull(sheet);
+        ArgumentNullException.ThrowIfNull(action);
+        if (action is { IsSpell: true, SpellLevel: > 0 } && !sheet.Slots.Any(s => s.Level >= action.SpellLevel && s.Left > 0))
+        {
+            return "no spell slot left";
+        }
+
+        return action.ResourceId is { } id && sheet.Resources.FirstOrDefault(r => r.Id == id) is { } resource && resource.Left < action.ResourceCost ? "used up until you rest" : null;
     }
 
     public static string? Obstacle(Battle battle, Combatant combatant, ActionDefinition action)
@@ -41,6 +57,21 @@ public static class ActionMenu
             return "not your turn";
         }
 
+        if (action.IsForRests)
+        {
+            return "works while you rest";
+        }
+
+        if (action.GrantsAction && combatant.Turn.HasAction)
+        {
+            return "use your action first";
+        }
+
+        if (action.IsOffHand && !combatant.Turn.HasAttacked)
+        {
+            return "attack with your action first";
+        }
+
         return action.Cost switch
         {
             ActionCost.Action when IsFollowUp(combatant, action) => null,
@@ -56,14 +87,29 @@ public static class ActionMenu
     {
         ArgumentNullException.ThrowIfNull(combatant);
         ArgumentNullException.ThrowIfNull(action);
-        return action is { IsAttack: true, IsSpell: false } && combatant.Turn.AttacksLeft > 0;
+        return IsAttackAction(action) && combatant.Turn.AttacksLeft > 0;
+    }
+
+    // Grabbing and pushing take the place of one attack.
+    public static bool IsAttackAction(ActionDefinition action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        return action is { IsAttack: true, IsSpell: false } || BasicActions.IsContest(action);
     }
 
     public static bool IsHelpful(ActionDefinition action)
     {
         ArgumentNullException.ThrowIfNull(action);
-        return action.Healing is not null || (!action.IsAttack && action.Save is null && action.Damage.Count == 0);
+        return !BasicActions.IsContest(action) && action.Effect?.DamageFromSource is null && (action.Healing is not null || (!action.IsAttack && action.Save is null && action.Damage.Count == 0 && action.HitPointPool is null));
     }
+
+    private static bool IsFor(ActionDefinition action, Combatant user, Combatant target) => action.Id switch
+    {
+        BasicActions.Help => target.Id != user.Id && !target.IsDown,
+        _ when action.Stabilizes => target is { IsDown: true, IsStable: false },
+        BasicActions.Stabilize => target is { IsDown: true, IsStable: false },
+        _ => true,
+    };
 
     private static ActionOption Describe(Battle battle, Board board, Combatant combatant, ActionDefinition action)
     {
@@ -77,11 +123,11 @@ public static class ActionMenu
         var targets = battle.Combatants
             .Where(c => !c.IsDead && !c.IsHidden)
             .Where(c => IsHelpful(action) ? !Board.AreHostile(c, combatant) : c.Id != combatant.Id && c.Side != combatant.Side)
-            .Where(c => board.DistanceFeet(combatant, c) <= reach)
+            .Where(c => board.DistanceFeet(combatant, c) <= reach && IsFor(action, combatant, c))
             .Select(c => c.Id)
             .ToList();
         var obstacle = Obstacle(battle, combatant, action);
-        if (obstacle is null && targets.Count == 0 && action.Area is null && !IsHelpful(action))
+        if (obstacle is null && targets.Count == 0 && action.Area is null && (!IsHelpful(action) || action.Id == BasicActions.Help))
         {
             obstacle = "nobody in reach";
         }

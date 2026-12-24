@@ -50,25 +50,23 @@ public static class CharacterAudit
         var character = sheet.Character;
         var level = character.Level;
         AddIf(issues, level >= chosen.SubclassLevel && chosen.Subclasses.Count > 0 && sheet.Subclass is null, $"No {Lower(chosen.SubclassTerm)} chosen.");
-        AddIf(issues, character.SkillIds.Count != chosen.SkillChoiceCount, string.Create(CultureInfo.InvariantCulture, $"{Quantity.Of(character.SkillIds.Count, "skill")} chosen; the class grants {chosen.SkillChoiceCount}."));
-        var expertise = 2 * sheet.Features.Count(f => f.Name.Contains("Expertise", StringComparison.OrdinalIgnoreCase));
-        AddIf(issues, character.ExpertiseIds.Count > expertise, string.Create(CultureInfo.InvariantCulture, $"Expertise in {Quantity.Of(character.ExpertiseIds.Count, "skill")} chosen; the class grants {expertise}."));
+        AddIf(issues, character.SkillIds.Count != sheet.SkillChoices, string.Create(CultureInfo.InvariantCulture, $"{Quantity.Of(character.SkillIds.Count, "skill")} chosen; the class grants {sheet.SkillChoices}."));
+        AddIf(issues, character.ExpertiseIds.Count != sheet.ExpertiseChoices, string.Create(CultureInfo.InvariantCulture, $"Expertise in {Quantity.Of(character.ExpertiseIds.Count, "skill")} chosen; the class grants {sheet.ExpertiseChoices}."));
+        issues.AddRange(sheet.Choices.Where(c => c.ChosenIds.Count != c.Count).Select(c => string.Create(CultureInfo.InvariantCulture, $"{c.Name}: {c.ChosenIds.Count} of {c.Count} chosen.")));
         var foreign = character.SkillIds.Where(s => chosen.SkillChoices.Count > 0 && !chosen.SkillChoices.Contains(s)).Select(s => sheet.Pack.FindSkill(s)?.Name ?? s).ToList();
-        AddIf(issues, foreign.Count > 0, $"Not on the class skill list: {string.Join(", ", foreign)}.");
+        AddIf(issues, foreign.Count > sheet.SkillChoices - chosen.SkillChoiceCount, $"Not on the class skill list: {string.Join(", ", foreign)}.");
         var spells = character.SpellIds.Select(sheet.Pack.FindSpell).OfType<Spell>().ToList();
-        CountSpells(issues, "cantrip", spells.Count(s => s.Level == 0), chosen.CantripsKnown, level);
-        CountSpells(issues, "spell", spells.Count(s => s.Level > 0), chosen.SpellsKnown, level);
+        CountSpells(issues, "cantrip", spells.Count(s => s.Level == 0), chosen.CantripsKnown, level, sheet.FeatureEffects.Sum(e => e.CantripChoices));
+        CountSpells(issues, "spell", spells.Count(s => s.Level > 0), chosen.SpellsKnown, level, 0);
         var highest = sheet.Slots.Select(s => s.Level).DefaultIfEmpty(0).Max();
         var tooHigh = spells.Where(s => s.Level > highest).Select(s => s.Name).ToList();
         AddIf(issues, tooHigh.Count > 0, $"No slots for these spells yet: {string.Join(", ", tooHigh)}.");
     }
 
-    private static void CountSpells(List<string> issues, string label, int count, IReadOnlyList<int> limits, int level)
+    private static void CountSpells(List<string> issues, string label, int count, IReadOnlyList<int> limits, int level, int extra)
     {
-        if (limits.Count >= level)
-        {
-            AddIf(issues, count != limits[level - 1], string.Create(CultureInfo.InvariantCulture, $"{Quantity.Of(count, label)} chosen; the class grants {limits[level - 1]}."));
-        }
+        var granted = extra + (limits.Count >= level ? limits[level - 1] : 0);
+        AddIf(issues, count != granted, string.Create(CultureInfo.InvariantCulture, $"{Quantity.Of(count, label)} chosen; the class grants {granted}."));
     }
 
     private static void AddIf(List<string> issues, bool condition, string text)

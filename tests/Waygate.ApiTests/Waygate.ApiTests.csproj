@@ -7,6 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <AssemblyMetadata Include="Repository" Value="$([MSBuild]::NormalizeDirectory($(MSBuildThisFileDirectory)../..))" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <PackageReference Include="xunit.v3" />
     <Using Include="Xunit" />

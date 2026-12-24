@@ -14,10 +14,10 @@ public sealed class TestTable
     public const string AnnaMember = "member-anna";
     public const string BenMember = "member-ben";
 
-    public TestTable()
+    public TestTable(RulePack? pack = null)
     {
         this.Dice = new ScriptedDice();
-        this.Engine = new CampaignEngine(CampaignState.Empty, TestPack.Create(), this.Dice, TimeProvider.System);
+        this.Engine = new CampaignEngine(CampaignState.Empty, pack ?? TestPack.Create(), this.Dice, TimeProvider.System);
         this.Dm(new PutDocument(new CampaignInfo { Name = "Test" }));
         this.Dm(new RegisterMember(AnnaMember, "Anna", "hash", "ember"));
         this.Dm(new RegisterMember(BenMember, "Ben", "hash", "arcane"));
@@ -76,7 +76,7 @@ public sealed class TestTable
     public Battle StartBattle(params MapMarker[] markers)
     {
         this.Dm(new PutDocument(new GameMap { Id = "map", Grid = new MapGrid { Columns = 12, Rows = 12 }, Markers = markers }));
-        this.Dm(new PutDocument(new Battle { Id = "prepared", Name = "Ambush", MapId = "map", Combatants = [CombatantFactory.From(this.Engine.Pack.Creatures[0]) with { Id = "goblin", Cell = new Cell(2, 1) }] }));
+        this.Dm(new PutDocument(new Battle { Id = "prepared", Name = "Ambush", MapId = "map", Combatants = [CombatantFactory.From(this.Engine.Pack.FindCreature("goblin")!) with { Id = "goblin", Cell = new Cell(2, 1) }] }));
         var id = this.Dm(new StartBattle("prepared")).CreatedId!;
         this.Dm(new MoveCombatant(id, "hero-anna", new Cell(1, 1), true));
         this.Dm(new MoveCombatant(id, "hero-ben", new Cell(8, 8), true));

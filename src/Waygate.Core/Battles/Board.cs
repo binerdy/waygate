@@ -99,6 +99,12 @@ public sealed class Board(Battle battle, GameMap? map, bool ignoresHidden = fals
     public IReadOnlyList<Combatant> InArea(IReadOnlyCollection<Cell> cells) =>
         [.. battle.Combatants.Where(c => !c.IsDead && c.Cell is { } at && Covered(at, c.Size).Any(cells.Contains))];
 
+    public bool IsFree(Combatant combatant, Cell cell)
+    {
+        ArgumentNullException.ThrowIfNull(combatant);
+        return this.CanStand(cell, combatant.Size, []) && !this.IsTaken(combatant, cell);
+    }
+
     private static int Gap(int from, int fromSize, int to, int toSize)
     {
         if (to >= from + fromSize)

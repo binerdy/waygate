@@ -20,7 +20,11 @@
         "id": "hill-dwarf-dwarven-resilience",
         "name": "Dwarven Resilience",
         "level": 1,
-        "text": "Advantage on saving throws against poison and resistance to poison damage."
+        "text": "Advantage on saving throws against poison and resistance to poison damage.",
+        "effect": {
+          "advantageAgainst": ["poison", "poisoned"],
+          "resistances": ["poison"]
+        }
       },
       {
         "id": "hill-dwarf-dwarven-combat-training",
@@ -44,7 +48,10 @@
         "id": "hill-dwarf-dwarven-toughness",
         "name": "Dwarven Toughness",
         "level": 1,
-        "text": "Your hit point maximum increases by 1, and by 1 more with every level."
+        "text": "Your hit point maximum increases by 1, and by 1 more with every level.",
+        "effect": {
+          "hitPointsPerLevel": 1
+        }
       },
       {
         "id": "hill-dwarf-steady-stride",
@@ -81,13 +88,20 @@
         "id": "high-elf-keen-senses",
         "name": "Keen Senses",
         "level": 1,
-        "text": "Proficiency in Perception."
+        "text": "Proficiency in Perception.",
+        "effect": {
+          "skills": ["perception"]
+        }
       },
       {
         "id": "high-elf-fey-ancestry",
         "name": "Fey Ancestry",
         "level": 1,
-        "text": "Advantage on saving throws against being charmed, and magic cannot put you to sleep."
+        "text": "Advantage on saving throws against being charmed, and magic cannot put you to sleep.",
+        "effect": {
+          "advantageAgainst": ["charmed"],
+          "conditionImmunities": ["unconscious"]
+        }
       },
       {
         "id": "high-elf-trance",
@@ -105,7 +119,10 @@
         "id": "high-elf-cantrip",
         "name": "Cantrip",
         "level": 1,
-        "text": "You know one wizard cantrip of your choice; Intelligence is its spellcasting ability."
+        "text": "You know one wizard cantrip of your choice; Intelligence is its spellcasting ability.",
+        "effect": {
+          "cantripChoices": 1
+        }
       },
       {
         "id": "high-elf-languages",
@@ -130,13 +147,19 @@
         "id": "lightfoot-halfling-lucky",
         "name": "Lucky",
         "level": 1,
-        "text": "When you roll a 1 on the d20 for an attack roll, ability check or saving throw, reroll it and use the new roll."
+        "text": "When you roll a 1 on the d20 for an attack roll, ability check or saving throw, reroll it and use the new roll.",
+        "effect": {
+          "rerollsOnes": true
+        }
       },
       {
         "id": "lightfoot-halfling-brave",
         "name": "Brave",
         "level": 1,
-        "text": "Advantage on saving throws against being frightened."
+        "text": "Advantage on saving throws against being frightened.",
+        "effect": {
+          "advantageAgainst": ["frightened"]
+        }
       },
       {
         "id": "lightfoot-halfling-halfling-nimbleness",
@@ -196,34 +219,562 @@
         "id": "dragonborn-draconic-ancestry",
         "name": "Draconic Ancestry",
         "level": 1,
-        "text": "Choose a dragon type; it sets your damage type and breath. 5 by 30 ft. line, Dexterity save: black or copper (acid), blue or bronze (lightning), brass (fire). 15 ft. cone, Dexterity save: gold or red (fire). 15 ft. cone, Constitution save: green (poison), silver or white (cold)."
+        "text": "Choose the dragon you descend from. It sets your breath and what you resist.",
+        "choice": {
+          "options": [
+            {
+              "id": "dragonborn-black",
+              "name": "Black dragon",
+              "text": "Acid: resistance to acid damage, and a breath of acid in a 30 ft. line (Dexterity save).",
+              "effect": {
+                "resistances": ["acid"]
+              },
+              "action": {
+                "id": "dragonborn-breath-black",
+                "name": "Breath Weapon",
+                "text": "Acid in a 30 ft. line; half damage on a successful Dexterity save. Once per short or long rest.",
+                "cost": "Action",
+                "automation": "Full",
+                "rangeFeet": 30,
+                "save": {
+                  "ability": "Dexterity",
+                  "halvesDamage": true,
+                  "dcFrom": "Constitution"
+                },
+                "damage": [
+                  {
+                    "dice": "2d6",
+                    "type": "acid"
+                  }
+                ],
+                "damageByLevel": [
+                  "2d6",
+                  "2d6",
+                  "2d6",
+                  "2d6",
+                  "2d6",
+                  "3d6",
+                  "3d6",
+                  "3d6",
+                  "3d6",
+                  "3d6",
+                  "4d6",
+                  "4d6",
+                  "4d6",
+                  "4d6",
+                  "4d6",
+                  "5d6",
+                  "5d6",
+                  "5d6",
+                  "5d6",
+                  "5d6"
+                ],
+                "area": {
+                  "shape": "Line",
+                  "feet": 30
+                },
+                "resourceId": "breath-weapon"
+              }
+            },
+            {
+              "id": "dragonborn-blue",
+              "name": "Blue dragon",
+              "text": "Lightning: resistance to lightning damage, and a breath of lightning in a 30 ft. line (Dexterity save).",
+              "effect": {
+                "resistances": ["lightning"]
+              },
+              "action": {
+                "id": "dragonborn-breath-blue",
+                "name": "Breath Weapon",
+                "text": "Lightning in a 30 ft. line; half damage on a successful Dexterity save. Once per short or long rest.",
+                "cost": "Action",
+                "automation": "Full",
+                "rangeFeet": 30,
+                "save": {
+                  "ability": "Dexterity",
+                  "halvesDamage": true,
+                  "dcFrom": "Constitution"
+                },
+                "damage": [
+                  {
+                    "dice": "2d6",
+                    "type": "lightning"
+                  }
+                ],
+                "damageByLevel": [
+                  "2d6",
+                  "2d6",
+                  "2d6",
+                  "2d6",
+                  "2d6",
+                  "3d6",
+                  "3d6",
+                  "3d6",
+                  "3d6",
+                  "3d6",
+                  "4d6",
+                  "4d6",
+                  "4d6",
+                  "4d6",
+                  "4d6",
+                  "5d6",
+                  "5d6",
+                  "5d6",
+                  "5d6",
+                  "5d6"
+                ],
+                "area": {
+                  "shape": "Line",
+                  "feet": 30
+                },
+                "resourceId": "breath-weapon"
+              }
+            },
+            {
+              "id": "dragonborn-brass",
+              "name": "Brass dragon",
+              "text": "Fire: resistance to fire damage, and a breath of fire in a 30 ft. line (Dexterity save).",
+              "effect": {
+                "resistances": ["fire"]
+              },
+              "action": {
+                "id": "dragonborn-breath-brass",
+                "name": "Breath Weapon",
+                "text": "Fire in a 30 ft. line; half damage on a successful Dexterity save. Once per short or long rest.",
+                "cost": "Action",
+                "automation": "Full",
+                "rangeFeet": 30,
+                "save": {
+                  "ability": "Dexterity",
+                  "halvesDamage": true,
+                  "dcFrom": "Constitution"
+                },
+                "damage": [
+                  {
+                    "dice": "2d6",
+                    "type": "fire"
+                  }
+                ],
+                "damageByLevel": [
+                  "2d6",
+                  "2d6",
+                  "2d6",
+                  "2d6",
+                  "2d6",
+                  "3d6",
+                  "3d6",
+                  "3d6",
+                  "3d6",
+                  "3d6",
+                  "4d6",
+                  "4d6",
+                  "4d6",
+                  "4d6",
+                  "4d6",
+                  "5d6",
+                  "5d6",
+                  "5d6",
+                  "5d6",
+                  "5d6"
+                ],
+                "area": {
+                  "shape": "Line",
+                  "feet": 30
+                },
+                "resourceId": "breath-weapon"
+              }
+            },
+            {
+              "id": "dragonborn-bronze",
+              "name": "Bronze dragon",
+              "text": "Lightning: resistance to lightning damage, and a breath of lightning in a 30 ft. line (Dexterity save).",
+              "effect": {
+                "resistances": ["lightning"]
+              },
+              "action": {
+                "id": "dragonborn-breath-bronze",
+                "name": "Breath Weapon",
+                "text": "Lightning in a 30 ft. line; half damage on a successful Dexterity save. Once per short or long rest.",
+                "cost": "Action",
+                "automation": "Full",
+                "rangeFeet": 30,
+                "save": {
+                  "ability": "Dexterity",
+                  "halvesDamage": true,
+                  "dcFrom": "Constitution"
+                },
+                "damage": [
+                  {
+                    "dice": "2d6",
+                    "type": "lightning"
+                  }
+                ],
+                "damageByLevel": [
+                  "2d6",
+                  "2d6",
+                  "2d6",
+                  "2d6",
+                  "2d6",
+                  "3d6",
+                  "3d6",
+                  "3d6",
+                  "3d6",
+                  "3d6",
+                  "4d6",
+                  "4d6",
+                  "4d6",
+                  "4d6",
+                  "4d6",
+                  "5d6",
+                  "5d6",
+                  "5d6",
+                  "5d6",
+                  "5d6"
+                ],
+                "area": {
+                  "shape": "Line",
+                  "feet": 30
+                },
+                "resourceId": "breath-weapon"
+              }
+            },
+            {
+              "id": "dragonborn-copper",
+              "name": "Copper dragon",
+              "text": "Acid: resistance to acid damage, and a breath of acid in a 30 ft. line (Dexterity save).",
+              "effect": {
+                "resistances": ["acid"]
+              },
+              "action": {
+                "id": "dragonborn-breath-copper",
+                "name": "Breath Weapon",
+                "text": "Acid in a 30 ft. line; half damage on a successful Dexterity save. Once per short or long rest.",
+                "cost": "Action",
+                "automation": "Full",
+                "rangeFeet": 30,
+                "save": {
+                  "ability": "Dexterity",
+                  "halvesDamage": true,
+                  "dcFrom": "Constitution"
+                },
+                "damage": [
+                  {
+                    "dice": "2d6",
+                    "type": "acid"
+                  }
+                ],
+                "damageByLevel": [
+                  "2d6",
+                  "2d6",
+                  "2d6",
+                  "2d6",
+                  "2d6",
+                  "3d6",
+                  "3d6",
+                  "3d6",
+                  "3d6",
+                  "3d6",
+                  "4d6",
+                  "4d6",
+                  "4d6",
+                  "4d6",
+                  "4d6",
+                  "5d6",
+                  "5d6",
+                  "5d6",
+                  "5d6",
+                  "5d6"
+                ],
+                "area": {
+                  "shape": "Line",
+                  "feet": 30
+                },
+                "resourceId": "breath-weapon"
+              }
+            },
+            {
+              "id": "dragonborn-gold",
+              "name": "Gold dragon",
+              "text": "Fire: resistance to fire damage, and a breath of fire in a 15 ft. cone (Dexterity save).",
+              "effect": {
+                "resistances": ["fire"]
+              },
+              "action": {
+                "id": "dragonborn-breath-gold",
+                "name": "Breath Weapon",
+                "text": "Fire in a 15 ft. cone; half damage on a successful Dexterity save. Once per short or long rest.",
+                "cost": "Action",
+                "automation": "Full",
+                "rangeFeet": 15,
+                "save": {
+                  "ability": "Dexterity",
+                  "halvesDamage": true,
+                  "dcFrom": "Constitution"
+                },
+                "damage": [
+                  {
+                    "dice": "2d6",
+                    "type": "fire"
+                  }
+                ],
+                "damageByLevel": [
+                  "2d6",
+                  "2d6",
+                  "2d6",
+                  "2d6",
+                  "2d6",
+                  "3d6",
+                  "3d6",
+                  "3d6",
+                  "3d6",
+                  "3d6",
+                  "4d6",
+                  "4d6",
+                  "4d6",
+                  "4d6",
+                  "4d6",
+                  "5d6",
+                  "5d6",
+                  "5d6",
+                  "5d6",
+                  "5d6"
+                ],
+                "area": {
+                  "shape": "Cone",
+                  "feet": 15
+                },
+                "resourceId": "breath-weapon"
+              }
+            },
+            {
+              "id": "dragonborn-green",
+              "name": "Green dragon",
+              "text": "Poison: resistance to poison damage, and a breath of poison in a 15 ft. cone (Constitution save).",
+              "effect": {
+                "resistances": ["poison"]
+              },
+              "action": {
+                "id": "dragonborn-breath-green",
+                "name": "Breath Weapon",
+                "text": "Poison in a 15 ft. cone; half damage on a successful Constitution save. Once per short or long rest.",
+                "cost": "Action",
+                "automation": "Full",
+                "rangeFeet": 15,
+                "save": {
+                  "ability": "Constitution",
+                  "halvesDamage": true,
+                  "dcFrom": "Constitution"
+                },
+                "damage": [
+                  {
+                    "dice": "2d6",
+                    "type": "poison"
+                  }
+                ],
+                "damageByLevel": [
+                  "2d6",
+                  "2d6",
+                  "2d6",
+                  "2d6",
+                  "2d6",
+                  "3d6",
+                  "3d6",
+                  "3d6",
+                  "3d6",
+                  "3d6",
+                  "4d6",
+                  "4d6",
+                  "4d6",
+                  "4d6",
+                  "4d6",
+                  "5d6",
+                  "5d6",
+                  "5d6",
+                  "5d6",
+                  "5d6"
+                ],
+                "area": {
+                  "shape": "Cone",
+                  "feet": 15
+                },
+                "resourceId": "breath-weapon"
+              }
+            },
+            {
+              "id": "dragonborn-red",
+              "name": "Red dragon",
+              "text": "Fire: resistance to fire damage, and a breath of fire in a 15 ft. cone (Dexterity save).",
+              "effect": {
+                "resistances": ["fire"]
+              },
+              "action": {
+                "id": "dragonborn-breath-red",
+                "name": "Breath Weapon",
+                "text": "Fire in a 15 ft. cone; half damage on a successful Dexterity save. Once per short or long rest.",
+                "cost": "Action",
+                "automation": "Full",
+                "rangeFeet": 15,
+                "save": {
+                  "ability": "Dexterity",
+                  "halvesDamage": true,
+                  "dcFrom": "Constitution"
+                },
+                "damage": [
+                  {
+                    "dice": "2d6",
+                    "type": "fire"
+                  }
+                ],
+                "damageByLevel": [
+                  "2d6",
+                  "2d6",
+                  "2d6",
+                  "2d6",
+                  "2d6",
+                  "3d6",
+                  "3d6",
+                  "3d6",
+                  "3d6",
+                  "3d6",
+                  "4d6",
+                  "4d6",
+                  "4d6",
+                  "4d6",
+                  "4d6",
+                  "5d6",
+                  "5d6",
+                  "5d6",
+                  "5d6",
+                  "5d6"
+                ],
+                "area": {
+                  "shape": "Cone",
+                  "feet": 15
+                },
+                "resourceId": "breath-weapon"
+              }
+            },
+            {
+              "id": "dragonborn-silver",
+              "name": "Silver dragon",
+              "text": "Cold: resistance to cold damage, and a breath of cold in a 15 ft. cone (Constitution save).",
+              "effect": {
+                "resistances": ["cold"]
+              },
+              "action": {
+                "id": "dragonborn-breath-silver",
+                "name": "Breath Weapon",
+                "text": "Cold in a 15 ft. cone; half damage on a successful Constitution save. Once per short or long rest.",
+                "cost": "Action",
+                "automation": "Full",
+                "rangeFeet": 15,
+                "save": {
+                  "ability": "Constitution",
+                  "halvesDamage": true,
+                  "dcFrom": "Constitution"
+                },
+                "damage": [
+                  {
+                    "dice": "2d6",
+                    "type": "cold"
+                  }
+                ],
+                "damageByLevel": [
+                  "2d6",
+                  "2d6",
+                  "2d6",
+                  "2d6",
+                  "2d6",
+                  "3d6",
+                  "3d6",
+                  "3d6",
+                  "3d6",
+                  "3d6",
+                  "4d6",
+                  "4d6",
+                  "4d6",
+                  "4d6",
+                  "4d6",
+                  "5d6",
+                  "5d6",
+                  "5d6",
+                  "5d6",
+                  "5d6"
+                ],
+                "area": {
+                  "shape": "Cone",
+                  "feet": 15
+                },
+                "resourceId": "breath-weapon"
+              }
+            },
+            {
+              "id": "dragonborn-white",
+              "name": "White dragon",
+              "text": "Cold: resistance to cold damage, and a breath of cold in a 15 ft. cone (Constitution save).",
+              "effect": {
+                "resistances": ["cold"]
+              },
+              "action": {
+                "id": "dragonborn-breath-white",
+                "name": "Breath Weapon",
+                "text": "Cold in a 15 ft. cone; half damage on a successful Constitution save. Once per short or long rest.",
+                "cost": "Action",
+                "automation": "Full",
+                "rangeFeet": 15,
+                "save": {
+                  "ability": "Constitution",
+                  "halvesDamage": true,
+                  "dcFrom": "Constitution"
+                },
+                "damage": [
+                  {
+                    "dice": "2d6",
+                    "type": "cold"
+                  }
+                ],
+                "damageByLevel": [
+                  "2d6",
+                  "2d6",
+                  "2d6",
+                  "2d6",
+                  "2d6",
+                  "3d6",
+                  "3d6",
+                  "3d6",
+                  "3d6",
+                  "3d6",
+                  "4d6",
+                  "4d6",
+                  "4d6",
+                  "4d6",
+                  "4d6",
+                  "5d6",
+                  "5d6",
+                  "5d6",
+                  "5d6",
+                  "5d6"
+                ],
+                "area": {
+                  "shape": "Cone",
+                  "feet": 15
+                },
+                "resourceId": "breath-weapon"
+              }
+            }
+          ]
+        }
       },
       {
         "id": "dragonborn-breath-weapon",
         "name": "Breath Weapon",
         "level": 1,
         "text": "Action, once per short or long rest. Each creature in the area makes the save set by your ancestry, DC 8 + Constitution modifier + proficiency bonus. Damage: 2d6, 3d6 at 6th level, 4d6 at 11th, 5d6 at 16th; half on a success.",
-        "action": {
-          "id": "dragonborn-breath-weapon",
+        "resource": {
+          "id": "breath-weapon",
           "name": "Breath Weapon",
-          "text": "Shown for a gold or red ancestry. Change shape, save and damage type to fit your ancestry. The DC uses Constitution. 3d6 at 6th level, 4d6 at 11th, 5d6 at 16th. Once per short or long rest.",
-          "cost": "Action",
-          "automation": "Assisted",
-          "rangeFeet": 15,
-          "save": {
-            "ability": "Dexterity",
-            "halvesDamage": true
-          },
-          "damage": [
-            {
-              "dice": "2d6",
-              "type": "fire"
-            }
-          ],
-          "area": {
-            "shape": "Cone",
-            "feet": 15
-          }
+          "amountByLevel": [1],
+          "recovery": "ShortRest"
         }
       },
       {
@@ -261,7 +812,10 @@
         "id": "rock-gnome-gnome-cunning",
         "name": "Gnome Cunning",
         "level": 1,
-        "text": "Advantage on Intelligence, Wisdom and Charisma saving throws against magic."
+        "text": "Advantage on Intelligence, Wisdom and Charisma saving throws against magic.",
+        "effect": {
+          "spellSaveAdvantages": ["Intelligence", "Wisdom", "Charisma"]
+        }
       },
       {
         "id": "rock-gnome-artificers-lore",
@@ -305,13 +859,20 @@
         "id": "half-elf-fey-ancestry",
         "name": "Fey Ancestry",
         "level": 1,
-        "text": "Advantage on saving throws against being charmed, and magic cannot put you to sleep."
+        "text": "Advantage on saving throws against being charmed, and magic cannot put you to sleep.",
+        "effect": {
+          "advantageAgainst": ["charmed"],
+          "conditionImmunities": ["unconscious"]
+        }
       },
       {
         "id": "half-elf-skill-versatility",
         "name": "Skill Versatility",
         "level": 1,
-        "text": "Proficiency in two skills of your choice."
+        "text": "Proficiency in two skills of your choice.",
+        "effect": {
+          "skillChoices": 2
+        }
       },
       {
         "id": "half-elf-flexible-heritage",
@@ -348,19 +909,34 @@
         "id": "half-orc-menacing",
         "name": "Menacing",
         "level": 1,
-        "text": "Proficiency in Intimidation."
+        "text": "Proficiency in Intimidation.",
+        "effect": {
+          "skills": ["intimidation"]
+        }
       },
       {
         "id": "half-orc-relentless-endurance",
         "name": "Relentless Endurance",
         "level": 1,
-        "text": "Once per long rest, when you drop to 0 hit points but are not killed outright, you drop to 1 hit point instead."
+        "text": "Once per long rest, when you drop to 0 hit points but are not killed outright, you drop to 1 hit point instead.",
+        "effect": {
+          "staysUpWith": "relentless-endurance"
+        },
+        "resource": {
+          "id": "relentless-endurance",
+          "name": "Relentless Endurance",
+          "amountByLevel": [1],
+          "recovery": "LongRest"
+        }
       },
       {
         "id": "half-orc-savage-attacks",
         "name": "Savage Attacks",
         "level": 1,
-        "text": "On a critical hit with a melee weapon, roll one of the weapon's damage dice once more and add it."
+        "text": "On a critical hit with a melee weapon, roll one of the weapon's damage dice once more and add it.",
+        "effect": {
+          "extraCriticalDice": 1
+        }
       },
       {
         "id": "half-orc-languages",
@@ -391,13 +967,19 @@
         "id": "tiefling-hellish-resistance",
         "name": "Hellish Resistance",
         "level": 1,
-        "text": "Resistance to fire damage."
+        "text": "Resistance to fire damage.",
+        "effect": {
+          "resistances": ["fire"]
+        }
       },
       {
         "id": "tiefling-infernal-legacy",
         "name": "Infernal Legacy",
         "level": 1,
-        "text": "You know the thaumaturgy cantrip. From 3rd level you can cast hellish rebuke once per long rest as a 2nd-level spell (reaction, 60 feet, 3d10 fire damage, Dexterity save for half). From 5th level you can cast darkness once per long rest. Charisma is the spellcasting ability."
+        "text": "You know the thaumaturgy cantrip. From 3rd level you can cast hellish rebuke once per long rest as a 2nd-level spell (reaction, 60 feet, 3d10 fire damage, Dexterity save for half). From 5th level you can cast darkness once per long rest. Charisma is the spellcasting ability.",
+        "effect": {
+          "spells": ["thaumaturgy"]
+        }
       },
       {
         "id": "tiefling-languages",

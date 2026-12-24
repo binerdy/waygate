@@ -15,6 +15,9 @@ public sealed record Character : Document
 
     public CharacterStatus Status { get; init; }
 
+    // Played before: origin, class and scores stay when a new level opens the sheet again.
+    public bool IsSettled { get; init; }
+
     public string? SpeciesId { get; init; }
 
     public string? ClassId { get; init; }
@@ -39,6 +42,9 @@ public sealed record Character : Document
 
     public IReadOnlyList<string> SkillIds { get; init; } = [];
 
+    // Chosen options of features, such as a fighting style.
+    public IReadOnlyList<string> ChoiceIds { get; init; } = [];
+
     public IReadOnlyList<string> ExpertiseIds { get; init; } = [];
 
     public IReadOnlyList<string> FeatIds { get; init; } = [];
@@ -59,6 +65,8 @@ public sealed record Character : Document
     public int TemporaryHitPoints { get; init; }
 
     public IReadOnlyList<string> Conditions { get; init; } = [];
+
+    public IReadOnlyList<LastingEffect> Effects { get; init; } = [];
 
     public IReadOnlyList<int> SlotsUsed { get; init; } = [];
 
@@ -84,6 +92,11 @@ public sealed record Character : Document
 
     // Extra actions the Dungeon Master granted by hand.
     public IReadOnlyList<ActionDefinition> ExtraActions { get; init; } = [];
+
+    public Character WithUsed(string resourceId, int amount) => this with
+    {
+        ResourcesUsed = new Dictionary<string, int>(this.ResourcesUsed) { [resourceId] = this.ResourcesUsed.GetValueOrDefault(resourceId) + amount },
+    };
 
     public Character WithHitPoints(int hitPoints) => this with
     {

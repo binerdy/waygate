@@ -36,6 +36,12 @@
     "text": "Speed is 0 and cannot be increased. Ends if the grappler is incapacitated or if an effect moves the creature out of the grappler's reach."
   },
   {
+    "id": "hidden",
+    "name": "Hidden",
+    "category": "Condition",
+    "text": "Its enemies do not know where it is. Its attack rolls have advantage, attack rolls against it have disadvantage. It ends when it attacks or casts a spell."
+  },
+  {
     "id": "incapacitated",
     "name": "Incapacitated",
     "category": "Condition",

@@ -101,9 +101,18 @@ public sealed partial class Wording
             return known;
         }
 
-        if (Quantity().Match(text) is { Success: true } counted && this.file.Sentences.TryGetValue(counted.Groups[2].Value, out var unit))
+        if (Quantity().Match(text) is { Success: true } counted)
         {
-            return $"{counted.Groups[1].Value} {unit}";
+            var (amount, unit) = (counted.Groups[1].Value, counted.Groups[2].Value);
+            if (this.file.Sentences.TryGetValue($"{{0}} {unit}", out var phrase))
+            {
+                return string.Format(CultureInfo.InvariantCulture, phrase, amount);
+            }
+
+            if (this.file.Sentences.TryGetValue(unit, out var word))
+            {
+                return $"{amount} {word}";
+            }
         }
 
         foreach (var (separator, translated) in new[] { (" and ", this.file.Sentences.GetValueOrDefault(" and ", " and ")), (", ", ", ") })

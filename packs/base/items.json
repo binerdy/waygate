@@ -8,7 +8,8 @@
     "text": "Light.",
     "weapon": {
       "damage": "1d4",
-      "damageType": "bludgeoning"
+      "damageType": "bludgeoning",
+      "isLight": true
     }
   },
   {
@@ -23,7 +24,8 @@
       "damageType": "piercing",
       "isFinesse": true,
       "rangeFeet": 20,
-      "longRangeFeet": 60
+      "longRangeFeet": 60,
+      "isLight": true
     }
   },
   {
@@ -35,7 +37,8 @@
     "text": "Two-handed.",
     "weapon": {
       "damage": "1d8",
-      "damageType": "bludgeoning"
+      "damageType": "bludgeoning",
+      "isTwoHanded": true
     }
   },
   {
@@ -49,7 +52,8 @@
       "damage": "1d6",
       "damageType": "slashing",
       "rangeFeet": 20,
-      "longRangeFeet": 60
+      "longRangeFeet": 60,
+      "isLight": true
     }
   },
   {
@@ -77,7 +81,8 @@
       "damage": "1d4",
       "damageType": "bludgeoning",
       "rangeFeet": 20,
-      "longRangeFeet": 60
+      "longRangeFeet": 60,
+      "isLight": true
     }
   },
   {
@@ -100,7 +105,8 @@
     "text": "Versatile (1d8 with two hands).",
     "weapon": {
       "damage": "1d6",
-      "damageType": "bludgeoning"
+      "damageType": "bludgeoning",
+      "twoHandedDamage": "1d8"
     }
   },
   {
@@ -112,7 +118,8 @@
     "text": "Light.",
     "weapon": {
       "damage": "1d4",
-      "damageType": "slashing"
+      "damageType": "slashing",
+      "isLight": true
     }
   },
   {
@@ -126,7 +133,8 @@
       "damage": "1d6",
       "damageType": "piercing",
       "rangeFeet": 20,
-      "longRangeFeet": 60
+      "longRangeFeet": 60,
+      "twoHandedDamage": "1d8"
     }
   },
   {
@@ -138,7 +146,8 @@
     "text": "Versatile (1d10 with two hands).",
     "weapon": {
       "damage": "1d8",
-      "damageType": "slashing"
+      "damageType": "slashing",
+      "twoHandedDamage": "1d10"
     }
   },
   {
@@ -161,7 +170,8 @@
     "text": "Heavy, two-handed.",
     "weapon": {
       "damage": "1d12",
-      "damageType": "slashing"
+      "damageType": "slashing",
+      "isTwoHanded": true
     }
   },
   {
@@ -173,7 +183,8 @@
     "text": "Heavy, two-handed.",
     "weapon": {
       "damage": "2d6",
-      "damageType": "slashing"
+      "damageType": "slashing",
+      "isTwoHanded": true
     }
   },
   {
@@ -185,7 +196,8 @@
     "text": "Versatile (1d10 with two hands).",
     "weapon": {
       "damage": "1d8",
-      "damageType": "slashing"
+      "damageType": "slashing",
+      "twoHandedDamage": "1d10"
     }
   },
   {
@@ -197,7 +209,8 @@
     "text": "Heavy, two-handed.",
     "weapon": {
       "damage": "2d6",
-      "damageType": "bludgeoning"
+      "damageType": "bludgeoning",
+      "isTwoHanded": true
     }
   },
   {
@@ -234,7 +247,8 @@
     "weapon": {
       "damage": "1d6",
       "damageType": "slashing",
-      "isFinesse": true
+      "isFinesse": true,
+      "isLight": true
     }
   },
   {
@@ -247,7 +261,8 @@
     "weapon": {
       "damage": "1d6",
       "damageType": "piercing",
-      "isFinesse": true
+      "isFinesse": true,
+      "isLight": true
     }
   },
   {
@@ -261,7 +276,8 @@
       "damage": "1d6",
       "damageType": "piercing",
       "rangeFeet": 20,
-      "longRangeFeet": 60
+      "longRangeFeet": 60,
+      "twoHandedDamage": "1d8"
     }
   },
   {
@@ -284,7 +300,8 @@
     "text": "Versatile (1d10 with two hands).",
     "weapon": {
       "damage": "1d8",
-      "damageType": "bludgeoning"
+      "damageType": "bludgeoning",
+      "twoHandedDamage": "1d10"
     }
   },
   {
@@ -297,7 +314,8 @@
     "weapon": {
       "damage": "1d10",
       "damageType": "slashing",
-      "reachFeet": 10
+      "reachFeet": 10,
+      "isTwoHanded": true
     }
   },
   {
@@ -310,7 +328,8 @@
     "weapon": {
       "damage": "1d10",
       "damageType": "slashing",
-      "reachFeet": 10
+      "reachFeet": 10,
+      "isTwoHanded": true
     }
   },
   {
@@ -336,7 +355,8 @@
     "weapon": {
       "damage": "1d10",
       "damageType": "piercing",
-      "reachFeet": 10
+      "reachFeet": 10,
+      "isTwoHanded": true
     }
   },
   {
@@ -365,7 +385,8 @@
       "damageType": "piercing",
       "isRanged": true,
       "rangeFeet": 80,
-      "longRangeFeet": 320
+      "longRangeFeet": 320,
+      "isTwoHanded": true
     }
   },
   {
@@ -396,7 +417,8 @@
       "damageType": "piercing",
       "isRanged": true,
       "rangeFeet": 80,
-      "longRangeFeet": 320
+      "longRangeFeet": 320,
+      "isTwoHanded": true
     }
   },
   {
@@ -440,7 +462,8 @@
       "damageType": "piercing",
       "isRanged": true,
       "rangeFeet": 30,
-      "longRangeFeet": 120
+      "longRangeFeet": 120,
+      "isLight": true
     }
   },
   {
@@ -455,7 +478,8 @@
       "damageType": "piercing",
       "isRanged": true,
       "rangeFeet": 100,
-      "longRangeFeet": 400
+      "longRangeFeet": 400,
+      "isTwoHanded": true
     }
   },
   {
@@ -470,7 +494,8 @@
       "damageType": "piercing",
       "isRanged": true,
       "rangeFeet": 150,
-      "longRangeFeet": 600
+      "longRangeFeet": 600,
+      "isTwoHanded": true
     }
   },
   {
