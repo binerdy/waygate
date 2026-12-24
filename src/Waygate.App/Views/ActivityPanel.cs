@@ -46,14 +46,14 @@ public sealed partial class ActivityPanel : UserControl
     {
         var dice = string.Join(" + ", roll.Dice.Where(d => !d.IsDropped).Select(d => d.Value.ToString(CultureInfo.InvariantCulture)));
         var dropped = roll.Dice.Where(d => d.IsDropped).Select(d => d.Value.ToString(CultureInfo.InvariantCulture)).ToList();
-        var ignored = dropped.Count > 0 ? $" ({string.Join(", ", dropped)} dropped)" : string.Empty;
+        var ignored = dropped.Count > 0 ? Tr($" ({string.Join(", ", dropped)} dropped)") : string.Empty;
         var bonus = roll.Modifier == 0 ? string.Empty : $" {Ui.WithSign(roll.Modifier)}";
         return $"{roll.Expression}: {dice}{bonus}{ignored}";
     }
 
     private static string Outcome(CheckResult result)
     {
-        var verdict = result.IsSuccess == true ? "success" : "failure";
+        var verdict = result.IsSuccess == true ? Tr("success") : Tr("failure");
         return result.IsSuccess is null ? $"{result.Roll.Total}" : $"{result.Roll.Total} · {verdict}";
     }
 
@@ -84,24 +84,24 @@ public sealed partial class ActivityPanel : UserControl
 
     private Border CheckCard(Check check)
     {
-        var target = check.TargetNumber is { } number && (this.game.IsDungeonMaster || check.ShowsTargetNumber) ? $" · target {number}" : string.Empty;
+        var target = check.TargetNumber is { } number && (this.game.IsDungeonMaster || check.ShowsTargetNumber) ? Tr($" · target {number}") : string.Empty;
         var people = check.CharacterIds.Select(id =>
         {
             var result = check.ResultOf(id);
-            var state = result is null ? "rolls…" : Outcome(result);
+            var state = result is null ? Tr("rolls…") : Outcome(result);
             var row = Ui.Columns("*,Auto,Auto", 6, Ui.Text(this.game.NameOf(id)), Ui.Soft(state), this.game.IsDungeonMaster && result is null
-                ? Ui.IconButton(Glyph.Play, $"Roll for {this.game.NameOf(id)}", () => this.game.SendAsync(new RollCheck(check.Id, id)))
+                ? Ui.IconButton(Glyph.Play, Tr($"Roll for {this.game.NameOf(id)}"), () => this.game.SendAsync(new RollCheck(check.Id, id)))
                 : null);
             return row;
         });
         return Ui.Card(Ui.Column(4,
-            [Ui.Columns("*,Auto", 6, Ui.Text(check.Title + target, 14, "AccentBrush", true), this.game.IsDungeonMaster ? Ui.IconButton(Glyph.Clear, "Close this check", () => this.game.SendAsync(new CloseCheck(check.Id))) : null), .. people]), 10);
+            [Ui.Columns("*,Auto", 6, Ui.Text(Read(check.Title) + target, 14, "AccentBrush", true), this.game.IsDungeonMaster ? Ui.IconButton(Glyph.Clear, Tr("Close this check"), () => this.game.SendAsync(new CloseCheck(check.Id))) : null), .. people]), 10);
     }
 
     private Grid Line(LogEntry entry)
     {
         var text = Ui.Column(1,
-            Ui.Rich(entry.Text, this.game.Open, 13),
+            Ui.Rich(entry.Kind == LogKind.Story && entry.PictureId is null ? entry.Text : Read(entry.Text), this.game.Open, 13),
             entry.Roll is { } roll ? Ui.Soft(Describe(roll), 11) : null,
             Ui.Soft(this.Audience(entry), 10));
         var row = Ui.Columns("20,*", 8, Ui.Icon(GlyphFor(entry.Kind), 13, entry.Kind == LogKind.Discovery ? "AccentBrush" : "TextSoftBrush").Align(HorizontalAlignment.Left, VerticalAlignment.Top).Margin(0, 3), text);
@@ -111,13 +111,13 @@ public sealed partial class ActivityPanel : UserControl
 
     private string Audience(LogEntry entry)
     {
-        var time = entry.At.ToLocalTime().ToString("t", CultureInfo.CurrentCulture);
+        var time = entry.At.ToLocalTime().ToString("t", Words.Culture);
         if (!this.game.IsDungeonMaster || entry.IsForEveryone)
         {
             return time;
         }
 
-        return entry.CharacterIds.Count == 0 ? $"{time} · only you" : $"{time} · {string.Join(", ", entry.CharacterIds.Select(this.game.NameOf))}";
+        return entry.CharacterIds.Count == 0 ? Tr($"{time} · only you") : $"{time} · {string.Join(", ", entry.CharacterIds.Select(this.game.NameOf))}";
     }
 
     private Border Tray()
@@ -155,7 +155,7 @@ public sealed partial class ActivityPanel : UserControl
             Padding = new Thickness(12),
             BorderBrush = Ui.Brush("LineBrush"),
             BorderThickness = new Thickness(0, 1, 0, 0),
-            Child = Ui.Column(8, dice, Ui.Columns("*,Auto", 6, box, Ui.Primary("Roll", Roll)), this.game.IsDungeonMaster ? Ui.Tick("Secret, only you see it", this.isSecret, on => this.isSecret = on) : null),
+            Child = Ui.Column(8, dice, Ui.Columns("*,Auto", 6, box, Ui.Primary(Tr("Roll"), Roll)), this.game.IsDungeonMaster ? Ui.Tick(Tr("Secret, only you see it"), this.isSecret, on => this.isSecret = on) : null),
         };
     }
 }

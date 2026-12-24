@@ -32,7 +32,7 @@ public sealed partial class ReferenceBox : UserControl
     [GeneratedRegex(@"@(?<query>[^\[\]\r\n@]{0,40})$")]
     private static partial Regex Typing();
 
-    private static bool SameName(string left, string right) => CultureInfo.CurrentCulture.CompareInfo.Compare(left, right, CompareOptions.IgnoreCase) == 0;
+    private static bool SameName(string left, string right) => Words.Culture.CompareInfo.Compare(left, right, CompareOptions.IgnoreCase) == 0;
 
     private void OnTyped(string text) => this.changed(ReferenceText.FromEditable(text, this.IdFor));
 
@@ -56,12 +56,12 @@ public sealed partial class ReferenceBox : UserControl
         var lines = found.Select(t => Ui.Ghost(Ui.Columns("*,Auto", 8, Ui.Text(t.Name), Ui.Soft(t.Kind, 11)), () => this.Insert(match.Index, caret, t.Name, t.Id), t.Name)).ToList();
         if (this.game.IsDungeonMaster && query.Trim().Length > 1 && !found.Exists(t => SameName(t.Name, query.Trim())))
         {
-            lines.AddRange(new[] { EntryKind.Person, EntryKind.Location, EntryKind.Item }.Select(kind => Ui.Ghost(Ui.Text($"New {CultureInfo.InvariantCulture.TextInfo.ToLower(kind)} \"{query.Trim()}\"", 13, "AccentBrush"), async () =>
+            lines.AddRange(new[] { EntryKind.Person, EntryKind.Location, EntryKind.Item }.Select(kind => Ui.Ghost(Ui.Text(Tr($"New {Words.Inline(kind)} \"{query.Trim()}\""), 13, "AccentBrush"), async () =>
             {
                 var entry = new CatalogEntry { Kind = kind, Name = query.Trim() };
                 await this.game.SendAsync(new PutDocument(entry, $"Add {entry.Name}"));
                 this.Insert(match.Index, caret, entry.Name, entry.Id);
-            }, $"New {kind}")));
+            }, Tr($"New {kind}"))));
         }
 
         this.suggestions.Content = Ui.Card(Ui.Column(0, lines), 4, "PanelRaisedBrush");

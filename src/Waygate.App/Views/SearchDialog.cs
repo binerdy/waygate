@@ -22,7 +22,7 @@ public static class SearchDialog
                 about.Content = Ui.Scroll(Ui.Soft(text(i))).At(height: 130);
                 Fill();
             }, name(i)));
-            list.Content = Ui.Scroll(Ui.Column(1, [.. lines, found.Count > Shown ? Ui.Soft($"{found.Count - Shown} more. Type to narrow it down.") : null])).At(height: 330);
+            list.Content = Ui.Scroll(Ui.Column(1, [.. lines, found.Count > Shown ? Ui.Soft(Tr($"{found.Count - Shown} more. Type to narrow it down.")) : null])).At(height: 330);
         }
 
         Fill();
@@ -30,7 +30,7 @@ public static class SearchDialog
         {
             query = t.Trim();
             Fill();
-        }, "Search");
-        return await Ask.ShowAsync(title, Ui.Column(10, search, list, about).At(width: 500), "Choose") ? chosen : null;
+        }, Tr("Search"));
+        return await Ask.ShowAsync(title, Ui.Column(10, search, list, about).At(width: 500), Tr("Choose")) ? chosen : null;
     }
 }

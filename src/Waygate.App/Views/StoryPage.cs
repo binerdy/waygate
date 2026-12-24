@@ -1,5 +1,4 @@
-﻿using System.Globalization;
-using Waygate.App.Services;
+﻿using Waygate.App.Services;
 using Waygate.App.Toolkit;
 using Waygate.Core.Catalog;
 using Waygate.Core.Table;
@@ -24,8 +23,8 @@ public sealed partial class StoryPage : UserControl
             {
                 this.search = t;
                 game.Refresh();
-            }, "Search"), this.AddButton()),
-            Ui.Choice<string?>([null, .. EntryKind.BuiltIn], null, k => k ?? "Everything", k =>
+            }, Tr("Search")), this.AddButton()),
+            Ui.Choice<string?>([null, .. EntryKind.BuiltIn], null, k => k ?? Tr("Everything"), k =>
             {
                 this.kind = k;
                 game.Refresh();
@@ -36,7 +35,7 @@ public sealed partial class StoryPage : UserControl
     public static string GlyphFor(string kind) => kind switch
     {
         EntryKind.Person or EntryKind.Hero => Glyph.Person,
-        EntryKind.Creature => Glyph.Swords,
+        EntryKind.Creature or EntryKind.Battle => Glyph.Swords,
         EntryKind.Faction => Glyph.People,
         EntryKind.Location => Glyph.Map,
         EntryKind.Item => Glyph.Star,
@@ -48,7 +47,7 @@ public sealed partial class StoryPage : UserControl
 
     private Button AddButton()
     {
-        var button = Ui.IconButton(Glyph.Add, "New entry", () => { }, "AccentBrush");
+        var button = Ui.IconButton(Glyph.Add, Tr("New entry"), () => { }, "AccentBrush");
         var menu = new MenuFlyout();
         foreach (var name in EntryKind.BuiltIn)
         {
@@ -63,7 +62,7 @@ public sealed partial class StoryPage : UserControl
 
     private async Task AddAsync(string kindName)
     {
-        if (await Ask.TextAsync($"New {CultureInfo.InvariantCulture.TextInfo.ToLower(kindName)}", "Name", yes: "Create") is not { } name)
+        if (await Ask.TextAsync(Tr($"New {Words.Inline(kindName)}"), Tr("Name"), yes: Tr("Create")) is not { } name)
         {
             return;
         }
@@ -80,7 +79,7 @@ public sealed partial class StoryPage : UserControl
         var all = this.game.State.All<CatalogEntry>().ToList();
         if (all.Count == 0)
         {
-            return Ui.Empty(Glyph.Library, "An empty world", "Start with a place, a person or your first session. Type @ in any text to link things together.");
+            return Ui.Empty(Glyph.Library, Tr("An empty world"), Tr("Start with a place, a person or your first session. Type @ in any text to link things together."));
         }
 
         var isFiltered = this.search.Trim().Length > 0 || this.kind is not null;
@@ -93,7 +92,7 @@ public sealed partial class StoryPage : UserControl
         var children = all.Where(e => e.ParentId is not null).ToLookup(e => e.ParentId);
         var ids = all.Select(e => e.Id).ToHashSet();
         var groups = all.Where(e => e.ParentId is null || !ids.Contains(e.ParentId)).GroupBy(e => e.Kind).OrderBy(g => EntryKind.BuiltIn.Index().Where(k => k.Item == g.Key).Select(k => k.Index).DefaultIfEmpty(99).First());
-        return Ui.Scroll(Ui.Column(12, groups.Select(g => Ui.Column(1, [Ui.Label(g.Key), .. g.OrderBy(e => e.Name, StringComparer.CurrentCulture).SelectMany(e => this.Branch(e, children, 0))]))));
+        return Ui.Scroll(Ui.Column(12, groups.Select(g => Ui.Column(1, [Ui.Label(Tr(g.Key)), .. g.OrderBy(e => e.Name, StringComparer.CurrentCulture).SelectMany(e => this.Branch(e, children, 0))]))));
     }
 
     private IEnumerable<Button> Branch(CatalogEntry entry, ILookup<string?, CatalogEntry> children, int depth)
@@ -119,7 +118,7 @@ public sealed partial class StoryPage : UserControl
     }
 
     private Button Line(CatalogEntry entry, int depth) => Ui.Pick(
-        Ui.Columns("18,*", 8, Ui.Icon(GlyphFor(entry.Kind), 13, "TextSoftBrush"), Ui.Text(entry.Name.Length > 0 ? entry.Name : "Unnamed", wraps: false)).Margin(depth * 14),
+        Ui.Columns("18,*", 8, Ui.Icon(GlyphFor(entry.Kind), 13, "TextSoftBrush"), Ui.Text(entry.Name.Length > 0 ? entry.Name : Tr("Unnamed"), wraps: false)).Margin(depth * 14),
         entry.Id == this.selection.EntryId,
         () =>
         {
@@ -130,5 +129,5 @@ public sealed partial class StoryPage : UserControl
 
     private UIElement Detail() => this.game.State.Get<CatalogEntry>(this.selection.EntryId) is { } entry
         ? new EntryEditor(this.game, entry)
-        : Ui.Empty(Glyph.Library, "Your story", "Choose something on the left, or create it. Players only ever see what you unlock for them.");
+        : Ui.Empty(Glyph.Library, Tr("Your story"), Tr("Choose something on the left, or create it. Players only ever see what you unlock for them."));
 }

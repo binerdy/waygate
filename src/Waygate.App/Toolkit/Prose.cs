@@ -47,7 +47,7 @@ internal static class Prose
         Show(false);
         return place;
 
-        void Show(bool isOpen) => place.Content = Ui.Column(4, Of(isOpen ? text : Beginning(text), size, brush), Ui.Link(isOpen ? "Show less" : "Read more", () => Show(!isOpen)).Align(HorizontalAlignment.Left));
+        void Show(bool isOpen) => place.Content = Ui.Column(4, Of(isOpen ? text : Beginning(text), size, brush), Ui.Link(isOpen ? Tr("Show less") : Tr("Read more"), () => Show(!isOpen)).Align(HorizontalAlignment.Left));
     }
 
     private static string Beginning(string text)

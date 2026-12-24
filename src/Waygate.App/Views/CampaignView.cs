@@ -7,6 +7,7 @@ using Waygate.Core.Catalog;
 using Waygate.Core.Characters;
 using Waygate.Core.Table;
 using Waygate.Infrastructure.Sessions;
+using Waygate.Infrastructure.Storage;
 
 namespace Waygate.App.Views;
 
@@ -25,11 +26,11 @@ public sealed partial class CampaignView : UserControl
     private bool isNarrow;
     private LiveKey scene;
 
-    public CampaignView(GameContext game, DiceStage stage, string? pageId, Func<Task> leave)
+    public CampaignView(GameContext game, DiceStage stage, MomentStage moments, string? pageId, Func<Task> leave)
     {
         this.game = game;
         this.leave = leave;
-        this.signals = new SignalPlayer(game, stage);
+        this.signals = new SignalPlayer(game, stage, moments);
         this.pages = game.IsDungeonMaster ? this.DungeonMasterPages() : this.PlayerPages();
         this.PageId = this.pages.Exists(p => p.Id == pageId) ? pageId! : this.pages[0].Id;
         game.Opened += this.OnOpened;
@@ -71,28 +72,28 @@ public sealed partial class CampaignView : UserControl
 
     private List<PageDefinition> DungeonMasterPages() =>
     [
-        new("table", "Table", Glyph.Table, () => new TablePage(this.game, this.signals, this.Show)),
-        new("story", "Story", Glyph.Library, () => new StoryPage(this.game, this.selection)),
-        new("notes", "Notes", Glyph.Notes, () => new NotesView(this.game).Margin(24, 24, 24, 24)),
-        new("graph", "Graph", Glyph.Graph, () => new GraphPage(this.game, this.selection) { EditorRequested = this.OpenEditor }),
-        new("heroes", "Heroes", Glyph.Person, () => new HeroesPage(this.game, this.selection)),
-        new("maps", "Maps", Glyph.Map, () => new MapsPage(this.game, this.selection)),
-        new("battles", "Battles", Glyph.Swords, () => new BattlesPage(this.game, this.selection, this.Show)),
-        new("pictures", "Pictures", Glyph.Picture, () => new PicturesPage(this.game)),
-        new("assistant", "Assistant", Glyph.Bot, () => new AssistantPage(this.game)),
-        new("rules", "Rules", Glyph.Rules, () => new RulesPage(this.game)),
-        new("players", "Players", Glyph.People, () => new PlayersPage(this.game)),
-        new("settings", "Settings", Glyph.Settings, () => new CampaignSettingsPage(this.game)),
+        new("table", Tr("Table"), Glyph.Table, () => new TablePage(this.game, this.signals, this.Show)),
+        new("story", Tr("Story"), Glyph.Library, () => new StoryPage(this.game, this.selection)),
+        new("notes", Tr("Notes"), Glyph.Notes, () => new NotesView(this.game).Margin(24, 24, 24, 24)),
+        new("graph", Tr("Graph"), Glyph.Graph, () => new GraphPage(this.game, this.selection, this.Show) { EditorRequested = this.OpenEditor }),
+        new("heroes", Tr("Heroes"), Glyph.Person, () => new HeroesPage(this.game, this.selection)),
+        new("maps", Tr("Maps"), Glyph.Map, () => new MapsPage(this.game, this.selection)),
+        new("battles", Tr("Battles"), Glyph.Swords, () => new BattlesPage(this.game, this.selection, this.Show)),
+        new("pictures", Tr("Pictures"), Glyph.Picture, () => new PicturesPage(this.game)),
+        new("assistant", Tr("Assistant"), Glyph.Bot, () => new AssistantPage(this.game)),
+        new("rules", Tr("Rules"), Glyph.Rules, () => new RulesPage(this.game)),
+        new("players", Tr("Players"), Glyph.People, () => new PlayersPage(this.game)),
+        new("settings", Tr("Settings"), Glyph.Settings, () => new CampaignSettingsPage(this.game)),
     ];
 
     private List<PageDefinition> PlayerPages() =>
     [
-        new("table", "Table", Glyph.Table, () => new TablePage(this.game, this.signals, this.Show)),
-        new("hero", "Character", Glyph.Person, () => new HeroPage(this.game)),
-        new("journal", "Journal", Glyph.Notes, () => new JournalPage(this.game, this.selection)),
-        new("graph", "Known", Glyph.Graph, () => new GraphPage(this.game, this.selection)),
-        new("rules", "Rules", Glyph.Rules, () => new RulesPage(this.game)),
-        new("settings", "Settings", Glyph.Settings, () => new CampaignSettingsPage(this.game)),
+        new("table", Tr("Table"), Glyph.Table, () => new TablePage(this.game, this.signals, this.Show)),
+        new("hero", Tr("Character"), Glyph.Person, () => new HeroPage(this.game)),
+        new("journal", Tr("Journal"), Glyph.Notes, () => new JournalPage(this.game, this.selection)),
+        new("graph", Tr("Known"), Glyph.Graph, () => new GraphPage(this.game, this.selection, this.Show)),
+        new("rules", Tr("Rules"), Glyph.Rules, () => new RulesPage(this.game)),
+        new("settings", Tr("Settings"), Glyph.Settings, () => new CampaignSettingsPage(this.game)),
     ];
 
     private Grid Layout()
@@ -109,16 +110,16 @@ public sealed partial class CampaignView : UserControl
 
     private Border Header()
     {
-        var name = new Live(this.game, () => LiveKey.Of(this.game.State.Info.Name), () => Ui.Display(this.game.State.Info.Name, 18));
-        var status = new Live(this.game, () => LiveKey.Of(this.game.Session.Status, this.game.Session.OnlineMemberIds, this.game.State.All<Member>().Select(m => m.Name), this.game.Hosting?.Host), this.Status);
+        var name = new Live(this.game, () => LiveKey.Of(this.game.State.Info.Name), this.Title);
+        var status = new Live(this.game, () => LiveKey.Of(this.game.Session.Status, SeatRow.KeyOf(this.game)), this.Status);
         var heroes = new Live(this.game, () => LiveKey.Of(this.game.OwnHeroes.Select(h => h.Name), this.game.Hero?.Id), this.HeroSwitch);
         var bar = Ui.Columns("Auto,*,Auto,Auto,Auto,Auto", 12,
-            Ui.IconButton(Glyph.Home, "Back to the start page", this.LeaveAsync),
+            Ui.IconButton(Glyph.Home, Tr("Back to the start page"), this.LeaveAsync),
             name,
             heroes,
             status,
             this.game.IsDungeonMaster ? this.UndoButton() : null,
-            Ui.IconButton(Glyph.Notes, "Show or hide the log", () =>
+            Ui.IconButton(Glyph.Notes, Tr("Show or hide the log"), () =>
             {
                 this.wantsActivity = !this.ShowsActivity;
                 this.game.Refresh();
@@ -126,11 +127,17 @@ public sealed partial class CampaignView : UserControl
         return new Border { Child = bar, Padding = new Thickness(14, 8, 14, 8), Background = Ui.Brush("StageDeepBrush"), BorderBrush = Ui.Brush("LineBrush"), BorderThickness = new Thickness(0, 0, 0, 1) };
     }
 
-    private Button UndoButton() => Ui.IconButton(Glyph.Undo, "Undo the last change", async () =>
+    private StackPanel Title()
+    {
+        var hasMany = this.game.Session is CampaignSession own && CampaignStore.Playthroughs(own.Store.Path).Count > 1;
+        return Ui.Row(10, Ui.Display(this.game.State.Info.Name, 18), hasMany ? Ui.Chip(((CampaignSession)this.game.Session).Store.Playthrough) : null);
+    }
+
+    private Button UndoButton() => Ui.IconButton(Glyph.Undo, Tr("Undo the last change"), async () =>
     {
         if ((await this.game.SendAsync(new UndoLast())).IsAccepted)
         {
-            Toaster.Say("Undone.");
+            Toaster.Say(Tr("Undone."));
         }
     });
 
@@ -140,27 +147,18 @@ public sealed partial class CampaignView : UserControl
         return own.Count < 2 ? new Border() : Ui.Choice(own, this.game.Hero, h => h.Name, h => this.game.ChooseHero(h.Id));
     }
 
-    private StackPanel Status()
+    private StackPanel Status() => this.game.Session.Status switch
     {
-        if (this.game.IsDungeonMaster)
-        {
-            var players = this.game.State.All<Member>().Where(m => m.IsApproved).OrderBy(m => m.Name, StringComparer.CurrentCulture)
-                .Select(m => Ui.Chip(m.Name, this.game.Session.OnlineMemberIds.Contains(m.Id) ? "SuccessBrush" : "PanelRaisedBrush", this.game.Session.OnlineMemberIds.Contains(m.Id) ? "OnAccentBrush" : "TextSoftBrush"));
-            return Ui.Row(6, players);
-        }
-
-        return this.game.Session.Status switch
-        {
-            ConnectionStatus.Online => Ui.Row(6, Ui.Chip("Connected", "SuccessBrush", "OnAccentBrush")),
-            ConnectionStatus.WaitingForApproval => Ui.Row(6, Ui.Chip("Waiting for the Dungeon Master")),
-            _ => Ui.Row(6, Ui.Chip("Offline – trying to reconnect", "DangerBrush", "OnAccentBrush")),
-        };
-    }
+        _ when this.game.IsDungeonMaster => SeatRow.Build(this.game),
+        ConnectionStatus.Online => SeatRow.Build(this.game),
+        ConnectionStatus.WaitingForApproval => Ui.Row(6, Ui.Chip(Tr("Waiting for the Dungeon Master"))),
+        _ => Ui.Row(6, Ui.Chip(Tr("Offline – trying to reconnect"), "DangerBrush", "OnAccentBrush")),
+    };
 
     private Border Rail() => new()
     {
         Child = Ui.Column(3, this.pages.Select(this.RailButton)),
-        Width = this.isNarrow ? 62 : 176,
+        Width = this.isNarrow ? 62 : 190,
         Padding = new Thickness(10),
         Background = Ui.Brush("StageDeepBrush"),
         BorderBrush = Ui.Brush("LineBrush"),
@@ -171,7 +169,7 @@ public sealed partial class CampaignView : UserControl
     {
         var isOpen = definition.Id == this.PageId;
         var icon = Ui.Icon(definition.Glyph, 17, isOpen ? "AccentBrush" : "TextSoftBrush");
-        var label = Ui.Text(definition.Title, 14, isOpen ? "TextBrush" : "TextSoftBrush", isOpen);
+        var label = Ui.Text(definition.Title, 14, isOpen ? "TextBrush" : "TextSoftBrush", isOpen, false);
         var count = this.BadgeFor(definition.Id);
         var badge = count > 0 ? Ui.Chip($"{count}", "AccentBrush", "OnAccentBrush") : null;
         Panel content = this.isNarrow

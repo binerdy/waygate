@@ -85,28 +85,28 @@ public sealed partial class PromptLayer : UserControl
 
         if (this.Check() is { } wanted)
         {
-            var target = wanted.Check is { ShowsTargetNumber: true, TargetNumber: { } number } ? $"You need {number} or more." : "Your Dungeon Master is watching.";
-            return this.DieCard($"{wanted.Hero.Name}, roll!", wanted.Check.Title, target, this.game.State.Info.AllowsPhysicalDice, n => new RollCheck(wanted.Check.Id, wanted.Hero.Id, n));
+            var target = wanted.Check is { ShowsTargetNumber: true, TargetNumber: { } number } ? Tr($"You need {number} or more.") : Tr("Your Dungeon Master is watching.");
+            return this.DieCard(Tr($"{wanted.Hero.Name}, roll!"), Read(wanted.Check.Title), target, this.game.State.Info.AllowsPhysicalDice, n => new RollCheck(wanted.Check.Id, wanted.Hero.Id, n));
         }
 
         if (this.Unrolled() is { } fighter)
         {
-            return this.DieCard("Roll initiative!", fighter.Name, "The highest result acts first.", this.game.State.Info.AllowsPhysicalDice, n => new RollInitiative(this.Battle()!.Id, fighter.Id, n));
+            return this.DieCard(Tr("Roll initiative!"), fighter.Name, Tr("The highest result acts first."), this.game.State.Info.AllowsPhysicalDice, n => new RollInitiative(this.Battle()!.Id, fighter.Id, n));
         }
 
         return this.Dying() is { } dying
-            ? this.DieCard("Hold on!", $"{dying.Name} is dying", $"Death save: 10 or more helps. {dying.DeathSaveSuccesses} of 3 successes, {dying.DeathSaveFailures} of 3 failures.", false, _ => new RollDeathSave(this.Battle()!.Id, dying.Id))
+            ? this.DieCard(Tr("Hold on!"), Tr($"{dying.Name} is dying"), Tr($"Death save: 10 or more helps. {dying.DeathSaveSuccesses} of 3 successes, {dying.DeathSaveFailures} of 3 failures."), false, _ => new RollDeathSave(this.Battle()!.Id, dying.Id))
             : new Border();
     }
 
     private Border DieCard(string title, string subject, string hint, bool allowsPhysical, Func<int?, Command> command)
     {
         var die = new DiePreview { Sides = 20, SkinId = this.game.Services.Settings.DiceSkinId, IsInviting = true, Width = 190, Height = 190 };
-        var button = Ui.Ghost(die, () => this.game.SendAsync(command(null)), "Roll the die");
+        var button = Ui.Ghost(die, () => this.game.SendAsync(command(null)), Tr("Roll the die"));
         button.HorizontalAlignment = HorizontalAlignment.Center;
         var natural = string.Empty;
         var physical = allowsPhysical
-            ? Ui.Row(6, Ui.Input(natural, t => natural = t, "1–20").At(width: 76), Ui.Button("I rolled a real die", async () =>
+            ? Ui.Row(6, Ui.Input(natural, t => natural = t, "1–20").At(width: 76), Ui.Button(Tr("I rolled a real die"), async () =>
             {
                 if (int.TryParse(natural, NumberStyles.None, CultureInfo.InvariantCulture, out var number))
                 {
@@ -114,16 +114,16 @@ public sealed partial class PromptLayer : UserControl
                 }
             })).Align(HorizontalAlignment.Center)
             : null;
-        return Frame(Ui.Column(10, Centered(Ui.Display(title, 28, "AccentBrush")), Centered(Ui.Heading(subject)), Centered(Ui.Soft(hint)), button, Centered(Ui.Soft("Click your die", 12)), physical));
+        return Frame(Ui.Column(10, Centered(Ui.Display(title, 28, "AccentBrush")), Centered(Ui.Heading(subject)), Centered(Ui.Soft(hint)), button, Centered(Ui.Soft(Tr("Click your die"), 12)), physical));
     }
 
     private Border ReactionCard(Battle battle, PendingReaction reaction)
     {
         var reactor = battle.Find(reaction.ReactorId)!;
-        var source = battle.Find(reaction.SourceId)?.Name ?? "Somebody";
-        var question = reaction.Trigger == ReactionTrigger.LeavesReach ? $"{source} leaves your reach." : reaction.Question;
+        var source = battle.Find(reaction.SourceId)?.Name ?? Tr("Somebody");
+        var question = reaction.Trigger == ReactionTrigger.LeavesReach ? Tr($"{source} leaves your reach.") : Read(reaction.Question);
         var actions = reaction.ActionIds.Select(id => reactor.Actions.FirstOrDefault(a => a.Id == id)).OfType<ActionDefinition>()
             .Select(a => (UIElement)Ui.Primary(a.Name, () => this.game.SendAsync(new AnswerReaction(battle.Id, reaction.Id, a.Id)), Glyph.Swords).Tip(a.Text.Length > 0 ? a.Text : a.Name));
-        return Frame(Ui.Column(14, [Centered(Ui.Display($"{reactor.Name}: react?", 26, "AccentBrush")), Centered(Ui.Text(question, 15)), .. actions, Ui.Button("Let it pass", () => this.game.SendAsync(new AnswerReaction(battle.Id, reaction.Id, null))).Align(HorizontalAlignment.Center)]));
+        return Frame(Ui.Column(14, [Centered(Ui.Display(Tr($"{reactor.Name}: react?"), 26, "AccentBrush")), Centered(Ui.Text(question, 15)), .. actions, Ui.Button(Tr("Let it pass"), () => this.game.SendAsync(new AnswerReaction(battle.Id, reaction.Id, null))).Align(HorizontalAlignment.Center)]));
     }
 }

@@ -35,6 +35,6 @@ public sealed partial class HeroPicker : UserControl
             button.BorderBrush = Ui.Brush(isOn ? "AccentBrush" : "LineBrush");
             return (UIElement)button;
         }).ToList();
-        this.Content = chips.Count == 0 ? Ui.Soft("There are no characters yet.") : Ui.Flow(6, chips);
+        this.Content = chips.Count == 0 ? Ui.Soft(Tr("There are no characters yet.")) : Ui.Flow(6, chips);
     }
 }

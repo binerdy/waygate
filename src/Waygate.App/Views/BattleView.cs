@@ -40,7 +40,7 @@ public sealed partial class BattleView : UserControl
         this.Unloaded += (_, _) => this.signals.Animated -= this.OnAnimated;
         var feed = new Live(game, () => LiveKey.Of(this.Battle, this.Map, this.version), this.Feed);
         var bar = new Live(game, () => LiveKey.Of(this.Battle, this.Map, this.version, this.Hero(this.Actor)), this.Bar);
-        var field = Ui.Rows("*,Auto", 0, Ui.Layers(this.board, feed, Ui.IconButton(Glyph.Fit, "Show the whole field", this.board.FitToView, "TextBrush").Align(HorizontalAlignment.Left, VerticalAlignment.Top).Margin(10, 10)), bar);
+        var field = Ui.Rows("*,Auto", 0, Ui.Layers(this.board, feed, Ui.IconButton(Glyph.Fit, Tr("Show the whole field"), this.board.FitToView, "TextBrush").Align(HorizontalAlignment.Left, VerticalAlignment.Top).Margin(10, 10)), bar);
         this.Content = game.IsDungeonMaster
             ? Ui.Columns("*,300", 0, field, new Border { Child = Ui.Scroll(new Live(game, () => LiveKey.Of(this.Battle, this.selectedId), this.Desk), 14), Background = Ui.Brush("PanelBrush"), BorderBrush = Ui.Brush("LineBrush"), BorderThickness = new Thickness(1, 0, 0, 0) })
             : field;
@@ -67,6 +67,10 @@ public sealed partial class BattleView : UserControl
         IsHidden = combatant.IsHidden,
         IsCurrent = combatant.Id == battle.CurrentId,
         IsDown = combatant.IsDown || combatant.IsDead,
+        IsDying = combatant is { CharacterId: not null, IsDown: true, IsDead: false, IsStable: false },
+        DeathSaveSuccesses = combatant.DeathSaveSuccesses,
+        DeathSaveFailures = combatant.DeathSaveFailures,
+        IsConcentrating = combatant.ConcentratesOn is not null,
         Conditions = combatant.Conditions,
     };
 
@@ -79,9 +83,9 @@ public sealed partial class BattleView : UserControl
 
     private static string GuideFor(ActionDefinition chosen) => chosen switch
     {
-        { Area: not null } => $"{chosen.Name}: click where it should strike.",
-        { MaxTargets: > 1 } => $"{chosen.Name}: choose up to {chosen.MaxTargets} targets.",
-        _ => $"{chosen.Name}: click a glowing target.",
+        { Area: not null } => Tr($"{Read(chosen.Name)}: click where it should strike."),
+        { MaxTargets: > 1 } => Tr($"{Read(chosen.Name)}: choose up to {chosen.MaxTargets} targets."),
+        _ => Tr($"{Read(chosen.Name)}: click a glowing target."),
     };
 
     private bool Controls(Combatant combatant) => this.game.IsDungeonMaster || this.game.OwnHeroes.Any(h => h.Id == combatant.CharacterId);
@@ -237,8 +241,8 @@ public sealed partial class BattleView : UserControl
         {
             BattleStatus.Initiative => this.InitiativeStep(battle),
             BattleStatus.Running when this.Actor is { } actor => this.Turn(battle, actor),
-            BattleStatus.Running => Ui.Row(12, Ui.Heading($"{battle.Find(battle.CurrentId)?.Name ?? "Somebody"} is acting"), battle.Pending.Count > 0 ? Ui.Soft("A reaction is possible…") : null),
-            _ => Ui.Soft("The battle is over."),
+            BattleStatus.Running => Ui.Row(12, Ui.Heading(Tr($"{battle.Find(battle.CurrentId)?.Name ?? Tr("Somebody")} is acting")), battle.Pending.Count > 0 ? Ui.Soft(Tr("A reaction is possible…")) : null),
+            _ => Ui.Soft(Tr("The battle is over.")),
         };
         return new Border { Child = content, Padding = new Thickness(18, 12, 18, 14), Background = Ui.Brush("PanelBrush"), BorderBrush = Ui.Brush("LineBrush"), BorderThickness = new Thickness(0, 1, 0, 0) };
     }
@@ -248,15 +252,15 @@ public sealed partial class BattleView : UserControl
         var missing = battle.Combatants.Where(c => c.Initiative is null).ToList();
         if (!this.game.IsDungeonMaster)
         {
-            return Ui.Row(12, Ui.Heading("Everyone rolls initiative"), Ui.Soft(missing.Count > 0 ? $"Still waiting for {missing.Count}" : "Your Dungeon Master starts any moment"));
+            return Ui.Row(12, Ui.Heading(Tr("Everyone rolls initiative")), Ui.Soft(missing.Count > 0 ? Tr($"Still waiting for {missing.Count}") : Tr("Your Dungeon Master starts any moment")));
         }
 
         return Ui.Flow(10, [
-            Ui.Heading("Initiative"),
-            missing.Exists(c => c.Side != Side.Heroes) ? Ui.Primary("Roll for the others", () => this.game.SendAsync(new RollInitiative(battle.Id)), Glyph.Star) : null,
-            .. missing.Where(c => c.Side == Side.Heroes).Select(c => Ui.Button($"Roll for {c.Name}", () => this.game.SendAsync(new RollInitiative(battle.Id, c.Id)))),
-            missing.Count == 0 ? Ui.Primary("Begin round 1", () => this.game.SendAsync(new BeginRounds(battle.Id)), Glyph.Play) : Ui.Button("Begin anyway", () => this.game.SendAsync(new BeginRounds(battle.Id)), Glyph.Play),
-            Ui.Soft("Drag the tokens to where they should start."),
+            Ui.Heading(Tr("Initiative")),
+            missing.Exists(c => c.Side != Side.Heroes) ? Ui.Primary(Tr("Roll for the others"), () => this.game.SendAsync(new RollInitiative(battle.Id)), Glyph.Star) : null,
+            .. missing.Where(c => c.Side == Side.Heroes).Select(c => Ui.Button(Tr($"Roll for {c.Name}"), () => this.game.SendAsync(new RollInitiative(battle.Id, c.Id)))),
+            missing.Count == 0 ? Ui.Primary(Tr("Begin round 1"), () => this.game.SendAsync(new BeginRounds(battle.Id)), Glyph.Play) : Ui.Button(Tr("Begin anyway"), () => this.game.SendAsync(new BeginRounds(battle.Id)), Glyph.Play),
+            Ui.Soft(Tr("Drag the tokens to where they should start.")),
         ]);
     }
 
@@ -264,14 +268,14 @@ public sealed partial class BattleView : UserControl
     {
         var options = ActionMenu.For(battle, this.Map, actor);
         var head = Ui.Columns("*,Auto", 18,
-            Ui.Flow(8, Ui.Column(0, Ui.Display(this.game.IsDungeonMaster ? $"{actor.Name}'s turn" : "Your turn!", 22, "AccentBrush"), Ui.Soft($"{actor.HitPoints} of {actor.MaxHitPoints} hit points · AC {actor.ArmorClass}")).Margin(0, 0, 10, 0),
-                Pip("Action", actor.Turn.HasAction || actor.Turn.AttacksLeft > 0), Pip("Bonus action", actor.Turn.HasBonusAction), Pip("Reaction", actor.HasReaction), Pip($"{actor.Turn.FeetLeft} ft left", actor.Turn.FeetLeft > 0)),
-            Ui.Primary("End turn", () =>
+            Ui.Flow(8, Ui.Column(0, Ui.Display(this.game.IsDungeonMaster ? Tr($"{actor.Name}'s turn") : Tr("Your turn!"), 22, "AccentBrush"), Ui.Soft(Tr($"{actor.HitPoints} of {actor.MaxHitPoints} hit points · AC {actor.ArmorClass}"))).Margin(0, 0, 10, 0),
+                Pip(Tr("Action"), actor.Turn.HasAction || actor.Turn.AttacksLeft > 0), Pip(Tr("Bonus action"), actor.Turn.HasBonusAction), Pip(Tr("Reaction"), actor.HasReaction), Pip(Tr($"{actor.Turn.FeetLeft} ft left"), actor.Turn.FeetLeft > 0)),
+            Ui.Primary(Tr("End turn"), () =>
             {
                 this.Choose(null);
                 return this.game.SendAsync(new EndTurn(battle.Id));
             }, Glyph.Check));
-        var rows = new[] { (ActionCost.Action, "Action"), (ActionCost.BonusAction, "Bonus action"), (ActionCost.Free, "Free") }
+        var rows = new[] { (ActionCost.Action, Tr("Action")), (ActionCost.BonusAction, Tr("Bonus action")), (ActionCost.Free, Tr("Free")) }
             .Select(g => (Name: g.Item2, Options: options.Where(o => o.Action.Cost == g.Item1 && o.Action.Trigger == ReactionTrigger.None).ToList()))
             .Where(g => g.Options.Count > 0)
             .Select(g => (UIElement)Ui.Columns("96,*", 8, Ui.Label(g.Name).Align(HorizontalAlignment.Left, VerticalAlignment.Top).Margin(0, 9), Ui.Flow(6, g.Options.OrderByDescending(o => o.IsAvailable).ThenBy(o => o.Action.Id.StartsWith("basic-", StringComparison.Ordinal)).Select(o => this.Option(battle, actor, o)))));
@@ -280,7 +284,7 @@ public sealed partial class BattleView : UserControl
         return Ui.Column(10, head, this.Hint(battle, actor), all, this.game.IsDungeonMaster ? this.RuleOverride() : null);
     }
 
-    private CheckBox RuleOverride() => Ui.Tick("Ignore the rules for this action", this.ignoresRules, on =>
+    private CheckBox RuleOverride() => Ui.Tick(Tr("Ignore the rules for this action"), this.ignoresRules, on =>
     {
         this.ignoresRules = on;
         this.Rebuild();
@@ -313,7 +317,7 @@ public sealed partial class BattleView : UserControl
         var chosen = option.Action;
         var isSelected = this.action?.Id == chosen.Id;
         var isPossible = battle.Pending.Count == 0 && (option.IsAvailable || this.ignoresRules);
-        var button = Ui.Button(chosen.Name, async () =>
+        var button = Ui.Button(Read(chosen.Name), async () =>
         {
             if (chosen is { IsSelfOnly: true, Area: null })
             {
@@ -336,24 +340,24 @@ public sealed partial class BattleView : UserControl
         button.IsEnabled = isPossible;
         button.BorderBrush = Ui.Brush(isSelected ? "AccentBrush" : "LineBrush");
         var summary = ActionListEditor.Summarize(chosen);
-        return button.Tip(string.Join("\n", new[] { summary, option.Reason.Length > 0 ? $"Not now: {option.Reason}" : string.Empty, chosen.Automation == Automation.Text ? "Your Dungeon Master decides what happens." : string.Empty, chosen.Text }.Where(t => t.Length > 0)));
+        return button.Tip(string.Join("\n", new[] { summary, option.Reason.Length > 0 ? Tr($"Not now: {Read(option.Reason)}") : string.Empty, chosen.Automation == Automation.Text ? Tr("Your Dungeon Master decides what happens.") : string.Empty, Read(chosen.Text) }.Where(t => t.Length > 0)));
     }
 
     private UIElement Hint(Battle battle, Combatant actor)
     {
         if (battle.Pending.Count > 0)
         {
-            return Ui.Row(10, Ui.Text($"Waiting for {string.Join(", ", battle.Pending.Select(p => battle.Find(p.ReactorId)?.Name))} to react.", brush: "AccentBrush"), this.game.IsDungeonMaster ? Ui.Button("Let it pass", () => this.game.SendAsync(new AnswerReaction(battle.Id, battle.Pending[0].Id, null))) : null);
+            return Ui.Row(10, Ui.Text(Tr($"Waiting for {string.Join(", ", battle.Pending.Select(p => battle.Find(p.ReactorId)?.Name))} to react."), brush: "AccentBrush"), this.game.IsDungeonMaster ? Ui.Button(Tr("Let it pass"), () => this.game.SendAsync(new AnswerReaction(battle.Id, battle.Pending[0].Id, null))) : null);
         }
 
         if (actor.HitPoints <= 0)
         {
-            return Ui.Soft(actor.IsStable ? $"{actor.Name} is down but stable. End the turn." : $"{actor.Name} is down. Roll the death save, then end the turn.");
+            return Ui.Soft(actor.IsStable ? Tr($"{actor.Name} is down but stable. End the turn.") : Tr($"{actor.Name} is down. Roll the death save, then end the turn."));
         }
 
         if (this.action is not { } chosen)
         {
-            return Ui.Soft(actor.Turn.FeetLeft > 0 && Board.CanMove(actor) ? "Click a glowing cell to move, or choose what you do." : "Choose what you do, or end the turn.");
+            return Ui.Soft(actor.Turn.FeetLeft > 0 && Board.CanMove(actor) ? Tr("Click a glowing cell to move, or choose what you do.") : Tr("Choose what you do, or end the turn."));
         }
 
         var slots = this.Hero(actor) is { } hero && chosen is { IsSpell: true, SpellLevel: > 0 } ? this.game.SheetOf(hero).Slots.Where(s => s.Level >= chosen.SpellLevel && s.Left > 0).Select(s => s.Level).ToList() : [];
@@ -363,9 +367,9 @@ public sealed partial class BattleView : UserControl
         return Ui.Flow(10, [
             Ui.Text(guide, 15, "AccentBrush", true),
             .. names,
-            slots.Count > 1 ? Ui.Choice(slots, this.spellLevel, l => $"Slot level {l}", l => this.spellLevel = l) : null,
-            chosen.MaxTargets > 1 && chosen.Area is null ? Ui.Primary($"Do it ({this.targets.Count})", () => this.UseAsync(actor, [.. this.targets], null)).Enabled(this.targets.Count > 0) : null,
-            Ui.Button("Cancel", () => this.Choose(null)),
+            slots.Count > 1 ? Ui.Choice(slots, this.spellLevel, l => Tr($"Slot level {l}"), l => this.spellLevel = l) : null,
+            chosen.MaxTargets > 1 && chosen.Area is null ? Ui.Primary(Tr($"Do it ({this.targets.Count})"), () => this.UseAsync(actor, [.. this.targets], null)).Enabled(this.targets.Count > 0) : null,
+            Ui.Button(Tr("Cancel"), () => this.Choose(null)),
         ]);
     }
 
@@ -380,21 +384,21 @@ public sealed partial class BattleView : UserControl
         var selected = battle.Find(this.selectedId) ?? battle.Find(battle.CurrentId);
         var bench = battle.Combatants.Where(c => c.Cell is null).ToList();
         return Ui.Column(14,
-            Ui.Columns("*,Auto", 8, Ui.Heading(battle.Name), Ui.Button("End battle", async () =>
+            Ui.Columns("*,Auto", 8, Ui.Heading(battle.Name), Ui.Button(Tr("End battle"), async () =>
             {
-                if (await Ask.ConfirmAsync("End the battle?", "The table is cleared. Hit points and conditions stay as they are.", "End it"))
+                if (await Ask.ConfirmAsync(Tr("End the battle?"), Tr("The table is cleared. Hit points and conditions stay as they are."), Tr("End it")))
                 {
                     await this.game.SendAsync(new EndBattle(battle.Id));
                 }
             })),
             battle.Notes.Length > 0 ? Ui.Card(Ui.Rich(battle.Notes, this.game.Open, 13), 10, "PanelRaisedBrush") : null,
-            selected is null ? Ui.Soft("Click a token to change it.") : this.Hands(battle, selected),
-            bench.Count > 0 ? Ui.Label("Not on the map") : null,
-            bench.Count > 0 ? Ui.Column(4, bench.Select(c => Ui.Button($"Place {c.Name}", () => this.game.SendAsync(new MoveCombatant(battle.Id, c.Id, new Cell(0, 0), true))))) : null,
-            Ui.Button("Bring somebody in", () => this.ReinforceAsync(battle), Glyph.Add),
-            Ui.Label("Everyone"),
+            selected is null ? Ui.Soft(Tr("Click a token to change it.")) : this.Hands(battle, selected),
+            bench.Count > 0 ? Ui.Label(Tr("Not on the map")) : null,
+            bench.Count > 0 ? Ui.Column(4, bench.Select(c => Ui.Button(Tr($"Place {c.Name}"), () => this.game.SendAsync(new MoveCombatant(battle.Id, c.Id, new Cell(0, 0), true))))) : null,
+            Ui.Button(Tr("Bring somebody in"), () => this.ReinforceAsync(battle), Glyph.Add),
+            Ui.Label(Tr("Everyone")),
             Ui.Column(2, battle.Combatants.OrderByDescending(c => c.Initiative ?? -100).Select(c => Ui.Pick(
-                Ui.Columns("*,Auto", 8, Ui.Text(c.Name, 13, c.IsDead || c.IsDown ? "TextSoftBrush" : "TextBrush", c.Id == battle.CurrentId, false), Ui.Soft(c.IsDead ? "dead" : $"{c.HitPoints}/{c.MaxHitPoints}", 12)),
+                Ui.Columns("*,Auto", 8, Ui.Text(c.Name, 13, c.IsDead || c.IsDown ? "TextSoftBrush" : "TextBrush", c.Id == battle.CurrentId, false), Ui.Soft(c.IsDead ? Tr("dead") : $"{c.HitPoints}/{c.MaxHitPoints}", 12)),
                 c.Id == selected?.Id,
                 () =>
                 {
@@ -422,32 +426,32 @@ public sealed partial class BattleView : UserControl
         var conditions = this.game.Pack.Conditions.Select(c =>
         {
             var isOn = selected.Conditions.Contains(c.Id);
-            var button = Ui.Button(c.Name, () => Change(x => x with { Conditions = isOn ? [.. selected.Conditions.Where(o => o != c.Id)] : [.. selected.Conditions, c.Id] }), ink: isOn ? "DangerBrush" : "TextSoftBrush");
+            var button = Ui.Button(Tr(c.Name), () => Change(x => x with { Conditions = isOn ? [.. selected.Conditions.Where(o => o != c.Id)] : [.. selected.Conditions, c.Id] }), ink: isOn ? "DangerBrush" : "TextSoftBrush");
             button.Padding = new Thickness(8, 3, 8, 4);
             return button.Tip(c.Text);
         });
         return Ui.Card(Ui.Column(10,
-            Ui.Columns("*,Auto", 6, Ui.Heading(selected.Name), Ui.IconButton(selected.IsHidden ? Glyph.EyeOff : Glyph.Eye, selected.IsHidden ? "Hidden. Click to reveal" : "Visible. Click to hide", () => Change(x => x with { IsHidden = !selected.IsHidden }))),
-            Ui.Text($"{selected.HitPoints} of {selected.MaxHitPoints} hit points · AC {selected.ArmorClass}", 13),
+            Ui.Columns("*,Auto", 6, Ui.Heading(selected.Name), Ui.IconButton(selected.IsHidden ? Glyph.EyeOff : Glyph.Eye, selected.IsHidden ? Tr("Hidden. Click to reveal") : Tr("Visible. Click to hide"), () => Change(x => x with { IsHidden = !selected.IsHidden }))),
+            Ui.Text(Tr($"{selected.HitPoints} of {selected.MaxHitPoints} hit points · AC {selected.ArmorClass}"), 13),
             Ui.Meter(selected.HitPoints / (double)Math.Max(1, selected.MaxHitPoints), selected.HitPoints * 4 <= selected.MaxHitPoints ? "DangerBrush" : "SuccessBrush"),
-            Ui.Row(6, Ui.Number(amount, n => amount = Math.Max(0, (int)(n ?? 0)), width: 58), Ui.Button("Damage", () => Change(x => x with { HitPointChange = -amount })), Ui.Button("Heal", () => Change(x => x with { HitPointChange = amount }))),
+            Ui.Row(6, Ui.Number(amount, n => amount = Math.Max(0, (int)(n ?? 0)), width: 58), Ui.Button(Tr("Damage"), () => Change(x => x with { HitPointChange = -amount })), Ui.Button(Tr("Heal"), () => Change(x => x with { HitPointChange = amount }))),
             Ui.Flow(6,
-                Ui.Button("Takes its turn now", () => Change(x => x with { TakesTurnNow = true })),
-                Ui.Button("Refresh the turn", () => Change(x => x with { RestoresTurn = true })),
-                Ui.Button(selected.IsDead ? "Bring back" : "Dies", () => Change(x => x with { IsDead = !selected.IsDead, HitPoints = selected.IsDead ? 1 : 0 })),
-                Ui.Button("Numbers…", async () =>
+                Ui.Button(Tr("Takes its turn now"), () => Change(x => x with { TakesTurnNow = true })),
+                Ui.Button(Tr("Refresh the turn"), () => Change(x => x with { RestoresTurn = true })),
+                Ui.Button(selected.IsDead ? Tr("Bring back") : Tr("Dies"), () => Change(x => x with { IsDead = !selected.IsDead, HitPoints = selected.IsDead ? 1 : 0 })),
+                Ui.Button(Tr("Numbers…"), async () =>
                 {
                     var hitPoints = selected.HitPoints;
                     var maximum = selected.MaxHitPoints;
                     var armor = selected.ArmorClass;
                     var initiative = selected.Initiative;
-                    var form = Ui.Flow(10, Ui.Number(hitPoints, n => hitPoints = (int)(n ?? 0), "Hit points"), Ui.Number(maximum, n => maximum = Math.Max(1, (int)(n ?? 1)), "Maximum"), Ui.Number(armor, n => armor = (int)(n ?? 10), "Armor class"), Ui.Number(initiative, n => initiative = (int?)n, "Initiative")).At(width: 400);
-                    if (await Ask.ShowAsync(selected.Name, form, "Save"))
+                    var form = Ui.Flow(10, Ui.Number(hitPoints, n => hitPoints = (int)(n ?? 0), Tr("Hit points")), Ui.Number(maximum, n => maximum = Math.Max(1, (int)(n ?? 1)), Tr("Maximum")), Ui.Number(armor, n => armor = (int)(n ?? 10), Tr("Armor class")), Ui.Number(initiative, n => initiative = (int?)n, Tr("Initiative"))).At(width: 400);
+                    if (await Ask.ShowAsync(selected.Name, form, Tr("Save")))
                     {
                         await Change(x => x with { HitPoints = hitPoints, MaxHitPoints = maximum, ArmorClass = armor, Initiative = initiative });
                     }
                 }),
-                Ui.Button("Leaves", () => Change(x => x with { LeavesBattle = true }))),
+                Ui.Button(Tr("Leaves the battle"), () => Change(x => x with { LeavesBattle = true }))),
             Ui.Flow(4, conditions)), 12, "PanelRaisedBrush");
     }
 }

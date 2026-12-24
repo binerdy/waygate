@@ -30,14 +30,14 @@ public sealed partial class UnlockButton : UserControl
     {
         var knowing = this.Knowing();
         var names = string.Join(", ", knowing.Select(this.game.NameOf));
-        var tip = knowing.Count == 0 ? $"{this.what}: nobody knows it yet" : $"{this.what}: known to {names}";
+        var tip = knowing.Count == 0 ? Tr($"{this.what}: nobody knows it yet") : Tr($"{this.what}: known to {names}");
         var brush = knowing.Count > 0 ? "AccentBrush" : "TextSoftBrush";
         var button = Ui.Ghost(Ui.Row(4, Ui.Icon(knowing.Count > 0 ? Glyph.Unlock : Glyph.Lock, 14, brush), knowing.Count > 0 ? Ui.Text($"{knowing.Count}", 12, brush) : null), () => { }, tip);
         button.Tip(tip);
         var ticks = this.game.Heroes.Select(h => (UIElement)Ui.Tick(h.Name, knowing.Contains(h.Id), on => _ = this.SetAsync([h.Id], on)));
         button.Flyout = new Flyout
         {
-            Content = Ui.Column(4, [Ui.Label("Who knows this?"), .. ticks, Ui.Button("Everyone", () => this.SetAsync([.. this.game.Heroes.Select(h => h.Id)], true), Glyph.Unlock)]),
+            Content = Ui.Column(4, [Ui.Label(Tr("Who knows this?")), .. ticks, Ui.Button(Tr("Everyone"), () => this.SetAsync([.. this.game.Heroes.Select(h => h.Id)], true), Glyph.Unlock)]),
         };
         return button;
     }

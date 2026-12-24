@@ -24,7 +24,7 @@ public sealed partial class RulesPage : UserControl
         {
             this.search = t.Trim();
             this.Fill();
-        }, "Search all rules"), Ui.Choice<string>(kinds, this.kind, k => k, k =>
+        }, Tr("Search all rules")), Ui.Choice<string>(kinds, this.kind, k => k, k =>
         {
             this.kind = k;
             this.Fill();
@@ -41,16 +41,16 @@ public sealed partial class RulesPage : UserControl
         var pack = this.game.Pack;
         return
         [
-            .. pack.Chapters.Select(c => ("How to play", c.Name, c.Text)),
-            .. pack.Conditions.Select(c => ("Conditions", c.Name, c.Text)),
-            .. pack.Species.Select(s => (pack.Term("species", "Species"), s.Name, Join([s.Text, $"Size {s.Size}, speed {s.Speed}", .. s.Features.Select(f => $"{f.Name}. {f.Text}")]))),
-            .. pack.Classes.Select(c => (pack.Term("class", "Classes"), c.Name, Join([c.Text, $"Hit die d{c.HitDie}", c.ProficiencyText, c.EquipmentText, .. c.Features.OrderBy(f => f.Level).Select(f => $"Level {f.Level}: {f.Name}. {f.Text}"), .. c.Subclasses.Select(s => $"{c.SubclassTerm}: {s.Name}\n{s.Text}")]))),
-            .. pack.Backgrounds.Select(b => ("Backgrounds", b.Name, Join([b.Text, b.EquipmentText, .. b.Features.Select(f => $"{f.Name}. {f.Text}")]))),
-            .. pack.Feats.Select(f => ("Feats", f.Name, Join(f.Prerequisite, f.Text))),
-            .. pack.Powers.Select(p => (pack.Term("power", "Powers"), p.Name, Join(p.Category, p.Text))),
-            .. pack.Spells.OrderBy(s => s.Level).ThenBy(s => s.Name, StringComparer.CurrentCulture).Select(s => ("Spells", s.Name, Join(s.Level == 0 ? $"Cantrip, {s.School}" : $"Level {s.Level}, {s.School}", $"{s.CastingTime} · {s.Range} · {s.Duration} · {s.Components}", s.Text))),
-            .. pack.Items.Select(i => ("Items", i.Name, Join($"{i.Category} {i.Cost}".Trim(), i.Weapon is { } w ? $"{w.Damage} {w.DamageType}" : string.Empty, i.Text))),
-            .. this.game.IsDungeonMaster ? pack.Creatures.Select(c => ("Creatures", c.Name, CreaturePicker.Describe(c))) : [],
+            .. pack.Chapters.Select(c => (Tr("How to play"), c.Name, c.Text)),
+            .. pack.Conditions.Select(c => (Tr("Conditions"), c.Name, c.Text)),
+            .. pack.Species.Select(s => (pack.Term("species", Tr("Species")), s.Name, Join([s.Text, Tr($"Size {s.Size}, speed {s.Speed}"), .. s.Features.Select(f => $"{f.Name}. {f.Text}")]))),
+            .. pack.Classes.Select(c => (pack.Term("class", Tr("Classes")), c.Name, Join([c.Text, Tr($"Hit die d{c.HitDie}"), c.ProficiencyText, c.EquipmentText, .. c.Features.OrderBy(f => f.Level).Select(f => Tr($"Level {f.Level}: {f.Name}. {f.Text}")), .. c.Subclasses.Select(s => $"{c.SubclassTerm}: {s.Name}\n{s.Text}")]))),
+            .. pack.Backgrounds.Select(b => (Tr("Backgrounds"), b.Name, Join([b.Text, b.EquipmentText, .. b.Features.Select(f => $"{f.Name}. {f.Text}")]))),
+            .. pack.Feats.Select(f => (Tr("Feats"), f.Name, Join(f.Prerequisite, f.Text))),
+            .. pack.Powers.Select(p => (pack.Term("power", Tr("Powers")), p.Name, Join(p.Category, p.Text))),
+            .. pack.Spells.OrderBy(s => s.Level).ThenBy(s => s.Name, StringComparer.CurrentCulture).Select(s => (Tr("Spells"), s.Name, Join(s.Level == 0 ? Tr($"Cantrip, {s.School}") : Tr($"Level {s.Level}, {s.School}"), $"{s.CastingTime} · {s.Range} · {s.Duration} · {s.Components}", s.Text))),
+            .. pack.Items.Select(i => (Tr("Items"), i.Name, Join($"{i.Category} {i.Cost}".Trim(), i.Weapon is { } w ? $"{w.Damage} {w.DamageType}" : string.Empty, i.Text))),
+            .. this.game.IsDungeonMaster ? pack.Creatures.Select(c => (Tr("Creatures"), c.Name, CreaturePicker.Describe(c))) : [],
         ];
     }
 

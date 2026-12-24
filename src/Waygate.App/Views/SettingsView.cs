@@ -1,31 +1,86 @@
-﻿using Waygate.App.Controls;
+﻿using System.Globalization;
+using Waygate.App.Controls;
 using Waygate.App.Services;
 using Waygate.App.Theming;
 using Waygate.App.Toolkit;
 using Waygate.Core.Dice;
+using Waygate.Core.Localization;
 using Waygate.Core.Table;
 using Waygate.Infrastructure.Ai;
+using Waygate.Infrastructure.Hosting;
 
 namespace Waygate.App.Views;
 
 public static class SettingsView
 {
-    public static async Task ShowAsync(AppServices services) =>
-        await Ask.ShowAsync("Settings", Ui.Scroll(Build(services, null)).At(width: 520, height: 560), null, "Done");
+    private static readonly string[] Languages = [string.Empty, .. Wording.Languages];
 
-    public static UIElement Build(AppServices services, GameContext? game)
+    public static async Task ShowAsync(AppServices services)
+    {
+        bool isOutdated;
+        do
+        {
+            isOutdated = false;
+            var form = Ui.Scroll(Build(services, null).Margin(0, 0, 18)).At(width: Math.Clamp((Ask.Root?.Size.Width ?? 710) - 50, 320, 660), height: 560);
+            var dialog = Ask.Dialog(Tr("Settings"), form, null, Tr("Done"));
+            void Reopen(object? sender, EventArgs e)
+            {
+                isOutdated = true;
+                dialog.Hide();
+            }
+
+            Words.Changed += Reopen;
+            await dialog.ShowAsync();
+            Words.Changed -= Reopen;
+        }
+        while (isOutdated);
+    }
+
+    public static StackPanel Build(AppServices services, GameContext? game)
+    {
+        var looks = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch, IsTabStop = false };
+        void Refresh() => looks.Content = Looks(services, game, Refresh);
+        Refresh();
+        return Ui.Column(18,
+            Ui.Section(Tr("Language"), Speech(services)),
+            Ui.Section(Tr("Look and sound"), looks),
+            Ui.Section(Tr("Your dice"), DicePicker(services, game)),
+            Ui.Section(Tr("AI"), AiForm(services)),
+            Ui.Soft(Tr($"Waygate {AppVersion.Current}"), 12));
+    }
+
+    private static string NameOfLanguage(string language) => language.Length == 0 ? Tr("Like this computer") : Words.Culture.TextInfo.ToTitleCase(CultureInfo.GetCultureInfo(language).NativeName);
+
+    private static StackPanel Speech(AppServices services) => Ui.Column(8,
+        Ui.Choice(Languages, services.Settings.Language, NameOfLanguage, async language =>
+        {
+            await services.ChangeAsync(s => s with { Language = language });
+            Words.Use(language);
+        }).At(width: 270),
+        Ui.Soft(Tr("Rule texts and what your group writes stay in their own language."), 12));
+
+    private static StackPanel Looks(AppServices services, GameContext? game, Action refresh)
     {
         var settings = services.Settings;
-        var looks = Ui.Section("Look", Ui.Column(12,
-            Ui.Flow(8, ThemePalette.All.Select(p => Ui.Button(p.Name, async () =>
+        var title = game is null ? Ui.Label(Tr("Look of the start page")) : null;
+        var themes = Ui.Flow(8, ThemePalette.All.Select(p => Ui.Pick(Ui.Row(8, Swatch(p), Ui.Text(Tr(p.Name))), p.Id == ThemeService.Current.Id, async () =>
             {
-                await services.ChangeAsync(s => s with { ThemeId = p.Id, FollowsCampaignTheme = game is null && s.FollowsCampaignTheme });
-                ThemeService.Apply(p.Id);
-            }, ink: p.Id == ThemeService.Current.Id ? "AccentBrush" : "TextBrush"))),
-            Ui.Toggle("Use the look the Dungeon Master chose", settings.FollowsCampaignTheme, on => _ = services.ChangeAsync(s => s with { FollowsCampaignTheme = on })),
-            Ui.Toggle("Sounds", settings.HasSound, on => _ = services.ChangeAsync(s => s with { HasSound = on }))));
-        return Ui.Column(18, Ui.Section("Your dice", DicePicker(services, game)), looks, Ui.Section("AI", AiForm(services)));
+                await services.ChangeAsync(s => s with { ThemeId = p.Id });
+                ThemeService.Apply(p);
+                refresh();
+            }, Tr(p.Name))));
+        return Ui.Column(12, title, game is null ? themes : null, Ui.Toggle(Tr("Sounds"), settings.HasSound, on => _ = services.ChangeAsync(s => s with { HasSound = on })));
     }
+
+    private static Border Swatch(ThemePalette palette) => new()
+    {
+        Width = 18,
+        Height = 18,
+        CornerRadius = new CornerRadius(9),
+        Background = new SolidColorBrush(ThemeService.ToColor(palette.Panel)),
+        BorderBrush = new SolidColorBrush(ThemeService.ToColor(palette.Accent)),
+        BorderThickness = new Thickness(4),
+    };
 
     private static Live DicePickerLive(GameContext game, Func<UIElement> render) => new(game, () => LiveKey.Of(game.Services.Settings.DiceSkinId, ThemeService.Current.Id), render);
 
@@ -43,7 +98,7 @@ public static class SettingsView
     }
 
     private static FlowPanel Skins(AppServices services, GameContext? game, Action refresh) => Ui.Flow(10, DiceSkin.All.Select(skin => Ui.Pick(
-        Ui.Column(4, new DiePreview { Sides = 20, SkinId = skin.Id, Width = 84, Height = 84 }, Center(Ui.Text(skin.Name, 13)), Center(Ui.Soft(ThemePalette.Find(skin.Theme).Name, 11))),
+        Ui.Column(4, new DiePreview { Sides = 20, SkinId = skin.Id, Width = 84, Height = 84 }, Center(Ui.Text(Tr(skin.Name), 13)), Center(Ui.Soft(Tr(ThemePalette.Find(skin.Theme).Name), 11))),
         services.Settings.DiceSkinId == skin.Id,
         async () =>
         {
@@ -55,7 +110,7 @@ public static class SettingsView
 
             refresh();
         },
-        skin.Name)));
+        Tr(skin.Name))));
 
     private static TextBlock Center(TextBlock block) => block.Align(HorizontalAlignment.Center);
 
@@ -63,24 +118,29 @@ public static class SettingsView
     {
         void Change(Func<AiSettings, AiSettings> edit) => _ = services.ChangeAsync(s => s with { Ai = edit(s.Ai) });
         var ai = services.Settings.Ai;
-        var key = new PasswordBox { Password = ai.ApiKey, PlaceholderText = "Empty for a local model", Header = Ui.Soft("API key", 12), CornerRadius = new CornerRadius(8) };
+        var key = new PasswordBox { Password = ai.ApiKey, PlaceholderText = Tr("Empty for a local model"), Header = Ui.Soft(Tr("API key"), 12), CornerRadius = new CornerRadius(8) };
         key.PasswordChanged += (_, _) => Change(a => a with { ApiKey = key.Password });
-        var chat = Ui.Input(ai.ChatModel, t => Change(a => a with { ChatModel = t.Trim() }), "Model for texts", header: "Chat model");
-        var picture = Ui.Input(ai.PictureModel, t => Change(a => a with { PictureModel = t.Trim() }), "Optional", header: "Picture model");
+        var chat = Ui.Input(ai.ChatModel, t => Change(a => a with { ChatModel = t.Trim() }), Tr("Model for texts"), header: Tr("Chat model"));
+        var picture = Ui.Input(ai.PictureModel, t => Change(a => a with { PictureModel = t.Trim() }), Tr("Optional"), header: Tr("Picture model"));
         return Ui.Column(12,
-            Ui.Soft("Any OpenAI-compatible service works, including Ollama on your own computer. The key stays on this machine, encrypted for your account where the system supports it."),
-            Ui.Input(ai.Endpoint, t => Change(a => a with { Endpoint = t.Trim() }), "https://api.openai.com/v1 or http://localhost:11434/v1", header: "Endpoint"),
+            Ui.Soft(Tr("Any OpenAI-compatible service works, including Ollama on your own computer. The key stays on this machine, encrypted for your account where the system supports it.")),
+            Ui.Input(ai.Endpoint, t => Change(a => a with { Endpoint = t.Trim() }), "https://api.openai.com/v1, http://localhost:11434/v1", header: Tr("Endpoint")),
             key,
-            chat,
-            picture,
-            Ui.Button("Show available models", async () =>
+            WithSearch(chat, Tr("Choose the chat model")),
+            WithSearch(picture, Tr("Choose the picture model")));
+
+        Grid WithSearch(TextBox box, string title)
+        {
+            var search = Ui.Button(Tr("Choose…"), async () =>
             {
                 var models = await new ModelCatalog().ListAsync(services.Settings.Ai);
-                await Ask.ShowAsync("Models", Ui.Scroll(Ui.Column(2, models.Select(m => Ui.Ghost(Ui.Text(m), () =>
+                if (await Ask.ChooseAsync(title, models, box.Text, Tr("No model found.")) is { } model)
                 {
-                    chat.Text = m;
-                    Toaster.Say($"{m} is now the chat model.");
-                }, m)))).At(width: 420, height: 420), null, "Close");
-            }, Glyph.Search).Align(HorizontalAlignment.Left));
+                    box.Text = model;
+                }
+            }, Glyph.Search);
+            search.VerticalAlignment = VerticalAlignment.Bottom;
+            return Ui.Columns("*,Auto", 8, box, search);
+        }
     }
 }

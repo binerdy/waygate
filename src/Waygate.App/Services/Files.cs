@@ -25,7 +25,7 @@ public static class Files
     public static async Task<string?> PickTargetAsync(string name, string extension)
     {
         var picker = new FileSavePicker { SuggestedStartLocation = PickerLocationId.DocumentsLibrary, SuggestedFileName = name };
-        picker.FileTypeChoices.Add("Waygate campaign", [extension]);
+        picker.FileTypeChoices.Add(Tr("Waygate campaign"), [extension]);
         var file = await picker.PickSaveFileAsync();
         return file?.Path;
     }

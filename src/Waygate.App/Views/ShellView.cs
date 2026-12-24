@@ -3,6 +3,7 @@ using Waygate.App.Services;
 using Waygate.App.Theming;
 using Waygate.App.Toolkit;
 using Waygate.Core.Campaigns;
+using Waygate.Core.Table;
 using Waygate.Infrastructure.Sessions;
 
 namespace Waygate.App.Views;
@@ -11,9 +12,12 @@ public sealed partial class ShellView : Grid, IAsyncDisposable
 {
     private readonly AppServices services;
     private readonly DiceStage stage = new() { IsHitTestVisible = false };
+    private readonly MomentStage moments = new() { IsHitTestVisible = false };
     private readonly ContentControl content = new() { HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch, IsTabStop = false };
     private readonly StackPanel toasts = new() { Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 28), IsHitTestVisible = false };
+    private readonly Backdrop backdrop;
     private readonly NoticeBar notices;
+    private string font = ThemeService.Current.DisplayFont;
     private GameContext? game;
     private CampaignView? campaign;
 
@@ -22,17 +26,27 @@ public sealed partial class ShellView : Grid, IAsyncDisposable
         this.services = services;
         this.RequestedTheme = ElementTheme.Dark;
         this.Background = Ui.Brush("StageBrush");
-        this.Children.Add(new Backdrop());
+        this.backdrop = new Backdrop { PictureLoader = id => this.game?.PictureBytesAsync(id) ?? Task.FromResult<byte[]?>(null) };
+        this.Children.Add(this.backdrop);
         this.notices = new NoticeBar(services.Updates, this.UpdateAsync);
         services.Updates.Changed += (_, _) => this.notices.Show(this.game?.Session);
         this.Children.Add(Ui.Rows("Auto,*", 0, this.notices, this.content));
+        this.Children.Add(this.moments);
         this.Children.Add(this.stage);
         this.Children.Add(this.toasts);
         Ask.Host = this;
         Toaster.Shown = async (text, isError) => await this.ToastAsync(text, isError);
 
         // Fonts are not shared brushes, so a new theme needs new text blocks.
-        ThemeService.Changed += (_, _) => this.Render();
+        ThemeService.Changed += (_, _) =>
+        {
+            if (this.font != ThemeService.Current.DisplayFont)
+            {
+                this.font = ThemeService.Current.DisplayFont;
+                this.Render();
+            }
+        };
+        Words.Changed += (_, _) => this.Render();
         this.Render();
     }
 
@@ -56,6 +70,11 @@ public sealed partial class ShellView : Grid, IAsyncDisposable
         this.Render();
         if (this.game.Hosting is { } hosting)
         {
+            if (this.services.Settings.Name.Length > 0 && this.game.State.Info.DungeonMaster != this.services.Settings.Name)
+            {
+                await this.game.SendAsync(new IntroduceDungeonMaster(this.services.Settings.Name));
+            }
+
             await hosting.StartAsync();
         }
         else if (session is RemoteSession remote)
@@ -77,7 +96,8 @@ public sealed partial class ShellView : Grid, IAsyncDisposable
         open.Changed -= this.OnGameChanged;
         await McpCard.StopAsync();
         await open.DisposeAsync();
-        ThemeService.Apply(this.services.Settings.ThemeId);
+        ThemeService.Apply(ThemePalette.Find(this.services.Settings.ThemeId));
+        this.Render();
     }
 
     private void OnGameChanged(object? sender, EventArgs e)
@@ -89,7 +109,7 @@ public sealed partial class ShellView : Grid, IAsyncDisposable
     private async Task UpdateAsync(Action<int> progress)
     {
         if (this.game is { IsDungeonMaster: true, Session.OnlineMemberIds.Count: > 0 }
-            && !await Ask.ConfirmAsync("Update now?", "Waygate restarts. Your players lose the connection until you open the campaign again.", "Update and restart"))
+            && !await Ask.ConfirmAsync(Tr("Update now?"), Tr("Waygate restarts. Your players lose the connection until you open the campaign again."), Tr("Update and restart")))
         {
             return;
         }
@@ -101,14 +121,10 @@ public sealed partial class ShellView : Grid, IAsyncDisposable
 
     private void FollowTheme()
     {
-        if (this.game is null || !this.services.Settings.FollowsCampaignTheme || this.game.State.Get<CampaignInfo>(CampaignInfo.FixedId) is not { } info)
+        if (this.game?.State.Get<CampaignInfo>(CampaignInfo.FixedId) is { } info)
         {
-            return;
-        }
-
-        if (ThemePalette.Find(info.Theme).Id != ThemeService.Current.Id)
-        {
-            ThemeService.Apply(info.Theme);
+            ThemeService.Apply(ThemePalette.Of(info));
+            this.backdrop.Retry();
         }
     }
 
@@ -123,7 +139,7 @@ public sealed partial class ShellView : Grid, IAsyncDisposable
 
         var page = this.campaign?.PageId;
         this.campaign?.Stop();
-        this.campaign = new CampaignView(this.game, this.stage, page, this.LeaveAsync);
+        this.campaign = new CampaignView(this.game, this.stage, this.moments, page, this.LeaveAsync);
         this.content.Content = this.campaign;
     }
 

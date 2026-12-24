@@ -5,7 +5,6 @@ using Waygate.App.Toolkit;
 using Waygate.Core.Battles;
 using Waygate.Core.Catalog;
 using Waygate.Core.Characters;
-using Waygate.Core.Dice;
 using Waygate.Core.Table;
 
 namespace Waygate.App.Views;
@@ -32,7 +31,7 @@ public sealed partial class BattlesPage : UserControl
 
     private static StackPanel Compare(Adjustment change) => Ui.Column(1,
         Ui.Text(change.Before.Name, isBold: true),
-        Ui.Soft($"Hit points {change.Before.MaxHitPoints} → {change.After.MaxHitPoints} · AC {change.Before.ArmorClass} → {change.After.ArmorClass} · CR {CreaturePicker.Challenge(change.Before.Challenge)} → {CreaturePicker.Challenge(change.After.Challenge)}", 12),
+        Ui.Soft(Tr($"Hit points {change.Before.MaxHitPoints} → {change.After.MaxHitPoints} · AC {change.Before.ArmorClass} → {change.After.ArmorClass} · CR {CreaturePicker.Challenge(change.Before.Challenge)} → {CreaturePicker.Challenge(change.After.Challenge)}"), 12),
         Ui.Soft(string.Join("; ", change.After.Actions.Where(a => a.Damage.Count > 0).Take(2).Select(a => $"{a.Name} {ActionListEditor.Summarize(a)}")), 12));
 
     private static Border Fighter(Draft<Battle> draft, Combatant fighter)
@@ -41,22 +40,22 @@ public sealed partial class BattlesPage : UserControl
         var allegiance = fighter.Side switch
         {
             Side.Foes => null,
-            Side.Heroes => Ui.Chip("Ally"),
-            _ => Ui.Chip("Neutral"),
+            Side.Heroes => Ui.Chip(Tr("Ally")),
+            _ => Ui.Chip(Tr("Neutral")),
         };
         return Ui.Card(Ui.Column(6,
             Ui.Columns("*,Auto,Auto,Auto", 2,
-                Ui.Input(fighter.Name, t => Change(c => c with { Name = t }), "Name"),
-                Ui.IconButton(fighter.IsHidden ? Glyph.EyeOff : Glyph.Eye, fighter.IsHidden ? "Hidden from the players" : "Visible to the players", () => Change(c => c with { IsHidden = !c.IsHidden }, true)),
-                Ui.IconButton(Glyph.Edit, $"Edit {fighter.Name}", async () =>
+                Ui.Input(fighter.Name, t => Change(c => c with { Name = t }), Tr("Name")),
+                Ui.IconButton(fighter.IsHidden ? Glyph.EyeOff : Glyph.Eye, fighter.IsHidden ? Tr("Hidden from the players") : Tr("Visible to the players"), () => Change(c => c with { IsHidden = !c.IsHidden }, true)),
+                Ui.IconButton(Glyph.Edit, Tr($"Edit {fighter.Name}"), async () =>
                 {
                     if (await CombatantDialog.EditAsync(fighter) is { } edited)
                     {
                         Change(c => edited with { Cell = c.Cell }, true);
                     }
                 }),
-                Ui.IconButton(Glyph.Clear, $"Remove {fighter.Name}", () => draft.Edit(b => b with { Combatants = [.. b.Combatants.Where(c => c.Id != fighter.Id)] }, true))),
-            Ui.Row(8, Ui.Soft($"{fighter.MaxHitPoints} HP · AC {fighter.ArmorClass} · CR {CreaturePicker.Challenge(fighter.Challenge)}", 12), allegiance)), 8, "PanelRaisedBrush");
+                Ui.IconButton(Glyph.Clear, Tr($"Remove {fighter.Name}"), () => draft.Edit(b => b with { Combatants = [.. b.Combatants.Where(c => c.Id != fighter.Id)] }, true))),
+            Ui.Row(8, Ui.Soft(Tr($"{fighter.MaxHitPoints} HP · AC {fighter.ArmorClass} · CR {CreaturePicker.Challenge(fighter.Challenge)}"), 12), allegiance)), 8, "PanelRaisedBrush");
     }
 
     private List<Battle> Battles() => [.. this.game.State.All<Battle>().OrderBy(b => b.Status == BattleStatus.Finished).ThenBy(b => b.Name, StringComparer.CurrentCulture)];
@@ -68,11 +67,11 @@ public sealed partial class BattlesPage : UserControl
     }
 
     private StackPanel List() => Ui.Column(8, [
-        Ui.Primary("Quick battle", this.SuggestAsync, Glyph.Star),
-        Ui.Button("Empty battle", () => this.AddAsync(new Battle { Name = "New battle" }), Glyph.Add),
+        Ui.Primary(Tr("Quick battle"), this.SuggestAsync, Glyph.Star),
+        Ui.Button(Tr("Empty battle"), () => this.AddAsync(new Battle { Name = Tr("New battle") }), Glyph.Add),
         .. this.Battles().Select(b =>
         {
-            var state = b.Status switch { BattleStatus.Prepared => "prepared", BattleStatus.Finished => "over", _ => "running" };
+            var state = b.Status switch { BattleStatus.Prepared => Tr("prepared"), BattleStatus.Finished => Tr("over"), _ => Tr("running") };
             return Ui.Pick(Ui.Column(0, Ui.Text(b.Name, wraps: false), Ui.Soft(state, 11)), b.Id == this.Battle?.Id, () => this.Select(b.Id), b.Name);
         }),
     ]);
@@ -91,53 +90,23 @@ public sealed partial class BattlesPage : UserControl
 
     private async Task SuggestAsync()
     {
-        var difficulty = Difficulty.Moderate;
-        string[] groups = ["Anything", .. this.game.Pack.Creatures.Select(c => c.Category.Length > 0 ? c.Category : c.Type).Where(c => c.Length > 0).Distinct().Order(StringComparer.CurrentCulture)];
-        var group = groups[0];
-        var maps = this.game.State.All<GameMap>().OrderBy(m => m.Name, StringComparer.CurrentCulture).ToList();
-        GameMap? map = null;
-        var form = Ui.Column(14,
-            Ui.Soft($"{(this.Levels.Count == 1 ? "One hero" : $"{this.Levels.Count} heroes")}, highest level {this.Levels.Max()}."),
-            Ui.Choice(Enum.GetValues<Difficulty>(), difficulty, d => d.ToString(), d => difficulty = d, "Difficulty"),
-            Ui.Choice(groups, group, g => g, g => group = g, "Opponents"),
-            maps.Count > 0 ? Ui.Choice(maps, null, m => m.Name, m => map = m, "Map", "Empty field") : null).At(width: 360);
-        if (!await Ask.ShowAsync("Quick battle", form, "Create"))
+        if (await QuickBattle.CreateAsync(this.game) is { } battle)
         {
-            return;
+            this.Select(battle.Id);
         }
-
-        var pool = this.game.Pack.Creatures.Where(c => group == groups[0] || c.Category == group || c.Type == group).ToList();
-        var chosen = EncounterScaler.Suggest(pool, this.Levels, difficulty, new CryptoDiceSource());
-        if (chosen.Count == 0)
-        {
-            // Nothing fits as it is, so the closest creature is scaled to the party.
-            var nearest = pool.Where(c => c.Actions.Any(a => a.Damage.Count > 0)).MinBy(c => Math.Abs(c.Challenge - this.Levels.Max()));
-            if (nearest is null)
-            {
-                Toaster.Fail("The rules contain no creature of this kind that can fight.");
-                return;
-            }
-
-            var lonely = new Battle { MapId = map?.Id, Combatants = [CombatantFactory.From(nearest)] };
-            await this.AddAsync(EncounterBuilder.Arrange(lonely with { Name = $"{nearest.Name}, adjusted", Combatants = [.. EncounterScaler.Adjust(lonely, this.Levels, difficulty).Select(a => a.After)] }, map));
-            return;
-        }
-
-        var name = string.Join(" and ", chosen.Select(c => c.Name).Distinct().Take(2));
-        await this.AddAsync(EncounterBuilder.Arrange(new Battle { Name = name, MapId = map?.Id, Combatants = EncounterBuilder.Number(chosen.Select(c => CombatantFactory.From(c))) }, map));
     }
 
     private UIElement Editor()
     {
         if (this.Battle is not { } first)
         {
-            return Ui.Empty(Glyph.Swords, "Battles", "Prepare a battle in advance or let Waygate suggest one that fits your party.");
+            return Ui.Empty(Glyph.Swords, Tr("Battles"), Tr("Prepare a battle in advance or let Waygate suggest one that fits your party."));
         }
 
         if (first.Status != BattleStatus.Prepared)
         {
-            return Ui.Empty(Glyph.Swords, first.Name, first.Status == BattleStatus.Finished ? "This battle is over." : "This battle is running at the table.",
-                Ui.Row(8, first.Status == BattleStatus.Finished ? Ui.Button("Remove", () => this.game.SendAsync(new RemoveDocument(first.Id)), Glyph.Delete) : Ui.Primary("Go to the table", this.GoToTableAsync)));
+            return Ui.Empty(Glyph.Swords, first.Name, first.Status == BattleStatus.Finished ? Tr("This battle is over.") : Tr("This battle is running at the table."),
+                Ui.Row(8, first.Status == BattleStatus.Finished ? Ui.Button(Tr("Remove"), () => this.game.SendAsync(new RemoveDocument(first.Id)), Glyph.Delete) : Ui.Primary(Tr("Go to the table"), this.GoToTableAsync)));
         }
 
         var draft = new Draft<Battle>(this.game, first, b => new PutDocument(b, $"Edit {b.Name}"));
@@ -168,29 +137,29 @@ public sealed partial class BattlesPage : UserControl
         var maps = this.game.State.All<GameMap>().OrderBy(m => m.Name, StringComparer.CurrentCulture).ToList();
         GameMap?[] choices = [null, .. maps];
         return Ui.Column(14,
-            Ui.Input(battle.Name, t => draft.Edit(b => b with { Name = t }), header: "Name"),
-            Ui.Choice(choices, maps.Find(m => m.Id == battle.MapId), m => m?.Name ?? "Empty field", m => draft.Edit(b => EncounterBuilder.Arrange(b with { MapId = m?.Id, Combatants = [.. b.Combatants.Select(c => c with { Cell = null })] }, m), true), "Map"),
-            Ui.Row(8, Ui.Primary("Start the battle", async () =>
+            Ui.Input(battle.Name, t => draft.Edit(b => b with { Name = t }), header: Tr("Name")),
+            Ui.Choice(choices, maps.Find(m => m.Id == battle.MapId), m => m?.Name ?? Tr("Empty field"), m => draft.Edit(b => EncounterBuilder.Arrange(b with { MapId = m?.Id, Combatants = [.. b.Combatants.Select(c => c with { Cell = null })] }, m), true), Tr("Map")),
+            Ui.Row(8, Ui.Primary(Tr("Start the battle"), async () =>
             {
                 await draft.FlushAsync();
                 if ((await this.game.SendAsync(new StartBattle(battle.Id))).IsAccepted)
                 {
                     this.show("table");
                 }
-            }, Glyph.Play), Ui.IconButton(Glyph.Delete, "Remove", async () =>
+            }, Glyph.Play), Ui.IconButton(Glyph.Delete, Tr("Remove"), async () =>
             {
-                if (await Ask.ConfirmAsync($"Remove {battle.Name}?", "You can undo this.", "Remove"))
+                if (await Ask.ConfirmAsync(Tr($"Remove {battle.Name}?"), Tr("You can undo this."), Tr("Remove")))
                 {
                     await this.game.SendAsync(new RemoveDocument(battle.Id));
                 }
             })),
-            Ui.Soft("Starting makes a copy, so you can play a prepared battle again. Your approved characters join by themselves.", 12),
+            Ui.Soft(Tr("Starting makes a copy, so you can play a prepared battle again. Your approved characters join by themselves."), 12),
             this.Balance(draft),
-            Ui.Label("Who fights?"),
+            Ui.Label(Tr("Who fights?")),
             Ui.Column(8, battle.Combatants.Select(c => Fighter(draft, c))),
-            Ui.Flow(8, Ui.Button("Add a creature", () => this.AddCreatureAsync(draft), Glyph.Add), Ui.Button("Add someone from your story", () => this.AddPersonAsync(draft), Glyph.Person)),
-            Ui.Tick("Keep the enemies' rolls to yourself", battle.HidesFoeRolls, on => draft.Edit(b => b with { HidesFoeRolls = on })),
-            new ReferenceBox(this.game, battle.Notes, t => draft.Edit(b => b with { Notes = t }), "Notes only you see: tactics, surprises, what happens if they flee"));
+            Ui.Flow(8, Ui.Button(Tr("Add a creature"), () => this.AddCreatureAsync(draft), Glyph.Add), Ui.Button(Tr("Add someone from your story"), () => this.AddPersonAsync(draft), Glyph.Person)),
+            Ui.Tick(Tr("Keep the enemies' rolls to yourself"), battle.HidesFoeRolls, on => draft.Edit(b => b with { HidesFoeRolls = on })),
+            new ReferenceBox(this.game, battle.Notes, t => draft.Edit(b => b with { Notes = t }), Tr("Notes only you see: tactics, surprises, what happens if they flee")));
     }
 
     private Border Balance(Draft<Battle> draft)
@@ -202,12 +171,12 @@ public sealed partial class BattlesPage : UserControl
         var high = ChallengeTable.Budget(levels, Difficulty.High);
         var verdict = total switch
         {
-            0 => "No enemies yet",
-            _ when total <= low / 2 => "Very easy",
-            _ when total <= low => "Easy",
-            _ when total <= moderate => "Moderate",
-            _ when total <= high => "Hard",
-            _ => "Deadly",
+            0 => Tr("No enemies yet"),
+            _ when total <= low / 2 => Tr("Very easy"),
+            _ when total <= low => Tr("Easy"),
+            _ when total <= moderate => Tr("Moderate"),
+            _ when total <= high => Tr("Hard"),
+            _ => Tr("Deadly"),
         };
         var meter = total switch
         {
@@ -216,9 +185,9 @@ public sealed partial class BattlesPage : UserControl
             _ => "SuccessBrush",
         };
         return Ui.Card(Ui.Column(8,
-            Ui.Columns("*,Auto", 8, Ui.Text(verdict, 16, total > high ? "DangerBrush" : "TextBrush", true), Ui.Soft($"{total} of {high} XP")),
+            Ui.Columns("*,Auto", 8, Ui.Text(verdict, 16, total > high ? "DangerBrush" : "TextBrush", true), Ui.Soft(Tr($"{total} of {high} XP"))),
             Ui.Meter(total / (double)Math.Max(1, high), meter),
-            Ui.Button("Adjust to the party's level", () => this.AdjustAsync(draft), Glyph.Refresh)), 12, "PanelRaisedBrush");
+            Ui.Button(Tr("Adjust to the party's level"), () => this.AdjustAsync(draft), Glyph.Refresh)), 12, "PanelRaisedBrush");
     }
 
     private async Task AdjustAsync(Draft<Battle> draft)
@@ -229,16 +198,16 @@ public sealed partial class BattlesPage : UserControl
         void Fill()
         {
             changes = EncounterScaler.Adjust(draft.Value, this.Levels, difficulty);
-            preview.Content = Ui.Scroll(Ui.Column(10, changes.Count == 0 ? [Ui.Soft("There are no enemies to adjust.")] : changes.Select(Compare))).At(height: 320);
+            preview.Content = Ui.Scroll(Ui.Column(10, changes.Count == 0 ? [Ui.Soft(Tr("There are no enemies to adjust."))] : changes.Select(Compare))).At(height: 320);
         }
 
         Fill();
-        var form = Ui.Column(12, Ui.Choice(Enum.GetValues<Difficulty>(), difficulty, d => d.ToString(), d =>
+        var form = Ui.Column(12, Ui.Choice(Enum.GetValues<Difficulty>(), difficulty, d => Tr(d), d =>
         {
             difficulty = d;
             Fill();
-        }, "How hard should it be?"), preview).At(width: 460);
-        if (await Ask.ShowAsync("Adjust to the party's level", form, "Use these values"))
+        }, Tr("How hard should it be?")), preview).At(width: 460);
+        if (await Ask.ShowAsync(Tr("Adjust to the party's level"), form, Tr("Use these values")))
         {
             draft.Edit(b => b with { Combatants = [.. b.Combatants.Select(c => changes.FirstOrDefault(a => a.Before.Id == c.Id) is { } change ? change.After with { Cell = c.Cell, Name = c.Name, IsHidden = c.IsHidden } : c)] }, true);
         }
@@ -251,7 +220,7 @@ public sealed partial class BattlesPage : UserControl
             return;
         }
 
-        var text = await Ask.TextAsync($"How many: {creature.Name}?", text: "1", yes: "Add");
+        var text = await Ask.TextAsync(Tr($"How many: {creature.Name}?"), text: "1", yes: Tr("Add"));
         if (text is not null)
         {
             var count = int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? Math.Clamp(number, 1, 30) : 1;
@@ -262,7 +231,7 @@ public sealed partial class BattlesPage : UserControl
     private async Task AddPersonAsync(Draft<Battle> draft)
     {
         var people = this.game.State.All<CatalogEntry>().Where(e => e.Kind is EntryKind.Person or EntryKind.Creature).OrderBy(e => e.Name, StringComparer.CurrentCulture).ToList();
-        if (await SearchDialog.ChooseAsync("Who joins the battle?", people, e => e.Name, e => e.Stats is null ? "no stats" : $"CR {CreaturePicker.Challenge(e.Stats.Challenge)}", e => string.Join("\n", e.Snippets.Select(s => ReferenceText.ToPlainText(s.Text)))) is not { } person)
+        if (await SearchDialog.ChooseAsync(Tr("Who joins the battle?"), people, e => e.Name, e => e.Stats is null ? Tr("no stats") : Tr($"CR {CreaturePicker.Challenge(e.Stats.Challenge)}"), e => string.Join("\n", e.Snippets.Select(s => ReferenceText.ToPlainText(s.Text)))) is not { } person)
         {
             return;
         }
@@ -278,7 +247,7 @@ public sealed partial class BattlesPage : UserControl
         var fresh = added.ToList();
         var known = b.Combatants.Select(c => c.Name).ToHashSet();
         var start = b.Combatants.Count(c => fresh.Count > 0 && c.CreatureId == fresh[0].CreatureId);
-        var named = fresh.Select((c, i) => fresh.Count > 1 || known.Contains(c.Name) ? c with { Name = string.Create(CultureInfo.CurrentCulture, $"{c.Name} {start + i + 1}") } : c);
+        var named = fresh.Select((c, i) => fresh.Count > 1 || known.Contains(c.Name) ? c with { Name = string.Create(Words.Culture, $"{c.Name} {start + i + 1}") } : c);
         return EncounterBuilder.Arrange(b with { Combatants = [.. b.Combatants, .. named] }, this.game.State.Get<GameMap>(b.MapId));
     }, true);
 }

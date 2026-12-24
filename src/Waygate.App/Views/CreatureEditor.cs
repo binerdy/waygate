@@ -28,15 +28,15 @@ public sealed partial class CreatureEditor : UserControl
     {
         var c = this.creature;
         var numbers = Ui.Flow(10,
-            Ui.Input(c.Name, t => this.Edit(x => x with { Name = t }), header: "Based on").At(width: 160),
-            Ui.Number(c.ArmorClass, n => this.Edit(x => x with { ArmorClass = (int)(n ?? 10) }), "Armor class"),
-            Ui.Number(c.HitPoints, n => this.Edit(x => x with { HitPoints = Math.Max(1, (int)(n ?? 1)) }), "Hit points"),
-            Ui.Number(c.Speed, n => this.Edit(x => x with { Speed = Math.Max(0, (int)(n ?? 30)) }), "Speed"),
-            Ui.Number(c.Challenge, n => this.Edit(x => x with { Challenge = Math.Max(0, n ?? 0) }), "Challenge"),
-            Ui.Number(c.AttacksPerAction, n => this.Edit(x => x with { AttacksPerAction = Math.Max(1, (int)(n ?? 1)) }), "Attacks"));
-        var abilities = Ui.Flow(10, Enum.GetValues<Ability>().Select(a => Ui.Number(c.Abilities[a], n => this.Edit(x => x with { Abilities = x.Abilities.With(a, (int)(n ?? 10)) }), $"{a}"[..3], 64)));
+            Ui.Input(c.Name, t => this.Edit(x => x with { Name = t }), header: Tr("Based on")).At(width: 160),
+            Ui.Number(c.ArmorClass, n => this.Edit(x => x with { ArmorClass = (int)(n ?? 10) }), Tr("Armor class")),
+            Ui.Number(c.HitPoints, n => this.Edit(x => x with { HitPoints = Math.Max(1, (int)(n ?? 1)) }), Tr("Hit points")),
+            Ui.Number(c.Speed, n => this.Edit(x => x with { Speed = Math.Max(0, (int)(n ?? 30)) }), Tr("Speed")),
+            Ui.Number(c.Challenge, n => this.Edit(x => x with { Challenge = Math.Max(0, n ?? 0) }), Tr("Challenge")),
+            Ui.Number(c.AttacksPerAction, n => this.Edit(x => x with { AttacksPerAction = Math.Max(1, (int)(n ?? 1)) }), Tr("Attacks")));
+        var abilities = Ui.Flow(10, Enum.GetValues<Ability>().Select(a => Ui.Number(c.Abilities[a], n => this.Edit(x => x with { Abilities = x.Abilities.With(a, (int)(n ?? 10)) }), Tr(a)[..3], 64)));
         var traits = c.Traits.Select(t => Ui.Column(0, Ui.Text(t.Name, 13, isBold: true), Ui.Soft(t.Text, 12)));
         var actions = new ActionListEditor(this.game, c.Actions, list => this.Edit(x => x with { Actions = list }));
-        this.Content = Ui.Column(12, [numbers, abilities, .. traits, Ui.Label("Actions"), actions]);
+        this.Content = Ui.Column(12, [numbers, abilities, .. traits, Ui.Label(Tr("Actions")), actions]);
     }
 }

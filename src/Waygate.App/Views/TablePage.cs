@@ -48,7 +48,7 @@ public sealed partial class TablePage : UserControl
         var caption = this.Scene.Kind != SceneKind.Nothing && this.Scene.Caption.Length > 0 ? Ui.Rich(this.Scene.Caption, this.game.Open, 18) : null;
         caption?.TextAlignment = TextAlignment.Center;
         var tools = this.game.IsDungeonMaster && this.Scene.Kind != SceneKind.Nothing
-            ? Ui.Button("Clear the table", () => this.game.SendAsync(new ShowScene(SceneKind.Nothing, null, string.Empty, [])), Glyph.EyeOff).Align(HorizontalAlignment.Center)
+            ? Ui.Button(Tr("Clear the table"), () => this.game.SendAsync(new ShowScene(SceneKind.Nothing, null, string.Empty, [])), Glyph.EyeOff).Align(HorizontalAlignment.Center)
             : null;
         return Ui.Rows("*,Auto", 0, shown, Ui.Column(8, caption, tools).Margin(24, 4, 24, 16));
     }

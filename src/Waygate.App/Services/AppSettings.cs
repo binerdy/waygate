@@ -15,7 +15,7 @@ public sealed record AppSettings
 
     public string ThemeId { get; init; } = "tavern";
 
-    public bool FollowsCampaignTheme { get; init; } = true;
+    public string Language { get; init; } = string.Empty;
 
     public bool HasSound { get; init; } = true;
 

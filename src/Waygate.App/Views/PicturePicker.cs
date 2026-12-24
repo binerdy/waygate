@@ -14,16 +14,16 @@ public static class PicturePicker
     {
         if (!game.Services.Settings.Ai.IsPictureReady)
         {
-            Toaster.Fail("Enter an endpoint and a picture model in the settings first.");
+            Toaster.Fail(Tr("Enter an endpoint and a picture model in the settings first."));
             return null;
         }
 
-        if (await Ask.TextAsync("Paint a picture with AI", "What should it show?", suggestion, "Paint", true) is not { } wish)
+        if (await Ask.TextAsync(Tr("Paint a picture with AI"), Tr("What should it show?"), suggestion, Tr("Paint"), true) is not { } wish)
         {
             return null;
         }
 
-        Toaster.Say("Painting… this can take a minute.");
+        Toaster.Say(Tr("Painting… this can take a minute."));
         var bytes = await new PictureGenerator().CreateAsync(wish, game.Services.Settings.Ai);
         return await game.AddPictureAsync(bytes, wish.Length > 40 ? wish[..40] : wish);
     }
@@ -51,6 +51,6 @@ public static class PicturePicker
                 }
             }, p.Name);
         }).ToList();
-        return await Ask.ShowAsync("Choose a picture", Ui.Scroll(Ui.Flow(8, tiles)).At(width: 540, height: 440), "Use it") ? chosen : null;
+        return await Ask.ShowAsync(Tr("Choose a picture"), Ui.Scroll(Ui.Flow(8, tiles)).At(width: 540, height: 440), Tr("Use it")) ? chosen : null;
     }
 }

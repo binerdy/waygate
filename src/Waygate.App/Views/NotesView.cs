@@ -31,8 +31,8 @@ public sealed partial class NotesView : UserControl
             return note.IsShared ? "shared" : string.Empty;
         }
 
-        var author = note.CharacterId is null ? "Dungeon Master" : this.game.NameOf(note.CharacterId);
-        return $"by {author}";
+        var author = note.CharacterId is null ? Tr("Dungeon Master") : this.game.NameOf(note.CharacterId);
+        return Tr($"by {author}");
     }
 
     private Grid List()
@@ -40,13 +40,13 @@ public sealed partial class NotesView : UserControl
         var lines = this.Notes().Select(n =>
         {
             var about = this.About(n);
-            return Ui.Pick(Ui.Column(0, Ui.Text(n.Title.Length > 0 ? n.Title : "Untitled", wraps: false), about.Length > 0 ? Ui.Soft(about, 11) : null), n.Id == this.openId, () =>
+            return Ui.Pick(Ui.Column(0, Ui.Text(n.Title.Length > 0 ? n.Title : Tr("Untitled"), wraps: false), about.Length > 0 ? Ui.Soft(about, 11) : null), n.Id == this.openId, () =>
             {
                 this.openId = n.Id;
                 this.game.Refresh();
-            }, n.Title.Length > 0 ? n.Title : "Untitled");
+            }, n.Title.Length > 0 ? n.Title : Tr("Untitled"));
         });
-        return Ui.Rows("Auto,*", 10, Ui.Primary("New note", this.AddAsync, Glyph.Add), Ui.Scroll(Ui.Column(2, lines)));
+        return Ui.Rows("Auto,*", 10, Ui.Primary(Tr("New note"), this.AddAsync, Glyph.Add), Ui.Scroll(Ui.Column(2, lines)));
     }
 
     private async Task AddAsync()
@@ -61,7 +61,7 @@ public sealed partial class NotesView : UserControl
     {
         if (this.game.State.Get<Note>(this.openId) is not { } note)
         {
-            return Ui.Empty(Glyph.Notes, "Your notes", "Theories, debts, names you should not forget. Type @ to link to something you know.");
+            return Ui.Empty(Glyph.Notes, Tr("Your notes"), Tr("Theories, debts, names you should not forget. Type @ to link to something you know."));
         }
 
         if (!this.IsOwn(note))
@@ -71,17 +71,18 @@ public sealed partial class NotesView : UserControl
 
         var draft = new Draft<Note>(this.game, note, n => new SaveNote(n));
         return Ui.Scroll(Ui.Column(10,
-            Ui.Columns("*,Auto,Auto", 10,
-                Ui.Input(note.Title, t => draft.Edit(n => n with { Title = t }), "Title"),
-                Ui.Tick("Everyone may read it", note.IsShared, on => draft.Edit(n => n with { IsShared = on })),
-                Ui.IconButton(Glyph.Delete, "Remove", async () =>
+            Ui.Columns("*,Auto,Auto,Auto", 10,
+                Ui.Input(note.Title, t => draft.Edit(n => n with { Title = t }), Tr("Title")),
+                Ui.Tick(Tr("Everyone may read it"), note.IsShared, on => draft.Edit(n => n with { IsShared = on })),
+                this.game.IsDungeonMaster ? Ui.Tick(Tr("Only for this playthrough"), note.IsOnlyThisPlaythrough, on => draft.Edit(n => n with { IsOnlyThisPlaythrough = on })) : null,
+                Ui.IconButton(Glyph.Delete, Tr("Remove"), async () =>
                 {
-                    if (await Ask.ConfirmAsync("Remove this note?", note.Title, "Remove"))
+                    if (await Ask.ConfirmAsync(Tr("Remove this note?"), note.Title, Tr("Remove")))
                     {
                         await this.game.SendAsync(new RemoveNote(note.Id));
                     }
                 })),
-            new ReferenceBox(this.game, note.Text, t => draft.Edit(n => n with { Text = t }), "Write…", 360),
-            this.game.IsDungeonMaster ? null : Ui.Soft("Your Dungeon Master can read all your notes.", 12)));
+            new ReferenceBox(this.game, note.Text, t => draft.Edit(n => n with { Text = t }), Tr("Write…"), 360),
+            this.game.IsDungeonMaster ? null : Ui.Soft(Tr("Your Dungeon Master can read all your notes."), 12)));
     }
 }

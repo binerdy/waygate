@@ -15,10 +15,14 @@
     <GenerateAssemblyInformationalVersionAttribute>true</GenerateAssemblyInformationalVersionAttribute>
     <NoWarn>$(NoWarn);NU1510</NoWarn>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationIcon>Assets\Icons\waygate.ico</ApplicationIcon>
     <UnoFeatures>SkiaRenderer;</UnoFeatures>
   </PropertyGroup>
   <ItemGroup>
     <UnoIcon Include="Assets\Icons\icon.svg" ForegroundFile="Assets\Icons\icon_foreground.svg" Color="#17120E" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Update="Assets\Icons\waygate.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Uno.Fonts.Inter" />

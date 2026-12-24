@@ -10,7 +10,7 @@ public sealed partial class StartView : Grid
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(5);
 
     private readonly AppServices services;
-    private readonly TextBlock status = Ui.Soft("Looking for updates…", 16);
+    private readonly TextBlock status = Ui.Soft(Tr("Looking for updates…"), 16);
     private readonly ProgressBar progress = new() { Width = 320, Maximum = 100, IsIndeterminate = true, HorizontalAlignment = HorizontalAlignment.Left };
 
     public StartView(AppServices services)
@@ -25,7 +25,7 @@ public sealed partial class StartView : Grid
     public async Task UpdateAsync()
     {
         using var skipping = new CancellationTokenSource();
-        var skip = Ui.Link("Start without updating", skipping.Cancel);
+        var skip = Ui.Link(Tr("Start without updating"), skipping.Cancel);
         skip.HorizontalAlignment = HorizontalAlignment.Left;
         var column = Ui.Column(16, Ui.Display("Waygate", 54, "AccentBrush"), this.status, this.progress, skip);
         column.HorizontalAlignment = HorizontalAlignment.Center;
@@ -42,7 +42,7 @@ public sealed partial class StartView : Grid
                 return;
             }
 
-            this.status.Text = $"Updating to {version}…";
+            this.status.Text = Tr($"Updating to {version}…");
             await updates.DownloadAsync(percent => this.DispatcherQueue.TryEnqueue(() => this.Show(percent)), skipping.Token);
             await this.services.ChangeAsync(s => s with { TriedUpdate = version });
             updates.Restart();

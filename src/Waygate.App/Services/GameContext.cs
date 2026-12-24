@@ -27,7 +27,7 @@ public sealed class GameContext : IAsyncDisposable
         session.Signalled += this.OnSignalled;
         if (session is CampaignSession own)
         {
-            this.Hosting = new HostingService(own);
+            this.Hosting = new HostingService(own, services.Tunnel);
             this.Hosting.Changed += this.OnSessionChanged;
         }
 
@@ -94,10 +94,11 @@ public sealed class GameContext : IAsyncDisposable
     public string NameOf(string? id) => id switch
     {
         null => string.Empty,
-        _ when this.State.Get<CatalogEntry>(id) is { } entry => entry.Name,
+        _ when this.State.Get<CatalogEntry>(id) is { } entry => Words.NameOf(entry),
         _ when this.State.Get<Character>(id) is { } character => character.Name,
         _ when this.State.Get<GameMap>(id) is { } map => map.Name,
-        _ => "Unknown",
+        _ when this.State.Get<Core.Battles.Battle>(id) is { } battle => battle.Name,
+        _ => Tr("Unknown"),
     };
 
     public void Open(string id) => this.Opened?.Invoke(this, new OpenedEventArgs(id));

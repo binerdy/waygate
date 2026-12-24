@@ -40,7 +40,7 @@ public static class Ui
 
     public static TextBlock Label(string text)
     {
-        var block = Text(text.ToUpper(CultureInfo.CurrentCulture), 11, "TextSoftBrush", true, false);
+        var block = Text(text.ToUpper(Words.Culture), 11, "TextSoftBrush", true, false);
         block.CharacterSpacing = 60;
         return block;
     }

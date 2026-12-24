@@ -2,6 +2,7 @@
 using Waygate.App.Sounds;
 using Waygate.Core;
 using Waygate.Core.Rules;
+using Waygate.Infrastructure.Hosting;
 using Waygate.Infrastructure.Packs;
 using Waygate.Infrastructure.Sessions;
 using Waygate.Infrastructure.Storage;
@@ -34,6 +35,8 @@ public sealed class AppServices
     public SoundBoard Sounds { get; } = new(Path.Combine(DataDirectory, "sounds"));
 
     public Updates Updates { get; } = new();
+
+    public TunnelProgram Tunnel { get; } = new(Path.Combine(DataDirectory, "tools"), TunnelRelease.ForThisComputer, new HttpClient());
 
     public PlayerIdentity Identity => new(this.Settings.MemberId, this.Settings.Secret, this.Settings.Name, this.Settings.DiceSkinId);
 

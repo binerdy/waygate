@@ -14,7 +14,7 @@ public sealed partial class WaygateApplication : Application
         this.UnhandledException += (_, e) =>
         {
             CrashLog.Write(e.Exception);
-            Toaster.Fail("Something went wrong. The details are in crash.log.");
+            Toaster.Fail(Tr("Something went wrong. The details are in crash.log."));
             e.Handled = true;
         };
     }
@@ -23,9 +23,15 @@ public sealed partial class WaygateApplication : Application
     {
         ThemeService.Prepare(this.Resources);
         this.window = new Window { Title = "Waygate" };
+        if (OperatingSystem.IsWindows())
+        {
+            this.window.AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "Icons", "waygate.ico"));
+        }
+
         this.window.AppWindow.Resize(new Windows.Graphics.SizeInt32(1440, 900));
         var services = await AppServices.CreateAsync();
-        ThemeService.Apply(services.Settings.ThemeId);
+        Words.Use(services.Settings.Language);
+        ThemeService.Apply(ThemePalette.Find(services.Settings.ThemeId));
         if (services.Updates.IsInstalled && !Updates.IsRunningTwice())
         {
             var start = new StartView(services);
