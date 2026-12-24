@@ -1,0 +1,487 @@
+﻿using System.Net.Http.Headers;
+using System.Net.WebSockets;
+using System.Text.Json;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.Extensions.DependencyInjection;
+using Waygate.Core;
+using Waygate.Core.Campaigns;
+using Waygate.Core.Characters;
+using Waygate.Core.Rules;
+using Waygate.Core.Table;
+using Waygate.Infrastructure.Hosting;
+using Waygate.Infrastructure.Storage;
+
+namespace Waygate.Infrastructure.Sessions;
+
+public sealed class RemoteSession : IGameSession
+{
+    private const string OutboxSetting = "outbox";
+    private const string PackSetting = "pack";
+    private const string PackVersionSetting = "pack-version";
+
+    private readonly CampaignStore cache;
+    private readonly PlayerIdentity identity;
+    private readonly Invitation invitation;
+    private readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(60) };
+    private readonly SemaphoreSlim updating = new(1, 1);
+    private readonly SemaphoreSlim delivering = new(1, 1);
+    private readonly CancellationTokenSource stopping = new();
+    private readonly Lock gate = new();
+
+    // What the hub says about documents that still show the player's own unsent version.
+    private readonly Dictionary<string, Document?> confirmed = [];
+    private HubConnection? connection;
+    private Uri? address;
+    private Task? keepingAlive;
+
+    public RemoteSession(CampaignStore cache, PlayerIdentity identity, Invitation invitation)
+    {
+        ArgumentNullException.ThrowIfNull(cache);
+        this.cache = cache;
+        this.identity = identity;
+        this.invitation = invitation;
+        this.State = cache.Load();
+        this.Pack = cache.GetSetting(PackSetting) is { } json ? JsonSerializer.Deserialize<RulePack>(json, WaygateJson.Options)! : new RulePack { Id = "none", Name = "None" };
+    }
+
+    public event EventHandler? Changed;
+
+    public event EventHandler<SignalsEventArgs>? Signalled;
+
+    // An edit made offline that the hub did not accept; the hub's version is shown again.
+    public event EventHandler<RefusedEventArgs>? Refused;
+
+    public CampaignState State { get; private set; }
+
+    public RulePack Pack { get; private set; }
+
+    public string? MemberId => this.identity.MemberId;
+
+    public bool IsDungeonMaster => false;
+
+    public IReadOnlyCollection<string> OnlineMemberIds { get; private set; } = [];
+
+    public ConnectionStatus Status { get; private set; } = ConnectionStatus.Offline;
+
+    public string? LastError { get; private set; }
+
+    public string CampaignName => this.State.Info.Name.Length > 0 ? this.State.Info.Name : this.invitation.CampaignName;
+
+    // Returns false when no address of the invitation answers; the session keeps trying in the background.
+    public async Task<bool> ConnectAsync(CancellationToken cancellationToken = default)
+    {
+        var isConnected = await this.TryConnectAsync(cancellationToken);
+        this.keepingAlive ??= Task.Run(this.KeepAliveAsync, CancellationToken.None);
+        return isConnected;
+    }
+
+    public async Task<CommandOutcome> SendAsync(Command command, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        if (this.connection is { State: HubConnectionState.Connected } live && this.Status == ConnectionStatus.Online)
+        {
+            try
+            {
+                var response = await live.InvokeAsync<SubmitResponse>("Submit", command, cancellationToken);
+                return new CommandOutcome(null, [], response.Error, response.CreatedId);
+            }
+            catch (HubException)
+            {
+                return CommandOutcome.Rejected("The table could not process this.");
+            }
+            catch (Exception exception) when (IsConnectionProblem(exception) && !cancellationToken.IsCancellationRequested)
+            {
+                return this.KeepForLater(command);
+            }
+        }
+
+        var outcome = this.KeepForLater(command);
+
+        // The connection may have come back just before the edit was put aside.
+        if (outcome.IsAccepted && this.connection is { State: HubConnectionState.Connected } back && this.Status == ConnectionStatus.Online)
+        {
+            try
+            {
+                await this.DeliverAsync(back);
+            }
+            catch (Exception exception) when (IsConnectionProblem(exception))
+            {
+                // It stays in the outbox for the next connection.
+            }
+        }
+
+        return outcome;
+    }
+
+    public async Task<PictureContent?> GetPictureAsync(string pictureId, CancellationToken cancellationToken = default)
+    {
+        if (this.cache.GetPicture(pictureId) is { } known)
+        {
+            return known;
+        }
+
+        using var request = await this.RequestAsync(HttpMethod.Get, $"pictures/{pictureId}", cancellationToken);
+        if (request is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            using var response = await this.http.SendAsync(request, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                return null;
+            }
+
+            var content = new PictureContent(response.Content.Headers.ContentType?.MediaType ?? "image/png", await response.Content.ReadAsByteArrayAsync(cancellationToken));
+            this.cache.PutPicture(pictureId, content.MediaType, content.Bytes);
+            return content;
+        }
+        catch (HttpRequestException)
+        {
+            return null;
+        }
+    }
+
+    public async Task<string> AddPictureAsync(byte[] content, string name, IReadOnlyList<string> tags, CancellationToken cancellationToken = default)
+    {
+        PictureFormat.Describe(content, name);
+        using var request = await this.RequestAsync(HttpMethod.Post, "pictures", cancellationToken) ?? throw new RuleException("Pictures can only be added while connected.");
+        request.Content = new ByteArrayContent(content);
+        request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+        using var response = await this.http.SendAsync(request, cancellationToken);
+        var answer = await response.Content.ReadAsStringAsync(cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new RuleException(answer.Length > 0 ? answer.Trim('"') : "The picture was not accepted.");
+        }
+
+        return answer;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await this.stopping.CancelAsync();
+        if (this.keepingAlive is not null)
+        {
+            await this.keepingAlive.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        }
+
+        if (this.connection is not null)
+        {
+            await this.connection.DisposeAsync();
+        }
+
+        await this.updating.WaitAsync(CancellationToken.None);
+        this.cache.Dispose();
+        this.http.Dispose();
+        this.updating.Dispose();
+        this.delivering.Dispose();
+        this.stopping.Dispose();
+    }
+
+    private static bool IsConnectionProblem(Exception exception) =>
+        exception is IOException or InvalidOperationException or HttpRequestException or WebSocketException or OperationCanceledException;
+
+    private static Document? EditedBy(Command command) => command switch
+    {
+        SaveNote save => save.Note,
+        SaveCharacter save => save.Character,
+        _ => null,
+    };
+
+    private static Document? OfflineResult(CampaignState state, Command command) => command switch
+    {
+        SaveNote save => save.Note,
+        SaveCharacter { Character: var edited } when state.Get<Character>(edited.Id) is { Status: CharacterStatus.Draft or CharacterStatus.ChangesRequested } => edited,
+        _ => null,
+    };
+
+    private CommandOutcome KeepForLater(Command command)
+    {
+        if (OfflineResult(this.State, command) is not { } document)
+        {
+            return CommandOutcome.Rejected("You are not connected to the table right now.");
+        }
+
+        lock (this.gate)
+        {
+            var outbox = this.Outbox().Where(c => EditedBy(c)?.Id != document.Id).Append(command).ToList();
+            this.confirmed.TryAdd(document.Id, this.State.Documents.GetValueOrDefault(document.Id));
+            this.cache.SetSetting(OutboxSetting, JsonSerializer.Serialize(outbox, WaygateJson.Options));
+            this.cache.Merge([document], []);
+            this.State = this.State with { Documents = this.State.Documents.SetItem(document.Id, document) };
+        }
+
+        this.Changed?.Invoke(this, EventArgs.Empty);
+        return new CommandOutcome(null, [], null, document.Id);
+    }
+
+    private List<Command> Outbox() => this.cache.GetSetting(OutboxSetting) is { Length: > 0 } json ? JsonSerializer.Deserialize<List<Command>>(json, WaygateJson.Options)! : [];
+
+    private async Task<HttpRequestMessage?> RequestAsync(HttpMethod method, string path, CancellationToken cancellationToken)
+    {
+        if (this.address is null || this.connection is not { State: HubConnectionState.Connected } live || await live.InvokeAsync<string?>("PictureToken", cancellationToken) is not { } token)
+        {
+            return null;
+        }
+
+        var request = new HttpRequestMessage(method, new Uri(this.address, path));
+        request.Headers.Add(HubHost.TokenHeader, token);
+        return request;
+    }
+
+    private async Task KeepAliveAsync()
+    {
+        var delay = TimeSpan.FromSeconds(1);
+        while (!this.stopping.IsCancellationRequested)
+        {
+            await Task.Delay(delay, this.stopping.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            if (this.stopping.IsCancellationRequested || this.connection is { State: not HubConnectionState.Disconnected })
+            {
+                delay = TimeSpan.FromSeconds(1);
+                continue;
+            }
+
+            await this.TryConnectAsync(this.stopping.Token);
+            delay = TimeSpan.FromSeconds(Math.Min(15, delay.TotalSeconds * 2));
+        }
+    }
+
+    private async Task<bool> TryConnectAsync(CancellationToken cancellationToken)
+    {
+        this.SetStatus(ConnectionStatus.Connecting);
+        foreach (var candidate in this.invitation.Addresses)
+        {
+            var target = new Uri(candidate, UriKind.Absolute);
+            var attempt = this.Build(target);
+            try
+            {
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                timeout.CancelAfter(TimeSpan.FromSeconds(8));
+                await attempt.StartAsync(timeout.Token);
+                await this.UseAsync(attempt, target);
+                return this.Status is ConnectionStatus.Online or ConnectionStatus.WaitingForApproval;
+            }
+            catch (Exception exception) when (IsConnectionProblem(exception) || exception is HubException or JsonException)
+            {
+                this.LastError = "The table cannot be reached. Is the Dungeon Master hosting?";
+                await attempt.DisposeAsync();
+            }
+        }
+
+        this.SetStatus(ConnectionStatus.Offline);
+        return false;
+    }
+
+    private HubConnection Build(Uri target)
+    {
+        var built = new HubConnectionBuilder()
+            .WithUrl(new Uri(target, TableHub.Path))
+            .AddJsonProtocol(o => WaygateJson.Configure(o.PayloadSerializerOptions))
+            .Build();
+        built.On<TableUpdate>(nameof(ITableClient.Update), this.ReceiveAsync);
+        built.On<IReadOnlyList<string>>(nameof(ITableClient.Presence), online =>
+        {
+            this.OnlineMemberIds = [.. online];
+            this.Changed?.Invoke(this, EventArgs.Empty);
+        });
+        built.On<bool>(nameof(ITableClient.Approval), isApproved => this.ApprovalChangedAsync(built, isApproved));
+        built.Closed += _ =>
+        {
+            this.OnlineMemberIds = [];
+            this.SetStatus(ConnectionStatus.Offline);
+            return Task.CompletedTask;
+        };
+        return built;
+    }
+
+    private async Task UseAsync(HubConnection live, Uri target)
+    {
+        var previous = this.connection;
+        this.connection = live;
+        this.address = target;
+        if (previous is not null)
+        {
+            await previous.DisposeAsync();
+        }
+
+        await this.JoinAsync(live);
+    }
+
+    private async Task JoinAsync(HubConnection live)
+    {
+        var request = new JoinRequest(this.invitation.Secret, this.identity.MemberId, this.identity.Secret, this.identity.Name, this.identity.DiceSkinId);
+        var response = await live.InvokeAsync<JoinResponse>("Join", request, this.stopping.Token);
+        this.LastError = response.Error;
+        if (!response.IsAccepted)
+        {
+            this.SetStatus(ConnectionStatus.Offline);
+            return;
+        }
+
+        if (!response.IsApproved)
+        {
+            this.SetStatus(ConnectionStatus.WaitingForApproval);
+            return;
+        }
+
+        await this.EnterAsync(live, response.PackVersion);
+    }
+
+    private async Task ApprovalChangedAsync(HubConnection live, bool isApproved)
+    {
+        if (!isApproved)
+        {
+            this.SetStatus(ConnectionStatus.WaitingForApproval);
+            return;
+        }
+
+        await this.JoinAsync(live);
+    }
+
+    private async Task EnterAsync(HubConnection live, string packVersion)
+    {
+        if (this.cache.GetSetting(PackVersionSetting) != packVersion && await this.RequestAsync(HttpMethod.Get, "pack", this.stopping.Token) is { } request)
+        {
+            using (request)
+            {
+                using var response = await this.http.SendAsync(request, this.stopping.Token);
+                response.EnsureSuccessStatusCode();
+                this.Pack = await response.Content.ReadFromJsonAsync<RulePack>(WaygateJson.Options, this.stopping.Token) ?? this.Pack;
+                this.cache.SetSetting(PackSetting, JsonSerializer.Serialize(this.Pack, WaygateJson.Options));
+                this.cache.SetSetting(PackVersionSetting, packVersion);
+            }
+        }
+
+        await this.DeliverAsync(live);
+        this.SetStatus(ConnectionStatus.Online);
+        await this.DeliverAsync(live);
+    }
+
+    // An edit leaves the outbox only once the hub has answered, so a lost connection never costs one.
+    private async Task DeliverAsync(HubConnection live)
+    {
+        await this.delivering.WaitAsync(this.stopping.Token);
+        try
+        {
+            while (this.Outbox() is [var command, ..])
+            {
+                var error = await this.SubmitAsync(live, command);
+                this.Settle(command, error is not null);
+                if (error is not null)
+                {
+                    this.LastError = $"An edit you made offline was not accepted: {error}";
+                    this.Refused?.Invoke(this, new RefusedEventArgs(command, this.LastError));
+                }
+
+                this.Changed?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        finally
+        {
+            this.delivering.Release();
+        }
+    }
+
+    private async Task<string?> SubmitAsync(HubConnection live, Command command)
+    {
+        try
+        {
+            return (await live.InvokeAsync<SubmitResponse>("Submit", command, this.stopping.Token)).Error;
+        }
+        catch (HubException) when (live.State == HubConnectionState.Connected)
+        {
+            return "The table could not process it.";
+        }
+    }
+
+    private void Settle(Command command, bool isRefused)
+    {
+        lock (this.gate)
+        {
+            var left = this.Outbox().Where(c => c.CommandId != command.CommandId).ToList();
+            this.cache.SetSetting(OutboxSetting, JsonSerializer.Serialize(left, WaygateJson.Options));
+            var id = EditedBy(command)!.Id;
+            if (left.Exists(c => EditedBy(c)?.Id == id) || !this.confirmed.Remove(id, out var known) || (known is null && !isRefused))
+            {
+                return;
+            }
+
+            this.cache.Merge(known is null ? [] : [known], known is null ? [id] : []);
+            this.State = this.State with { Documents = known is null ? this.State.Documents.Remove(id) : this.State.Documents.SetItem(id, known) };
+        }
+    }
+
+    private async Task ReceiveAsync(TableUpdate update)
+    {
+        await this.updating.WaitAsync(CancellationToken.None);
+        try
+        {
+            if (this.stopping.IsCancellationRequested)
+            {
+                return;
+            }
+
+            lock (this.gate)
+            {
+                this.Take(update);
+            }
+        }
+        finally
+        {
+            this.updating.Release();
+        }
+
+        if (update.Signals.Count > 0)
+        {
+            this.Signalled?.Invoke(this, new SignalsEventArgs(update.Signals));
+        }
+
+        this.Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void Take(TableUpdate update)
+    {
+        var pending = this.Outbox().Select(EditedBy).OfType<Document>().Where(d => this.State.Documents.ContainsKey(d.Id)).ToDictionary(d => d.Id, d => this.State.Documents[d.Id]);
+        if (update.IsComplete)
+        {
+            this.confirmed.Clear();
+            foreach (var id in pending.Keys)
+            {
+                this.confirmed[id] = update.Changed.FirstOrDefault(d => d.Id == id);
+            }
+
+            var documents = update.Changed.Where(d => !pending.ContainsKey(d.Id)).Concat(pending.Values).ToList();
+            this.State = CampaignState.From(documents, update.Revision);
+            this.cache.Replace(documents);
+            return;
+        }
+
+        foreach (var document in update.Changed.Where(d => pending.ContainsKey(d.Id)))
+        {
+            this.confirmed[document.Id] = document;
+        }
+
+        foreach (var id in update.Removed.Where(pending.ContainsKey))
+        {
+            this.confirmed[id] = null;
+        }
+
+        var changed = update.Changed.Where(d => !pending.ContainsKey(d.Id)).ToList();
+        var removed = update.Removed.Where(id => !pending.ContainsKey(id)).ToList();
+        this.State = new CampaignState(this.State.Documents.SetItems(changed.Select(d => KeyValuePair.Create(d.Id, d))).RemoveRange(removed), update.Revision);
+        this.cache.Merge(changed, removed);
+    }
+
+    private void SetStatus(ConnectionStatus status)
+    {
+        if (this.Status != status)
+        {
+            this.Status = status;
+            this.Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+}
