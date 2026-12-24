@@ -18,6 +18,9 @@ public sealed record LastingEffect
 
     public IReadOnlyList<int> MeleeDamageByLevel { get; init; } = [];
 
+    // Added to every weapon hit.
+    public DamagePart? WeaponDamage { get; init; }
+
     public IReadOnlyList<string> Resistances { get; init; } = [];
 
     public IReadOnlyList<Ability> SaveAdvantages { get; init; } = [];

@@ -15,8 +15,15 @@ internal static class Expenses
             return action.SpellLevel;
         }
 
-        var highest = context.Find<Character>(characterId) is { } character ? context.Sheet(character).Slots.Select(s => s.Level).DefaultIfEmpty(0).Max() : HighestLevel;
-        return Math.Clamp(wanted, action.SpellLevel, Math.Max(action.SpellLevel, Math.Min(highest, HighestLevel)));
+        var least = Math.Clamp(wanted, action.SpellLevel, HighestLevel);
+        if (context.Find<Character>(characterId) is not { } character)
+        {
+            return least;
+        }
+
+        // Pact magic has slots of one level only.
+        var levels = context.Sheet(character).Slots.Select(s => s.Level).ToList();
+        return levels.Where(l => l >= least).DefaultIfEmpty(levels.Where(l => l >= action.SpellLevel).DefaultIfEmpty(action.SpellLevel).Max()).Min();
     }
 
     public static void Require(CommandContext context, string? characterId, ActionDefinition action, int level)

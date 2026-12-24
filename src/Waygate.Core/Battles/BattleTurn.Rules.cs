@@ -50,6 +50,33 @@ public sealed partial class BattleTurn
         }
     }
 
+    private void AttackAll(string actorId, ActionDefinition action, List<Combatant> targets, int level)
+    {
+        var count = action.AttacksByLevel is [var attacks, ..] ? attacks : targets.Count;
+        for (var i = 0; i < count; i++)
+        {
+            // Whoever falls to the first ray leaves the others for the rest.
+            var left = count > targets.Count ? targets.FindAll(t => !this.Require(t.Id).IsDead) : targets;
+            if (left.Count == 0)
+            {
+                return;
+            }
+
+            this.Attack(this.Require(actorId), action, left[i % left.Count].Id, level);
+        }
+    }
+
+    private void Fortify(Combatant actor, ActionDefinition action, List<Combatant> targets, DiceRoll roll)
+    {
+        this.Throw(actor, roll, action.Name);
+        foreach (var target in targets.Select(t => this.Require(t.Id)).Where(t => t.TemporaryHitPoints < roll.Total))
+        {
+            this.Change(target with { TemporaryHitPoints = roll.Total });
+            this.Signal(SignalKind.Shield, target, target, roll.Total - target.TemporaryHitPoints);
+            this.Say(target, $"{Called(target)} gains {Quantity.Of(roll.Total, "temporary hit point")}.", roll);
+        }
+    }
+
     private void Relieve(Combatant target, ActionDefinition action)
     {
         var ended = target.Conditions.Intersect(action.EndsConditions).ToList();
@@ -208,7 +235,7 @@ public sealed partial class BattleTurn
             added.Add((bonus.Type.Length > 0 ? bonus.Type : weapon.Type, this.RollDamage(actor, action, bonus, 0, false, isCritical, target)));
         }
 
-        foreach (var mark in target.Effects.Where(e => e.SourceId == actor.Id).Select(e => e.DamageFromSource).OfType<DamagePart>())
+        foreach (var mark in target.Effects.Where(e => e.SourceId == actor.Id).Select(e => e.DamageFromSource).Concat(actor.Effects.Select(e => e.WeaponDamage)).OfType<DamagePart>().Concat(talents.WeaponDamage))
         {
             added.Add((mark.Type.Length > 0 ? mark.Type : weapon.Type, this.RollDamage(actor, action, mark, 0, false, isCritical, target)));
         }

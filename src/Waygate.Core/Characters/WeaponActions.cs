@@ -32,6 +32,24 @@ internal static class WeaponActions
         yield return Unarmed(sheet);
     }
 
+    public static ActionDefinition Unarmed(CharacterSheet sheet)
+    {
+        var strength = sheet.Abilities.Modifier(Ability.Strength);
+        var dexterity = sheet.Abilities.Modifier(Ability.Dexterity);
+        var trained = sheet.FeatureEffects.LastOrDefault(e => e.UnarmedDiceByLevel.Count > 0)?.UnarmedDiceByLevel;
+        var modifier = trained is null ? strength : Math.Max(strength, dexterity);
+        return new ActionDefinition
+        {
+            Id = "weapon-unarmed",
+            Name = "Unarmed strike",
+            Automation = Automation.Full,
+            IsAttack = true,
+            UsesStrength = modifier == strength,
+            AttackBonus = modifier + sheet.Proficiency,
+            Damage = [new DamagePart(trained is null ? Math.Max(0, 1 + strength).ToString(CultureInfo.InvariantCulture) : CharacterSheet.Damage(trained[Math.Clamp(sheet.Character.Level, 1, trained.Count) - 1], modifier), "bludgeoning")],
+        };
+    }
+
     private static IEnumerable<ActionDefinition> Attacks(CharacterSheet sheet, InventoryItem carried, Item item, WeaponProfile weapon, bool hasShield)
     {
         if (weapon.IsRanged)
@@ -97,21 +115,6 @@ internal static class WeaponActions
             Cost = ActionCost.BonusAction,
             IsOffHand = true,
             Damage = [new DamagePart(CharacterSheet.Damage(weapon.Damage, added + weapon.Bonus), weapon.DamageType)],
-        };
-    }
-
-    private static ActionDefinition Unarmed(CharacterSheet sheet)
-    {
-        var strength = sheet.Abilities.Modifier(Ability.Strength);
-        return new ActionDefinition
-        {
-            Id = "weapon-unarmed",
-            Name = "Unarmed strike",
-            Automation = Automation.Full,
-            IsAttack = true,
-            UsesStrength = true,
-            AttackBonus = strength + sheet.Proficiency,
-            Damage = [new DamagePart(Math.Max(0, 1 + strength).ToString(CultureInfo.InvariantCulture), "bludgeoning")],
         };
     }
 

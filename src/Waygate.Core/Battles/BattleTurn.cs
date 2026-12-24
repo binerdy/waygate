@@ -203,10 +203,7 @@ public sealed partial class BattleTurn(Battle battle, GameMap? map, IDiceSource 
         }
         else if (action.IsAttack)
         {
-            foreach (var target in targets)
-            {
-                this.Attack(this.Require(actor.Id), action, target.Id, level);
-            }
+            this.AttackAll(actor.Id, action, targets, level);
         }
         else
         {
@@ -400,6 +397,8 @@ public sealed partial class BattleTurn(Battle battle, GameMap? map, IDiceSource 
 
     private static bool IsAutomaticFailure(Combatant target, Ability ability) =>
         ability is Ability.Strength or Ability.Dexterity && (target.Has("paralyzed") || target.Has("stunned") || target.Has("unconscious") || target.Has("petrified"));
+
+    private static bool IsBlow(ActionDefinition action) => action is { IsAttack: true, IsRanged: false, IsSpell: false, Cost: ActionCost.Action };
 
     private static bool IsAsleep(Combatant combatant) => combatant.Side != Side.Heroes && combatant.Has(Combatant.Unconscious);
 
@@ -613,9 +612,8 @@ public sealed partial class BattleTurn(Battle battle, GameMap? map, IDiceSource 
         [
             .. this.Battle.Combatants.Where(c =>
                 Battles.Board.AreHostile(c, mover) && c.HasReaction && ActionMenu.CanAct(c) && c.Cell is { } at && mover.Cell is { } from &&
-                c.Actions.Any(a => IsMelee(a) && board.DistanceFeet(at, c.Size, from, mover.Size) <= a.RangeFeet && board.DistanceFeet(at, c.Size, next, mover.Size) > a.RangeFeet)),
+                c.Actions.Any(a => IsBlow(a) && board.DistanceFeet(at, c.Size, from, mover.Size) <= a.RangeFeet && board.DistanceFeet(at, c.Size, next, mover.Size) > a.RangeFeet)),
         ];
-        static bool IsMelee(ActionDefinition action) => action is { IsAttack: true, IsRanged: false, IsSpell: false };
     }
 
     private PendingReaction OpportunityFor(Combatant reactor, Combatant mover) => new()
@@ -623,7 +621,7 @@ public sealed partial class BattleTurn(Battle battle, GameMap? map, IDiceSource 
         Trigger = ReactionTrigger.LeavesReach,
         ReactorId = reactor.Id,
         SourceId = mover.Id,
-        ActionIds = [.. reactor.Actions.Where(a => a is { IsAttack: true, IsRanged: false, IsSpell: false } && this.Board.DistanceFeet(reactor, mover) <= a.RangeFeet).Select(a => a.Id)],
+        ActionIds = [.. reactor.Actions.Where(a => IsBlow(a) && this.Board.DistanceFeet(reactor, mover) <= a.RangeFeet).Select(a => a.Id)],
         Question = $"{mover.Name} is leaving your reach. Attack?",
     };
 
@@ -809,9 +807,14 @@ public sealed partial class BattleTurn(Battle battle, GameMap? map, IDiceSource 
             return;
         }
 
+        if (action.TemporaryHitPoints is { } extra)
+        {
+            this.Fortify(actor, action, targets, WithHigherLevel(action, extra, spellLevel, true).Roll(dice));
+        }
+
         foreach (var target in targets)
         {
-            this.Relieve(target, action);
+            this.Relieve(this.Require(target.Id), action);
         }
 
         // Rolled even when nobody is hit: otherwise missing dice would tell apart an empty place and one where somebody hides.

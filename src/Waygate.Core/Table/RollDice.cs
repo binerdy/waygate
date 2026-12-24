@@ -1,3 +1,5 @@
-﻿namespace Waygate.Core.Table;
+﻿using Waygate.Core.Dice;
 
-public sealed record RollDice(string Expression, string Label = "", string? CharacterId = null, bool IsSecret = false) : Command;
+namespace Waygate.Core.Table;
+
+public sealed record RollDice(string Expression, string Label = "", string? CharacterId = null, bool IsSecret = false, RollMode Mode = RollMode.Normal) : Command;

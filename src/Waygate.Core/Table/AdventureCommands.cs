@@ -94,6 +94,7 @@ internal static class AdventureCommands
         var audience = targets.Select(t => t.Id).Append(user.Id).Distinct().ToList();
         context.Log(LogKind.Character, $"{user.Name} uses {action.Name}.", audience);
         Heal(context, user, action, targets, level);
+        Fortify(context, user, action, targets, level);
         Relieve(context, action, targets);
         Lay(context, user, action, targets);
         context.Label = $"{user.Name}: {action.Name}";
@@ -152,6 +153,21 @@ internal static class AdventureCommands
         }
     }
 
+    private static void Fortify(CommandContext context, Character user, ActionDefinition action, IReadOnlyList<Character> targets, int level)
+    {
+        if (action.TemporaryHitPoints is not { } extra)
+        {
+            return;
+        }
+
+        var roll = BattleTurn.WithHigherLevel(action, extra, level, true).Roll(context.Dice);
+        foreach (var target in targets.Select(t => context.Require<Character>(t.Id)))
+        {
+            context.Put(target with { TemporaryHitPoints = Math.Max(target.TemporaryHitPoints, roll.Total) });
+            context.Log(LogKind.Character, $"{target.Name} gains {Quantity.Of(roll.Total, "temporary hit point")}.", [target.Id, user.Id], roll: roll);
+        }
+    }
+
     private static void Relieve(CommandContext context, ActionDefinition action, IReadOnlyList<Character> targets)
     {
         foreach (var target in targets.Select(t => context.Require<Character>(t.Id)).Where(t => t.Conditions.Intersect(action.EndsConditions).Any()))
@@ -203,6 +219,10 @@ internal static class AdventureCommands
                     Conditions = PassingConditions.AfterLongRest(character.Conditions),
                     Effects = [],
                 };
+            }
+            else if (sheet.Class?.RecoversSlotsOnShortRest == true)
+            {
+                rested = rested with { SlotsUsed = [] };
             }
 
             context.Log(LogKind.Character, $"{character.Name} finishes a {(isLong ? "long" : "short")} rest.", [character.Id]);

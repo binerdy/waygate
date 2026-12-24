@@ -11,6 +11,8 @@ public sealed record Talents
 
     public int SneakAttackDice { get; init; }
 
+    public IReadOnlyList<DamagePart> WeaponDamage { get; init; } = [];
+
     public DamagePart? WeaponBonus { get; init; }
 
     public bool IsWeaponBonusForWounded { get; init; }

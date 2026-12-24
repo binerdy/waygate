@@ -11,6 +11,10 @@ public sealed record FeatureEffect
 
     public int CantripChoices { get; init; }
 
+    public int SpellChoices { get; init; }
+
+    public bool LearnsFromAnyClass { get; init; }
+
     // Spells known without choosing them.
     public IReadOnlyList<string> Spells { get; init; } = [];
 
@@ -34,6 +38,14 @@ public sealed record FeatureEffect
 
     public int Speed { get; init; }
 
+    // Dexterity is added; the highest one counts.
+    public int? UnarmoredArmorClass { get; init; }
+
+    public IReadOnlyList<string> UnarmedDiceByLevel { get; init; } = [];
+
+    // Spells or damage types whose damage grows by the spellcasting ability.
+    public IReadOnlyList<string> AddsSpellAbilityTo { get; init; } = [];
+
     public int ArmoredArmorClass { get; init; }
 
     public int RangedAttack { get; init; }
@@ -50,6 +62,9 @@ public sealed record FeatureEffect
     public int ExtraCriticalDice { get; init; }
 
     public IReadOnlyList<int> SneakAttackDiceByLevel { get; init; } = [];
+
+    // Extra damage of every weapon hit.
+    public DamagePart? WeaponDamage { get; init; }
 
     // Extra damage of the first weapon hit in each own turn.
     public DamagePart? WeaponBonus { get; init; }

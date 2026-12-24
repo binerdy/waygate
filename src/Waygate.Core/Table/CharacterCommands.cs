@@ -22,7 +22,7 @@ internal static class CharacterCommands
             case SubmitCharacter submit: Submit(context, submit.CharacterId); break;
             case ReviewCharacter review: Review(context, review); break;
             case GrantLevel grant: Grant(context, grant.CharacterIds); break;
-            case RollHitPoints roll: RollHitPoints(context, roll.CharacterId); break;
+            case RollHitPoints roll: RollHitPoints(context, roll); break;
             case TrackCharacter track: Track(context, track); break;
             default: return false;
         }
@@ -200,20 +200,27 @@ internal static class CharacterCommands
         context.Label = "Level up";
     }
 
-    private static void RollHitPoints(CommandContext context, string characterId)
+    private static void RollHitPoints(CommandContext context, RollHitPoints command)
     {
-        var character = context.RequireOwnCharacter(characterId);
+        var character = context.RequireOwnCharacter(command.CharacterId);
         RequireEditable(context, character);
         if (character.HitPointRolls.Count >= character.Level - 1)
         {
             throw new RuleException("All hit points for this level are rolled.");
         }
 
-        var roll = new DiceExpression([new DiceTerm(1, context.Pack.FindClass(character.ClassId)?.HitDie ?? 8, 0, false)], 0).Roll(context.Dice);
+        var die = context.Pack.FindClass(character.ClassId)?.HitDie ?? 8;
+        context.Label = "Hit points of a level";
+        if (command.TakesAverage)
+        {
+            context.Put(character with { HitPointRolls = [.. character.HitPointRolls, (die / 2) + 1] });
+            return;
+        }
+
+        var roll = new DiceExpression([new DiceTerm(1, die, 0, false)], 0).Roll(context.Dice);
         context.Throw(roll, character.Name, "Hit points", character.Id);
         context.Put(Grow(context, character, character with { HitPointRolls = [.. character.HitPointRolls, roll.Total] }));
         context.Log(LogKind.Character, string.Create(CultureInfo.InvariantCulture, $"{character.Name} rolled {roll.Total} for hit points."), [character.Id], roll: roll);
-        context.Label = "Roll hit points";
     }
 
     private static void Track(CommandContext context, TrackCharacter track)

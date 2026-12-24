@@ -285,7 +285,7 @@ internal static class TableCommands
         }
 
         var isSecret = command.IsSecret && context.Actor.IsDungeonMaster;
-        var roll = DiceExpression.Parse(command.Expression).Roll(context.Dice);
+        var roll = DiceExpression.Parse(command.Expression).Roll(context.Dice, command.Mode);
         var name = character?.Name ?? "Dungeon Master";
         var label = command.Label.Length > 0 ? Limit(command.Label, 80) : roll.Expression;
         context.Throw(roll, name, label, character?.Id, isSecret: isSecret);

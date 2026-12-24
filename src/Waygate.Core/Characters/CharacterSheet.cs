@@ -48,6 +48,14 @@ public sealed partial class CharacterSheet
 
     public IReadOnlyList<string> GrantedSkills => [.. (this.Background?.Skills ?? []).Concat(this.FeatureEffects.SelectMany(e => e.Skills)).Distinct()];
 
+    // Those of a level without slots come later.
+    public IReadOnlyList<Spell> GrantedSpells =>
+    [
+        .. this.FeatureEffects.SelectMany(e => e.Spells).Distinct().Select(this.Pack.FindSpell).OfType<Spell>()
+            .Where(s => s.Level == 0 || this.Slots.Any(l => l.Level >= s.Level))
+            .OrderBy(s => s.Level),
+    ];
+
     public int SkillChoices => (this.Class?.SkillChoiceCount ?? 0) + this.FeatureEffects.Sum(e => e.SkillChoices);
 
     public int ExpertiseChoices => this.FeatureEffects.Sum(e => e.ExpertiseChoices);
@@ -56,9 +64,9 @@ public sealed partial class CharacterSheet
     [
         .. this.Features.Where(f => f.Choice is not null).GroupBy(f => string.Join(' ', f.Choice!.Options.Select(o => o.Id))).Select(same =>
         {
-            var options = same.First().Choice!.Options;
-            return new ChoiceLine(same.First().Name, same.First().Text, options, same.Sum(f => f.Choice!.Count), [.. this.Character.ChoiceIds.Where(id => options.Any(o => o.Id == id))]);
-        }),
+            var options = same.First().Choice!.Options.Where(o => o.Level <= this.Character.Level).ToList();
+            return new ChoiceLine(same.First().Name, same.First().Text, options, same.Sum(f => f.Choice!.CountByLevel.Count > 0 ? this.ByLevel(f.Choice.CountByLevel) : f.Choice.Count), [.. this.Character.ChoiceIds.Where(id => options.Exists(o => o.Id == id))]);
+        }).Where(c => c.Count > 0),
     ];
 
     public IReadOnlyList<string> Resistances => [.. this.FeatureEffects.SelectMany(e => e.Resistances).Distinct()];
@@ -68,6 +76,7 @@ public sealed partial class CharacterSheet
         CriticalFrom = this.FeatureEffects.Select(e => e.CriticalFrom).DefaultIfEmpty(20).Min(),
         ExtraCriticalDice = this.FeatureEffects.Sum(e => e.ExtraCriticalDice),
         SneakAttackDice = this.FeatureEffects.Select(e => this.ByLevel(e.SneakAttackDiceByLevel)).DefaultIfEmpty(0).Max(),
+        WeaponDamage = [.. this.FeatureEffects.Select(e => e.WeaponDamage).OfType<DamagePart>()],
         WeaponBonus = this.FeatureEffects.LastOrDefault(e => e.WeaponBonus is not null)?.WeaponBonus,
         IsWeaponBonusForWounded = this.FeatureEffects.LastOrDefault(e => e.WeaponBonus is not null)?.IsWeaponBonusForWounded == true,
         RerollsOnes = this.FeatureEffects.Any(e => e.RerollsOnes),
@@ -136,7 +145,7 @@ public sealed partial class CharacterSheet
             var shield = worn.Where(a => a.IsShield).Select(a => a.BaseArmorClass).DefaultIfEmpty(0).Max();
             var body = worn.Where(a => !a.IsShield).Select(a => a.BaseArmorClass + Math.Min(dexterity, a.DexterityCap ?? int.MaxValue)).DefaultIfEmpty(0).Max();
             var unarmored = 10 + this.UnarmoredBonus(body > 0);
-            var protectedBy = body > 0 ? unarmored : this.Character.Effects.Select(e => e.UnarmoredArmorClass ?? 0).Append(unarmored).Max();
+            var protectedBy = body > 0 ? unarmored : this.Character.Effects.Select(e => e.UnarmoredArmorClass).Concat(this.FeatureEffects.Select(e => e.UnarmoredArmorClass)).Append(unarmored).Max() ?? unarmored;
             var armored = body > 0 ? body + this.FeatureEffects.Sum(e => e.ArmoredArmorClass) : 0;
             return Math.Max(armored, protectedBy + dexterity) + shield + this.Character.Effects.Sum(e => e.ArmorClassBonus);
         }
@@ -154,7 +163,9 @@ public sealed partial class CharacterSheet
     public IReadOnlyList<ResourceLine> Resources =>
     [
         .. (this.Class?.Resources ?? []).Concat(this.Features.Select(f => f.Resource).OfType<ResourceDefinition>())
-            .Select(r => new ResourceLine(r.Id, r.Name, this.ByLevel(r.AmountByLevel), this.Character.ResourcesUsed.GetValueOrDefault(r.Id), r.Recovery))
+            .GroupBy(r => r.Id)
+            .Select(same => same.Last())
+            .Select(r => new ResourceLine(r.Id, r.Name, this.AmountOf(r), this.Character.ResourcesUsed.GetValueOrDefault(r.Id), r.Recovery))
             .Where(r => r.Maximum > 0),
     ];
 
@@ -177,6 +188,9 @@ public sealed partial class CharacterSheet
 
     // The last amount counts for every higher level.
     private int ByLevel(IReadOnlyList<int> amounts) => amounts.Count == 0 ? 0 : amounts[Math.Clamp(this.Character.Level, 1, amounts.Count) - 1];
+
+    private int AmountOf(ResourceDefinition resource) =>
+        resource.AddsAbility is { } ability ? Math.Max(1, this.ByLevel(resource.AmountByLevel) + this.Abilities.Modifier(ability)) : this.ByLevel(resource.AmountByLevel);
 
     private SkillLine LineFor(Skill skill)
     {
@@ -237,7 +251,7 @@ public sealed partial class CharacterSheet
         return [.. features.SelectMany(f => (f.Choice?.Options ?? []).Where(o => this.Character.ChoiceIds.Contains(o.Id)).Prepend(f)).DistinctBy(f => f.Id)];
     }
 
-    private IEnumerable<ActionDefinition> SpellActions() => this.Character.SpellIds.Concat(this.FeatureEffects.SelectMany(e => e.Spells)).Distinct()
+    private IEnumerable<ActionDefinition> SpellActions() => this.Character.SpellIds.Concat(this.GrantedSpells.Select(s => s.Id)).Distinct()
         .Select(this.Pack.FindSpell)
         .OfType<Spell>()
         .OrderBy(s => s.Level)
@@ -247,9 +261,16 @@ public sealed partial class CharacterSheet
     private ActionDefinition SpellAction(Spell spell)
     {
         var action = this.Fill(spell.Action with { Id = $"spell-{spell.Id}", Name = spell.Name, Text = spell.Text, SpellLevel = spell.Level, IsSpell = true, NeedsConcentration = spell.NeedsConcentration });
+        var modifier = this.SpellAttack - this.Proficiency;
+        var strengthened = this.FeatureEffects.SelectMany(e => e.AddsSpellAbilityTo).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (action.Damage.FirstOrDefault(d => strengthened.Contains(spell.Id) || strengthened.Contains(d.Type)) is { } stronger)
+        {
+            action = action with { Damage = [.. action.Damage.Select(d => ReferenceEquals(d, stronger) ? d with { Dice = Damage(d.Dice, modifier) } : d)] };
+        }
+
         if (spell.Level == 0)
         {
-            return action with { Damage = [.. action.Damage.Select(d => d with { Dice = this.GrowCantrip(d.Dice) })] };
+            return action.AttacksByLevel.Count > 0 ? action : action with { Damage = [.. action.Damage.Select(d => d with { Dice = this.GrowCantrip(d.Dice) })] };
         }
 
         if (action.Healing is not { } healing || !healing.Contains('d', StringComparison.OrdinalIgnoreCase))
@@ -257,7 +278,6 @@ public sealed partial class CharacterSheet
             return action;
         }
 
-        var modifier = this.SpellAttack - this.Proficiency;
         var added = this.FeatureEffects.Sum(e => e.SpellHealing);
         return added == 0
             ? action with { Healing = Damage(healing, modifier) }
@@ -272,12 +292,30 @@ public sealed partial class CharacterSheet
 
     private int DifficultyOf(SaveRequirement save) => save.DcFrom is { } ability ? 8 + this.Proficiency + this.Abilities.Modifier(ability) : this.SpellSaveDc;
 
-    private ActionDefinition Fill(ActionDefinition action) => action with
+    private string? Filled(string? dice) => dice?
+        .Replace("level", this.Character.Level.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal)
+        .Replace("modifier", Math.Max(0, this.SpellAttack - this.Proficiency).ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+
+    private IReadOnlyList<DamagePart> DamageOf(ActionDefinition action) => action.DamageByLevel.Count == 0
+        ? action.Damage
+        : [.. action.Damage.Select((d, i) => i == 0 ? d with { Dice = action.DamageByLevel[Math.Clamp(this.Character.Level, 1, action.DamageByLevel.Count) - 1] } : d)];
+
+    private ActionDefinition Fill(ActionDefinition action)
     {
-        AttackBonus = action.IsAttack ? action.AttackBonus ?? this.SpellAttack : action.AttackBonus,
-        Save = action.Save is { Dc: null } save ? save with { Dc = this.DifficultyOf(save) } : action.Save,
-        Damage = action.DamageByLevel.Count == 0 ? action.Damage : [.. action.Damage.Select((d, n) => n == 0 ? d with { Dice = action.DamageByLevel[Math.Clamp(this.Character.Level, 1, action.DamageByLevel.Count) - 1] } : d)],
-        Healing = action.Healing?.Replace("level", this.Character.Level.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal),
-        Effect = action.Effect is { MeleeDamageByLevel.Count: > 0 } effect ? effect with { MeleeDamage = this.ByLevel(effect.MeleeDamageByLevel), MeleeDamageByLevel = [] } : action.Effect,
-    };
+        var attacks = this.ByLevel(action.AttacksByLevel);
+        var filled = action with
+        {
+            AttackBonus = action.IsAttack ? action.AttackBonus ?? this.SpellAttack : action.AttackBonus,
+            Save = action.Save is { Dc: null } save ? save with { Dc = this.DifficultyOf(save) } : action.Save,
+            Damage = this.DamageOf(action),
+            Healing = this.Filled(action.Healing),
+            TemporaryHitPoints = this.Filled(action.TemporaryHitPoints),
+            Effect = action.Effect is { MeleeDamageByLevel.Count: > 0 } effect ? effect with { MeleeDamage = this.ByLevel(effect.MeleeDamageByLevel), MeleeDamageByLevel = [] } : action.Effect,
+            AttacksByLevel = attacks > 0 ? [attacks] : [],
+            MaxTargets = attacks > 0 ? Math.Min(attacks, action.MaxTargets) : action.MaxTargets,
+        };
+        return action.IsUnarmedStrike && WeaponActions.Unarmed(this) is var strike
+            ? filled with { AttackBonus = strike.AttackBonus, Damage = strike.Damage, UsesStrength = strike.UsesStrength }
+            : filled;
+    }
 }

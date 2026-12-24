@@ -57,7 +57,7 @@ public static class CharacterAudit
         AddIf(issues, foreign.Count > sheet.SkillChoices - chosen.SkillChoiceCount, $"Not on the class skill list: {string.Join(", ", foreign)}.");
         var spells = character.SpellIds.Select(sheet.Pack.FindSpell).OfType<Spell>().ToList();
         CountSpells(issues, "cantrip", spells.Count(s => s.Level == 0), chosen.CantripsKnown, level, sheet.FeatureEffects.Sum(e => e.CantripChoices));
-        CountSpells(issues, "spell", spells.Count(s => s.Level > 0), chosen.SpellsKnown, level, 0);
+        CountSpells(issues, "spell", spells.Count(s => s.Level > 0), chosen.SpellsKnown, level, sheet.FeatureEffects.Sum(e => e.SpellChoices));
         var highest = sheet.Slots.Select(s => s.Level).DefaultIfEmpty(0).Max();
         var tooHigh = spells.Where(s => s.Level > highest).Select(s => s.Name).ToList();
         AddIf(issues, tooHigh.Count > 0, $"No slots for these spells yet: {string.Join(", ", tooHigh)}.");
@@ -65,6 +65,12 @@ public static class CharacterAudit
 
     private static void CountSpells(List<string> issues, string label, int count, IReadOnlyList<int> limits, int level, int extra)
     {
+        // Classes that prepare their spells every day have no limit here.
+        if (extra == 0 && limits.Count < level)
+        {
+            return;
+        }
+
         var granted = extra + (limits.Count >= level ? limits[level - 1] : 0);
         AddIf(issues, count != granted, string.Create(CultureInfo.InvariantCulture, $"{Quantity.Of(count, label)} chosen; the class grants {granted}."));
     }

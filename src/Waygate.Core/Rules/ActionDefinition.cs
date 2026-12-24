@@ -34,6 +34,15 @@ public sealed record ActionDefinition
 
     public string? Healing { get; init; }
 
+    // "level" and "modifier" stand for the level and the spellcasting modifier of the hero.
+    public string? TemporaryHitPoints { get; init; }
+
+    // Takes its numbers from the unarmed strike of the hero.
+    public bool IsUnarmedStrike { get; init; }
+
+    // Separate attack rolls that are shared among the targets.
+    public IReadOnlyList<int> AttacksByLevel { get; init; } = [];
+
     public ActionArea? Area { get; init; }
 
     public bool IsSelfOnly { get; init; }

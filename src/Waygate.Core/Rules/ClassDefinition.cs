@@ -8,6 +8,9 @@ public sealed record ClassDefinition
 
     public string Text { get; init; } = string.Empty;
 
+    // The scores that matter most, best first.
+    public IReadOnlyList<Ability> MainAbilities { get; init; } = [];
+
     public int HitDie { get; init; } = 8;
 
     public IReadOnlyList<Ability> SaveProficiencies { get; init; } = [];
@@ -21,10 +24,14 @@ public sealed record ClassDefinition
 
     public string EquipmentText { get; init; } = string.Empty;
 
+    public IReadOnlyList<GearPackage> Packages { get; init; } = [];
+
     public Ability? SpellAbility { get; init; }
 
     // One row per class level, one column per spell level.
     public IReadOnlyList<IReadOnlyList<int>> SpellSlots { get; init; } = [];
+
+    public bool RecoversSlotsOnShortRest { get; init; }
 
     public IReadOnlyList<int> CantripsKnown { get; init; } = [];
 

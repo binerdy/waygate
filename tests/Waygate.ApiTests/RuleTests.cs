@@ -243,11 +243,57 @@ public sealed class RuleTests
     }
 
     [Fact]
+    public void BeamsAreSharedAndPactSlotsComeBackAfterAShortRest()
+    {
+        var battle = this.Start(c => c with { ClassId = "warlock", Level = 5, ChoiceIds = ["invocation-agonizing-blast"], SpellIds = ["eldritch-blast", "charm-person"], BaseAbilities = new AbilityScores(8, 14, 14, 10, 10, 16) }, foeHitPoints: 60);
+        this.table.Dice.Then(15, 15, 5, 15, 15, 5);
+        this.table.As(TestTable.AnnaMember, new UseAction(battle, Anna, "spell-eldritch-blast", [Goblin]));
+        Assert.Equal(60 - (2 * 8), this.Foe(battle).HitPoints);
+
+        this.table.Dm(new ChangeCombatant(battle, Anna) { RestoresTurn = true });
+        this.table.As(TestTable.AnnaMember, new UseAction(battle, Anna, "spell-charm-person", [Goblin]));
+        Assert.Equal([0, 0, 1], this.table.State.Get<Character>("anna")!.SlotsUsed);
+        this.table.Dm(new EndBattle(battle));
+        this.table.Dm(new TakeRest(RestKind.ShortRest, ["anna"]));
+
+        Assert.Empty(this.table.State.Get<Character>("anna")!.SlotsUsed);
+    }
+
+    [Fact]
+    public void ClassesChangeTheNumbersOfTheSheet()
+    {
+        var hero = TestTable.Hero("x", null, "monk") with { Level = 5, BaseAbilities = new AbilityScores(10, 16, 12, 10, 14, 16) };
+        var monk = new CharacterSheet(hero, Repository.BasePack);
+        var sorcerer = new CharacterSheet(hero with { ClassId = "sorcerer", SubclassId = "draconic-bloodline" }, Repository.BasePack);
+        var bard = new CharacterSheet(hero with { ClassId = "bard" }, Repository.BasePack);
+
+        Assert.Equal("1d6+3", monk.Actions.Single(a => a.Id == "monk-martial-arts").Damage[0].Dice);
+        Assert.Equal((13 + 3, 10 + 3 + 2), (sorcerer.ArmorClass, monk.ArmorClass));
+        Assert.Equal((3, RestKind.ShortRest), (bard.Resources.Single(r => r.Id == "bardic-inspiration").Maximum, bard.Resources.Single(r => r.Id == "bardic-inspiration").Recovery));
+    }
+
+    [Fact]
+    public void EveryClassCanBeFinished()
+    {
+        Assert.All(Repository.BasePack.Classes, chosen =>
+        {
+            Assert.All(chosen.Packages.SelectMany(p => p.ItemIds), id => Assert.NotNull(Repository.BasePack.FindItem(id)));
+            foreach (var level in Enumerable.Range(1, 20))
+            {
+                var sheet = new CharacterSheet(TestTable.Hero("x", null, chosen.Id) with { Level = level, SubclassId = chosen.Subclasses[0].Id }, Repository.BasePack);
+                Assert.All(sheet.Choices, c => Assert.True(c.Options.Count >= c.Count));
+                Assert.All(sheet.Actions.SelectMany(a => a.Damage), d => Assert.True(Waygate.Core.Dice.DiceExpression.TryParse(d.Dice, out _), d.Dice));
+                Assert.All(sheet.Actions.SelectMany(a => new[] { a.Healing, a.TemporaryHitPoints, a.HitPointPool, a.HigherLevelDice }).OfType<string>(), d => Assert.True(Waygate.Core.Dice.DiceExpression.TryParse(d, out _), d));
+            }
+        });
+    }
+
+    [Fact]
     public void TheBasePackRefersOnlyToWhatItContains()
     {
         var pack = Repository.BasePack;
-        var features = pack.Classes.SelectMany(c => c.Features.Concat(c.Subclasses.SelectMany(s => s.Features)).Select(f => (c.Resources, Feature: f)))
-            .Concat(pack.Species.SelectMany(s => s.Features.Select(f => (Resources: (IReadOnlyList<ResourceDefinition>)[.. s.Features.Select(x => x.Resource).OfType<ResourceDefinition>()], Feature: f))))
+        var features = pack.Classes.SelectMany(c => c.Features.Concat(c.Subclasses.SelectMany(s => s.Features)).Select(f => (Resources: c.Resources.Concat(c.Features.Concat(c.Subclasses.SelectMany(s => s.Features)).Select(x => x.Resource).OfType<ResourceDefinition>()).ToList(), Feature: f)))
+            .Concat(pack.Species.SelectMany(s => s.Features.Select(f => (Resources: s.Features.Select(x => x.Resource).OfType<ResourceDefinition>().ToList(), Feature: f))))
             .ToList();
         var known = pack.Conditions.Select(c => c.Id).ToHashSet();
 
