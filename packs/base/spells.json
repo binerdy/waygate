@@ -1,0 +1,1915 @@
+[
+  {
+    "id": "acid-splash",
+    "name": "Acid Splash",
+    "level": 0,
+    "school": "Conjuration",
+    "castingTime": "1 action",
+    "range": "60 feet",
+    "duration": "Instantaneous",
+    "components": "V, S",
+    "text": "Hurl a bubble of acid at one creature, or at two within 5 feet of each other. Dexterity save or 1d6 acid damage. The damage grows to 2d6 at 5th level, 3d6 at 11th and 4d6 at 17th.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "acid-splash",
+      "name": "Acid Splash",
+      "cost": "Action",
+      "automation": "Full",
+      "isSpell": true,
+      "rangeFeet": 60,
+      "save": {
+        "ability": "Dexterity"
+      },
+      "damage": [
+        {
+          "dice": "1d6",
+          "type": "acid"
+        }
+      ],
+      "maxTargets": 2
+    }
+  },
+  {
+    "id": "chill-touch",
+    "name": "Chill Touch",
+    "level": 0,
+    "school": "Necromancy",
+    "castingTime": "1 action",
+    "range": "120 feet",
+    "duration": "1 round",
+    "components": "V, S",
+    "text": "A ghostly hand makes a ranged spell attack for 1d8 necrotic damage. The target cannot regain hit points until the start of your next turn. An undead target also has disadvantage on attacks against you until the end of your next turn. The damage grows to 2d8 at 5th level, 3d8 at 11th and 4d8 at 17th.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "chill-touch",
+      "name": "Chill Touch",
+      "cost": "Action",
+      "automation": "Full",
+      "isSpell": true,
+      "isAttack": true,
+      "rangeFeet": 120,
+      "isRanged": true,
+      "damage": [
+        {
+          "dice": "1d8",
+          "type": "necrotic"
+        }
+      ]
+    }
+  },
+  {
+    "id": "fire-bolt",
+    "name": "Fire Bolt",
+    "level": 0,
+    "school": "Evocation",
+    "castingTime": "1 action",
+    "range": "120 feet",
+    "duration": "Instantaneous",
+    "components": "V, S",
+    "text": "Ranged spell attack for 1d10 fire damage. Ignites flammable objects that nobody wears or carries. The damage grows to 2d10 at 5th level, 3d10 at 11th and 4d10 at 17th.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "fire-bolt",
+      "name": "Fire Bolt",
+      "cost": "Action",
+      "automation": "Full",
+      "isSpell": true,
+      "isAttack": true,
+      "rangeFeet": 120,
+      "isRanged": true,
+      "damage": [
+        {
+          "dice": "1d10",
+          "type": "fire"
+        }
+      ]
+    }
+  },
+  {
+    "id": "guidance",
+    "name": "Guidance",
+    "level": 0,
+    "school": "Divination",
+    "castingTime": "1 action",
+    "range": "Touch",
+    "duration": "Concentration, up to 1 minute",
+    "components": "V, S",
+    "needsConcentration": true,
+    "text": "Once before the spell ends, a willing creature can add 1d4 to one ability check, before or after rolling. The spell then ends.",
+    "classes": ["cleric"],
+    "action": {
+      "id": "guidance",
+      "name": "Guidance",
+      "cost": "Action",
+      "automation": "Text",
+      "isSpell": true,
+      "rangeFeet": 5,
+      "needsConcentration": true
+    }
+  },
+  {
+    "id": "light",
+    "name": "Light",
+    "level": 0,
+    "school": "Evocation",
+    "castingTime": "1 action",
+    "range": "Touch",
+    "duration": "1 hour",
+    "components": "V, M (a firefly or phosphorescent moss)",
+    "text": "An object no larger than 10 feet in any dimension sheds bright light for 20 feet and dim light for 20 more. An unwilling holder can avoid it with a Dexterity save. Covering the object blocks the light.",
+    "classes": ["cleric", "wizard"],
+    "action": {
+      "id": "light",
+      "name": "Light",
+      "cost": "Action",
+      "automation": "Text",
+      "isSpell": true,
+      "rangeFeet": 5
+    }
+  },
+  {
+    "id": "mage-hand",
+    "name": "Mage Hand",
+    "level": 0,
+    "school": "Conjuration",
+    "castingTime": "1 action",
+    "range": "30 feet",
+    "duration": "1 minute",
+    "components": "V, S",
+    "text": "A spectral hand opens doors, carries or stows objects of up to 10 pounds. Use your action to control it and move it up to 30 feet. It cannot attack or use magic items and vanishes beyond 30 feet from you.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "mage-hand",
+      "name": "Mage Hand",
+      "cost": "Action",
+      "automation": "Text",
+      "isSpell": true,
+      "rangeFeet": 30
+    }
+  },
+  {
+    "id": "minor-illusion",
+    "name": "Minor Illusion",
+    "level": 0,
+    "school": "Illusion",
+    "castingTime": "1 action",
+    "range": "30 feet",
+    "duration": "1 minute",
+    "components": "S, M (a bit of fleece)",
+    "text": "Create a sound, or a still image of an object no larger than a 5-foot cube. Touching the image reveals it. A creature can use its action for an Intelligence (Investigation) check against your spell save DC to see through it.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "minor-illusion",
+      "name": "Minor Illusion",
+      "cost": "Action",
+      "automation": "Text",
+      "isSpell": true,
+      "rangeFeet": 30
+    }
+  },
+  {
+    "id": "poison-spray",
+    "name": "Poison Spray",
+    "level": 0,
+    "school": "Conjuration",
+    "castingTime": "1 action",
+    "range": "10 feet",
+    "duration": "Instantaneous",
+    "components": "V, S",
+    "text": "One creature you can see makes a Constitution save or takes 1d12 poison damage. The damage grows to 2d12 at 5th level, 3d12 at 11th and 4d12 at 17th.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "poison-spray",
+      "name": "Poison Spray",
+      "cost": "Action",
+      "automation": "Full",
+      "isSpell": true,
+      "rangeFeet": 10,
+      "save": {
+        "ability": "Constitution"
+      },
+      "damage": [
+        {
+          "dice": "1d12",
+          "type": "poison"
+        }
+      ]
+    }
+  },
+  {
+    "id": "prestidigitation",
+    "name": "Prestidigitation",
+    "level": 0,
+    "school": "Transmutation",
+    "castingTime": "1 action",
+    "range": "10 feet",
+    "duration": "Up to 1 hour",
+    "components": "V, S",
+    "text": "A small trick: a harmless sensory effect, lighting or snuffing a small flame, cleaning or soiling an object, warming, chilling or flavoring material, a mark or symbol, or a trinket that fits in your hand. Up to three lasting effects at a time.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "prestidigitation",
+      "name": "Prestidigitation",
+      "cost": "Action",
+      "automation": "Text",
+      "isSpell": true,
+      "rangeFeet": 10
+    }
+  },
+  {
+    "id": "ray-of-frost",
+    "name": "Ray of Frost",
+    "level": 0,
+    "school": "Evocation",
+    "castingTime": "1 action",
+    "range": "60 feet",
+    "duration": "Instantaneous",
+    "components": "V, S",
+    "text": "Ranged spell attack for 1d8 cold damage. The target's speed drops by 10 feet until the start of your next turn. The damage grows to 2d8 at 5th level, 3d8 at 11th and 4d8 at 17th.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "ray-of-frost",
+      "name": "Ray of Frost",
+      "cost": "Action",
+      "automation": "Full",
+      "isSpell": true,
+      "isAttack": true,
+      "rangeFeet": 60,
+      "isRanged": true,
+      "damage": [
+        {
+          "dice": "1d8",
+          "type": "cold"
+        }
+      ]
+    }
+  },
+  {
+    "id": "sacred-flame",
+    "name": "Sacred Flame",
+    "level": 0,
+    "school": "Evocation",
+    "castingTime": "1 action",
+    "range": "60 feet",
+    "duration": "Instantaneous",
+    "components": "V, S",
+    "text": "Radiance falls on one creature you can see. Dexterity save, without any benefit from cover, or 1d8 radiant damage. The damage grows to 2d8 at 5th level, 3d8 at 11th and 4d8 at 17th.",
+    "classes": ["cleric"],
+    "action": {
+      "id": "sacred-flame",
+      "name": "Sacred Flame",
+      "cost": "Action",
+      "automation": "Full",
+      "isSpell": true,
+      "rangeFeet": 60,
+      "save": {
+        "ability": "Dexterity"
+      },
+      "damage": [
+        {
+          "dice": "1d8",
+          "type": "radiant"
+        }
+      ]
+    }
+  },
+  {
+    "id": "shocking-grasp",
+    "name": "Shocking Grasp",
+    "level": 0,
+    "school": "Evocation",
+    "castingTime": "1 action",
+    "range": "Touch",
+    "duration": "Instantaneous",
+    "components": "V, S",
+    "text": "Melee spell attack for 1d8 lightning damage, with advantage if the target wears metal armor. On a hit the target cannot take reactions until the start of its next turn. The damage grows to 2d8 at 5th level, 3d8 at 11th and 4d8 at 17th.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "shocking-grasp",
+      "name": "Shocking Grasp",
+      "cost": "Action",
+      "automation": "Full",
+      "isSpell": true,
+      "isAttack": true,
+      "rangeFeet": 5,
+      "damage": [
+        {
+          "dice": "1d8",
+          "type": "lightning"
+        }
+      ]
+    }
+  },
+  {
+    "id": "spare-the-dying",
+    "name": "Spare the Dying",
+    "level": 0,
+    "school": "Necromancy",
+    "castingTime": "1 action",
+    "range": "Touch",
+    "duration": "Instantaneous",
+    "components": "V, S",
+    "text": "A living creature with 0 hit points becomes stable. No effect on undead or constructs.",
+    "classes": ["cleric"],
+    "action": {
+      "id": "spare-the-dying",
+      "name": "Spare the Dying",
+      "cost": "Action",
+      "automation": "Text",
+      "isSpell": true,
+      "rangeFeet": 5
+    }
+  },
+  {
+    "id": "thaumaturgy",
+    "name": "Thaumaturgy",
+    "level": 0,
+    "school": "Transmutation",
+    "castingTime": "1 action",
+    "range": "30 feet",
+    "duration": "Up to 1 minute",
+    "components": "V",
+    "text": "A minor wonder: a booming voice, flickering flames, harmless tremors, a sound from a point you choose, a door flying open or shut, or altered eyes. Up to three lasting effects at a time.",
+    "classes": ["cleric"],
+    "action": {
+      "id": "thaumaturgy",
+      "name": "Thaumaturgy",
+      "cost": "Action",
+      "automation": "Text",
+      "isSpell": true,
+      "rangeFeet": 30
+    }
+  },
+  {
+    "id": "bane",
+    "name": "Bane",
+    "level": 1,
+    "school": "Enchantment",
+    "castingTime": "1 action",
+    "range": "30 feet",
+    "duration": "Concentration, up to 1 minute",
+    "components": "V, S, M (a drop of blood)",
+    "needsConcentration": true,
+    "text": "Up to three creatures make a Charisma save. On a failure they subtract 1d4 from every attack roll and saving throw. In a higher slot: one more target per level above 1st.",
+    "classes": ["cleric"],
+    "action": {
+      "id": "bane",
+      "name": "Bane",
+      "cost": "Action",
+      "automation": "Assisted",
+      "isSpell": true,
+      "rangeFeet": 30,
+      "save": {
+        "ability": "Charisma"
+      },
+      "maxTargets": 3,
+      "spellLevel": 1,
+      "needsConcentration": true
+    }
+  },
+  {
+    "id": "bless",
+    "name": "Bless",
+    "level": 1,
+    "school": "Enchantment",
+    "castingTime": "1 action",
+    "range": "30 feet",
+    "duration": "Concentration, up to 1 minute",
+    "components": "V, S, M (a sprinkling of holy water)",
+    "needsConcentration": true,
+    "text": "Up to three creatures add 1d4 to every attack roll and saving throw. In a higher slot: one more target per level above 1st.",
+    "classes": ["cleric"],
+    "action": {
+      "id": "bless",
+      "name": "Bless",
+      "cost": "Action",
+      "automation": "Text",
+      "isSpell": true,
+      "rangeFeet": 30,
+      "maxTargets": 3,
+      "spellLevel": 1,
+      "needsConcentration": true
+    }
+  },
+  {
+    "id": "burning-hands",
+    "name": "Burning Hands",
+    "level": 1,
+    "school": "Evocation",
+    "castingTime": "1 action",
+    "range": "Self (15-foot cone)",
+    "duration": "Instantaneous",
+    "components": "V, S",
+    "text": "Flames shoot from your fingers. Each creature in the cone takes 3d6 fire damage, half on a Dexterity save. In a higher slot: +1d6 per level above 1st.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "burning-hands",
+      "name": "Burning Hands",
+      "cost": "Action",
+      "automation": "Full",
+      "isSpell": true,
+      "rangeFeet": 15,
+      "save": {
+        "ability": "Dexterity",
+        "halvesDamage": true
+      },
+      "damage": [
+        {
+          "dice": "3d6",
+          "type": "fire"
+        }
+      ],
+      "area": {
+        "shape": "Cone",
+        "feet": 15
+      },
+      "spellLevel": 1,
+      "higherLevelDice": "1d6"
+    }
+  },
+  {
+    "id": "charm-person",
+    "name": "Charm Person",
+    "level": 1,
+    "school": "Enchantment",
+    "castingTime": "1 action",
+    "range": "30 feet",
+    "duration": "1 hour",
+    "components": "V, S",
+    "text": "One humanoid you can see makes a Wisdom save, with advantage if you or your companions are fighting it, or is charmed by you. It regards you as a friendly acquaintance until you or your companions harm it, and knows afterwards that it was charmed. In a higher slot: one more target per level above 1st.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "charm-person",
+      "name": "Charm Person",
+      "cost": "Action",
+      "automation": "Full",
+      "isSpell": true,
+      "rangeFeet": 30,
+      "save": {
+        "ability": "Wisdom"
+      },
+      "conditions": ["charmed"],
+      "spellLevel": 1
+    }
+  },
+  {
+    "id": "command",
+    "name": "Command",
+    "level": 1,
+    "school": "Enchantment",
+    "castingTime": "1 action",
+    "range": "60 feet",
+    "duration": "1 round",
+    "components": "V",
+    "text": "Speak one word, such as approach, drop, flee, grovel or halt. A creature you can see that understands you makes a Wisdom save or obeys on its next turn. No effect on undead or if the command is directly harmful. In a higher slot: one more target per level above 1st.",
+    "classes": ["cleric"],
+    "action": {
+      "id": "command",
+      "name": "Command",
+      "cost": "Action",
+      "automation": "Assisted",
+      "isSpell": true,
+      "rangeFeet": 60,
+      "save": {
+        "ability": "Wisdom"
+      },
+      "spellLevel": 1
+    }
+  },
+  {
+    "id": "cure-wounds",
+    "name": "Cure Wounds",
+    "level": 1,
+    "school": "Evocation",
+    "castingTime": "1 action",
+    "range": "Touch",
+    "duration": "Instantaneous",
+    "components": "V, S",
+    "text": "A creature regains 1d8 + your spellcasting ability modifier hit points. No effect on undead or constructs. In a higher slot: +1d8 per level above 1st.",
+    "classes": ["cleric", "ranger"],
+    "action": {
+      "id": "cure-wounds",
+      "name": "Cure Wounds",
+      "cost": "Action",
+      "automation": "Assisted",
+      "isSpell": true,
+      "rangeFeet": 5,
+      "healing": "1d8",
+      "spellLevel": 1,
+      "higherLevelDice": "1d8"
+    }
+  },
+  {
+    "id": "detect-magic",
+    "name": "Detect Magic",
+    "level": 1,
+    "school": "Divination",
+    "castingTime": "1 action",
+    "range": "Self",
+    "duration": "Concentration, up to 10 minutes",
+    "components": "V, S",
+    "needsConcentration": true,
+    "isRitual": true,
+    "text": "You sense magic within 30 feet. Use your action to see an aura around a visible creature or object that bears magic and learn its school. Blocked by 1 foot of stone, 1 inch of common metal, a thin sheet of lead or 3 feet of wood or dirt.",
+    "classes": ["cleric", "ranger", "wizard"],
+    "action": {
+      "id": "detect-magic",
+      "name": "Detect Magic",
+      "cost": "Action",
+      "automation": "Text",
+      "isSpell": true,
+      "rangeFeet": 0,
+      "isSelfOnly": true,
+      "spellLevel": 1,
+      "needsConcentration": true
+    }
+  },
+  {
+    "id": "fog-cloud",
+    "name": "Fog Cloud",
+    "level": 1,
+    "school": "Conjuration",
+    "castingTime": "1 action",
+    "range": "120 feet",
+    "duration": "Concentration, up to 1 hour",
+    "components": "V, S",
+    "needsConcentration": true,
+    "text": "A 20-foot-radius sphere of fog heavily obscures its area. A wind of at least 10 miles per hour disperses it. In a higher slot: the radius grows by 20 feet per level above 1st.",
+    "classes": ["ranger", "wizard"],
+    "action": {
+      "id": "fog-cloud",
+      "name": "Fog Cloud",
+      "cost": "Action",
+      "automation": "Text",
+      "isSpell": true,
+      "rangeFeet": 120,
+      "area": {
+        "shape": "Sphere",
+        "feet": 20
+      },
+      "spellLevel": 1,
+      "needsConcentration": true
+    }
+  },
+  {
+    "id": "guiding-bolt",
+    "name": "Guiding Bolt",
+    "level": 1,
+    "school": "Evocation",
+    "castingTime": "1 action",
+    "range": "120 feet",
+    "duration": "1 round",
+    "components": "V, S",
+    "text": "Ranged spell attack for 4d6 radiant damage. The next attack roll against the target before the end of your next turn has advantage. In a higher slot: +1d6 per level above 1st.",
+    "classes": ["cleric"],
+    "action": {
+      "id": "guiding-bolt",
+      "name": "Guiding Bolt",
+      "cost": "Action",
+      "automation": "Full",
+      "isSpell": true,
+      "isAttack": true,
+      "rangeFeet": 120,
+      "isRanged": true,
+      "damage": [
+        {
+          "dice": "4d6",
+          "type": "radiant"
+        }
+      ],
+      "spellLevel": 1,
+      "higherLevelDice": "1d6"
+    }
+  },
+  {
+    "id": "healing-word",
+    "name": "Healing Word",
+    "level": 1,
+    "school": "Evocation",
+    "castingTime": "1 bonus action",
+    "range": "60 feet",
+    "duration": "Instantaneous",
+    "components": "V",
+    "text": "A creature you can see regains 1d4 + your spellcasting ability modifier hit points. No effect on undead or constructs. In a higher slot: +1d4 per level above 1st.",
+    "classes": ["cleric"],
+    "action": {
+      "id": "healing-word",
+      "name": "Healing Word",
+      "cost": "BonusAction",
+      "automation": "Assisted",
+      "isSpell": true,
+      "rangeFeet": 60,
+      "healing": "1d4",
+      "spellLevel": 1,
+      "higherLevelDice": "1d4"
+    }
+  },
+  {
+    "id": "hunters-mark",
+    "name": "Hunter's Mark",
+    "level": 1,
+    "school": "Divination",
+    "castingTime": "1 bonus action",
+    "range": "90 feet",
+    "duration": "Concentration, up to 1 hour",
+    "components": "V",
+    "needsConcentration": true,
+    "text": "Mark a creature you can see. Your weapon hits deal an extra 1d6 damage to it, and you have advantage on Wisdom (Perception and Survival) checks to find it. If it drops to 0 hit points, use a bonus action on a later turn to mark another. The duration is 8 hours with a 3rd- or 4th-level slot, 24 hours with a 5th-level slot or higher.",
+    "classes": ["ranger"],
+    "action": {
+      "id": "hunters-mark",
+      "name": "Hunter's Mark",
+      "cost": "BonusAction",
+      "automation": "Text",
+      "isSpell": true,
+      "rangeFeet": 90,
+      "spellLevel": 1,
+      "needsConcentration": true
+    }
+  },
+  {
+    "id": "inflict-wounds",
+    "name": "Inflict Wounds",
+    "level": 1,
+    "school": "Necromancy",
+    "castingTime": "1 action",
+    "range": "Touch",
+    "duration": "Instantaneous",
+    "components": "V, S",
+    "text": "Melee spell attack for 3d10 necrotic damage. In a higher slot: +1d10 per level above 1st.",
+    "classes": ["cleric"],
+    "action": {
+      "id": "inflict-wounds",
+      "name": "Inflict Wounds",
+      "cost": "Action",
+      "automation": "Full",
+      "isSpell": true,
+      "isAttack": true,
+      "rangeFeet": 5,
+      "damage": [
+        {
+          "dice": "3d10",
+          "type": "necrotic"
+        }
+      ],
+      "spellLevel": 1,
+      "higherLevelDice": "1d10"
+    }
+  },
+  {
+    "id": "mage-armor",
+    "name": "Mage Armor",
+    "level": 1,
+    "school": "Abjuration",
+    "castingTime": "1 action",
+    "range": "Touch",
+    "duration": "8 hours",
+    "components": "V, S, M (a piece of cured leather)",
+    "text": "A willing creature without armor has a base AC of 13 + its Dexterity modifier. Ends if it puts on armor.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "mage-armor",
+      "name": "Mage Armor",
+      "cost": "Action",
+      "automation": "Text",
+      "isSpell": true,
+      "rangeFeet": 5,
+      "spellLevel": 1
+    }
+  },
+  {
+    "id": "magic-missile",
+    "name": "Magic Missile",
+    "level": 1,
+    "school": "Evocation",
+    "castingTime": "1 action",
+    "range": "120 feet",
+    "duration": "Instantaneous",
+    "components": "V, S",
+    "text": "Three darts hit without a roll. Each deals 1d4+1 force damage to a creature you can see; all strike at once, at one or several targets. In a higher slot: one more dart per level above 1st.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "magic-missile",
+      "name": "Magic Missile",
+      "cost": "Action",
+      "automation": "Assisted",
+      "isSpell": true,
+      "rangeFeet": 120,
+      "damage": [
+        {
+          "dice": "3d4+3",
+          "type": "force"
+        }
+      ],
+      "spellLevel": 1,
+      "higherLevelDice": "1d4+1"
+    }
+  },
+  {
+    "id": "shield",
+    "name": "Shield",
+    "level": 1,
+    "school": "Abjuration",
+    "castingTime": "1 reaction, when you are hit by an attack or targeted by magic missile",
+    "range": "Self",
+    "duration": "1 round",
+    "components": "V, S",
+    "text": "Cast when you are hit by an attack or targeted by magic missile. You have +5 AC until the start of your next turn, including against the attack that triggered it, and take no damage from magic missile.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "shield",
+      "name": "Shield",
+      "cost": "Reaction",
+      "automation": "Full",
+      "isSpell": true,
+      "rangeFeet": 0,
+      "isSelfOnly": true,
+      "trigger": "WhenHit",
+      "armorClassBonus": 5,
+      "spellLevel": 1
+    }
+  },
+  {
+    "id": "shield-of-faith",
+    "name": "Shield of Faith",
+    "level": 1,
+    "school": "Abjuration",
+    "castingTime": "1 bonus action",
+    "range": "60 feet",
+    "duration": "Concentration, up to 10 minutes",
+    "components": "V, S, M (a small parchment with holy text)",
+    "needsConcentration": true,
+    "text": "A creature of your choice gains +2 AC.",
+    "classes": ["cleric"],
+    "action": {
+      "id": "shield-of-faith",
+      "name": "Shield of Faith",
+      "cost": "BonusAction",
+      "automation": "Text",
+      "isSpell": true,
+      "rangeFeet": 60,
+      "spellLevel": 1,
+      "needsConcentration": true
+    }
+  },
+  {
+    "id": "sleep",
+    "name": "Sleep",
+    "level": 1,
+    "school": "Enchantment",
+    "castingTime": "1 action",
+    "range": "90 feet",
+    "duration": "1 minute",
+    "components": "V, S, M (fine sand, rose petals or a cricket)",
+    "text": "Roll 5d8: creatures within 20 feet of a point fall unconscious for a total of that many hit points, starting with the lowest current hit points; each must fit into what is left. They wake when they take damage or someone uses an action to wake them. Undead and creatures immune to being charmed are unaffected. In a higher slot: +2d8 per level above 1st.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "sleep",
+      "name": "Sleep",
+      "cost": "Action",
+      "automation": "Text",
+      "isSpell": true,
+      "rangeFeet": 90,
+      "area": {
+        "shape": "Sphere",
+        "feet": 20
+      },
+      "spellLevel": 1
+    }
+  },
+  {
+    "id": "thunderwave",
+    "name": "Thunderwave",
+    "level": 1,
+    "school": "Evocation",
+    "castingTime": "1 action",
+    "range": "Self (15-foot cube)",
+    "duration": "Instantaneous",
+    "components": "V, S",
+    "text": "Each creature in a 15-foot cube originating from you makes a Constitution save. On a failure it takes 2d8 thunder damage and is pushed 10 feet away; on a success it takes half and is not pushed. Audible up to 300 feet away. In a higher slot: +1d8 per level above 1st.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "thunderwave",
+      "name": "Thunderwave",
+      "cost": "Action",
+      "automation": "Full",
+      "isSpell": true,
+      "rangeFeet": 15,
+      "save": {
+        "ability": "Constitution",
+        "halvesDamage": true
+      },
+      "damage": [
+        {
+          "dice": "2d8",
+          "type": "thunder"
+        }
+      ],
+      "area": {
+        "shape": "Cube",
+        "feet": 15
+      },
+      "isSelfOnly": true,
+      "spellLevel": 1,
+      "higherLevelDice": "1d8"
+    }
+  },
+  {
+    "id": "acid-arrow",
+    "name": "Acid Arrow",
+    "level": 2,
+    "school": "Evocation",
+    "castingTime": "1 action",
+    "range": "90 feet",
+    "duration": "Instantaneous",
+    "components": "V, S, M (powdered rhubarb leaf and an adder's stomach)",
+    "text": "Ranged spell attack: 4d4 acid damage at once and 2d4 acid damage at the end of the target's next turn. A miss deals half the initial damage and nothing later. In a higher slot: both rolls gain 1d4 per level above 2nd.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "acid-arrow",
+      "name": "Acid Arrow",
+      "cost": "Action",
+      "automation": "Assisted",
+      "isSpell": true,
+      "isAttack": true,
+      "rangeFeet": 90,
+      "isRanged": true,
+      "damage": [
+        {
+          "dice": "4d4",
+          "type": "acid"
+        }
+      ],
+      "spellLevel": 2,
+      "higherLevelDice": "1d4"
+    }
+  },
+  {
+    "id": "aid",
+    "name": "Aid",
+    "level": 2,
+    "school": "Abjuration",
+    "castingTime": "1 action",
+    "range": "30 feet",
+    "duration": "8 hours",
+    "components": "V, S, M (a tiny strip of white cloth)",
+    "text": "Up to three creatures raise their current hit points and hit point maximum by 5. In a higher slot: +5 per level above 2nd.",
+    "classes": ["cleric"],
+    "action": {
+      "id": "aid",
+      "name": "Aid",
+      "cost": "Action",
+      "automation": "Text",
+      "isSpell": true,
+      "rangeFeet": 30,
+      "maxTargets": 3,
+      "spellLevel": 2
+    }
+  },
+  {
+    "id": "hold-person",
+    "name": "Hold Person",
+    "level": 2,
+    "school": "Enchantment",
+    "castingTime": "1 action",
+    "range": "60 feet",
+    "duration": "Concentration, up to 1 minute",
+    "components": "V, S, M (a small, straight piece of iron)",
+    "needsConcentration": true,
+    "text": "One humanoid you can see makes a Wisdom save or is paralyzed. It repeats the save at the end of each of its turns. In a higher slot: one more target per level above 2nd.",
+    "classes": ["cleric", "wizard"],
+    "action": {
+      "id": "hold-person",
+      "name": "Hold Person",
+      "cost": "Action",
+      "automation": "Full",
+      "isSpell": true,
+      "rangeFeet": 60,
+      "save": {
+        "ability": "Wisdom"
+      },
+      "conditions": ["paralyzed"],
+      "spellLevel": 2,
+      "needsConcentration": true
+    }
+  },
+  {
+    "id": "invisibility",
+    "name": "Invisibility",
+    "level": 2,
+    "school": "Illusion",
+    "castingTime": "1 action",
+    "range": "Touch",
+    "duration": "Concentration, up to 1 hour",
+    "components": "V, S, M (an eyelash in gum arabic)",
+    "needsConcentration": true,
+    "text": "A creature becomes invisible together with everything it wears and carries. Ends for a target that attacks or casts a spell. In a higher slot: one more target per level above 2nd.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "invisibility",
+      "name": "Invisibility",
+      "cost": "Action",
+      "automation": "Full",
+      "isSpell": true,
+      "rangeFeet": 5,
+      "conditions": ["invisible"],
+      "spellLevel": 2,
+      "needsConcentration": true
+    }
+  },
+  {
+    "id": "lesser-restoration",
+    "name": "Lesser Restoration",
+    "level": 2,
+    "school": "Abjuration",
+    "castingTime": "1 action",
+    "range": "Touch",
+    "duration": "Instantaneous",
+    "components": "V, S",
+    "text": "End one disease or one of these conditions on a creature: blinded, deafened, paralyzed or poisoned.",
+    "classes": ["cleric", "ranger"],
+    "action": {
+      "id": "lesser-restoration",
+      "name": "Lesser Restoration",
+      "cost": "Action",
+      "automation": "Text",
+      "isSpell": true,
+      "rangeFeet": 5,
+      "spellLevel": 2
+    }
+  },
+  {
+    "id": "mirror-image",
+    "name": "Mirror Image",
+    "level": 2,
+    "school": "Illusion",
+    "castingTime": "1 action",
+    "range": "Self",
+    "duration": "1 minute",
+    "components": "V, S",
+    "text": "Three duplicates appear in your space. When an attack targets you, roll a d20: 6 or higher with three duplicates, 8 with two or 11 with one redirects it to a duplicate. A duplicate has AC 10 + your Dexterity modifier and vanishes when hit. Attackers that cannot see or do not rely on sight are not fooled.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "mirror-image",
+      "name": "Mirror Image",
+      "cost": "Action",
+      "automation": "Text",
+      "isSpell": true,
+      "rangeFeet": 0,
+      "isSelfOnly": true,
+      "spellLevel": 2
+    }
+  },
+  {
+    "id": "misty-step",
+    "name": "Misty Step",
+    "level": 2,
+    "school": "Conjuration",
+    "castingTime": "1 bonus action",
+    "range": "Self",
+    "duration": "Instantaneous",
+    "components": "V",
+    "text": "Teleport up to 30 feet to an unoccupied space you can see.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "misty-step",
+      "name": "Misty Step",
+      "cost": "BonusAction",
+      "automation": "Text",
+      "isSpell": true,
+      "rangeFeet": 0,
+      "isSelfOnly": true,
+      "spellLevel": 2
+    }
+  },
+  {
+    "id": "pass-without-trace",
+    "name": "Pass without Trace",
+    "level": 2,
+    "school": "Abjuration",
+    "castingTime": "1 action",
+    "range": "Self",
+    "duration": "Concentration, up to 1 hour",
+    "components": "V, S, M (ashes of mistletoe and a sprig of spruce)",
+    "needsConcentration": true,
+    "text": "You and chosen creatures within 30 feet of you gain +10 to Dexterity (Stealth) checks, leave no tracks and cannot be tracked except by magic.",
+    "classes": ["ranger"],
+    "action": {
+      "id": "pass-without-trace",
+      "name": "Pass without Trace",
+      "cost": "Action",
+      "automation": "Text",
+      "isSpell": true,
+      "rangeFeet": 0,
+      "isSelfOnly": true,
+      "spellLevel": 2,
+      "needsConcentration": true
+    }
+  },
+  {
+    "id": "prayer-of-healing",
+    "name": "Prayer of Healing",
+    "level": 2,
+    "school": "Evocation",
+    "castingTime": "10 minutes",
+    "range": "30 feet",
+    "duration": "Instantaneous",
+    "components": "V",
+    "text": "Up to six creatures you can see each regain 2d8 + your spellcasting ability modifier hit points. No effect on undead or constructs. In a higher slot: +1d8 per level above 2nd.",
+    "classes": ["cleric"],
+    "action": {
+      "id": "prayer-of-healing",
+      "name": "Prayer of Healing",
+      "cost": "Action",
+      "automation": "Assisted",
+      "isSpell": true,
+      "rangeFeet": 30,
+      "healing": "2d8",
+      "maxTargets": 6,
+      "spellLevel": 2,
+      "higherLevelDice": "1d8"
+    }
+  },
+  {
+    "id": "scorching-ray",
+    "name": "Scorching Ray",
+    "level": 2,
+    "school": "Evocation",
+    "castingTime": "1 action",
+    "range": "120 feet",
+    "duration": "Instantaneous",
+    "components": "V, S",
+    "text": "Three rays, each with its own ranged spell attack for 2d6 fire damage, at one or several targets. In a higher slot: one more ray per level above 2nd.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "scorching-ray",
+      "name": "Scorching Ray",
+      "cost": "Action",
+      "automation": "Assisted",
+      "isSpell": true,
+      "isAttack": true,
+      "rangeFeet": 120,
+      "isRanged": true,
+      "damage": [
+        {
+          "dice": "2d6",
+          "type": "fire"
+        }
+      ],
+      "maxTargets": 3,
+      "spellLevel": 2
+    }
+  },
+  {
+    "id": "shatter",
+    "name": "Shatter",
+    "level": 2,
+    "school": "Evocation",
+    "castingTime": "1 action",
+    "range": "60 feet",
+    "duration": "Instantaneous",
+    "components": "V, S, M (a chip of mica)",
+    "text": "Each creature within 10 feet of a point takes 3d8 thunder damage, half on a Constitution save. Creatures of stone, crystal or metal have disadvantage. Unattended nonmagical objects also take the damage. In a higher slot: +1d8 per level above 2nd.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "shatter",
+      "name": "Shatter",
+      "cost": "Action",
+      "automation": "Full",
+      "isSpell": true,
+      "rangeFeet": 60,
+      "save": {
+        "ability": "Constitution",
+        "halvesDamage": true
+      },
+      "damage": [
+        {
+          "dice": "3d8",
+          "type": "thunder"
+        }
+      ],
+      "area": {
+        "shape": "Sphere",
+        "feet": 10
+      },
+      "spellLevel": 2,
+      "higherLevelDice": "1d8"
+    }
+  },
+  {
+    "id": "silence",
+    "name": "Silence",
+    "level": 2,
+    "school": "Illusion",
+    "castingTime": "1 action",
+    "range": "120 feet",
+    "duration": "Concentration, up to 10 minutes",
+    "components": "V, S",
+    "needsConcentration": true,
+    "isRitual": true,
+    "text": "No sound is made in or passes through a 20-foot-radius sphere. Creatures entirely inside are deafened and immune to thunder damage, and cannot cast spells with a verbal component.",
+    "classes": ["cleric", "ranger"],
+    "action": {
+      "id": "silence",
+      "name": "Silence",
+      "cost": "Action",
+      "automation": "Text",
+      "isSpell": true,
+      "rangeFeet": 120,
+      "area": {
+        "shape": "Sphere",
+        "feet": 20
+      },
+      "spellLevel": 2,
+      "needsConcentration": true
+    }
+  },
+  {
+    "id": "spiritual-weapon",
+    "name": "Spiritual Weapon",
+    "level": 2,
+    "school": "Evocation",
+    "castingTime": "1 bonus action",
+    "range": "60 feet",
+    "duration": "1 minute",
+    "components": "V, S",
+    "text": "A floating weapon appears and makes a melee spell attack against a creature within 5 feet of it: 1d8 + your spellcasting ability modifier force damage. On later turns use a bonus action to move it up to 20 feet and attack again. In a higher slot: +1d8 for every two levels above 2nd.",
+    "classes": ["cleric"],
+    "action": {
+      "id": "spiritual-weapon",
+      "name": "Spiritual Weapon",
+      "cost": "BonusAction",
+      "automation": "Assisted",
+      "isSpell": true,
+      "isAttack": true,
+      "rangeFeet": 60,
+      "damage": [
+        {
+          "dice": "1d8",
+          "type": "force"
+        }
+      ],
+      "spellLevel": 2
+    }
+  },
+  {
+    "id": "web",
+    "name": "Web",
+    "level": 2,
+    "school": "Conjuration",
+    "castingTime": "1 action",
+    "range": "60 feet",
+    "duration": "Concentration, up to 1 hour",
+    "components": "V, S, M (a bit of spiderweb)",
+    "needsConcentration": true,
+    "text": "Sticky webs fill a 20-foot cube; they are difficult terrain and lightly obscure the area. A creature that starts its turn there or enters makes a Dexterity save or is restrained. It can use its action for a Strength check against your spell save DC to break free. Burning webs deal 2d4 fire damage to creatures that start their turn in the fire.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "web",
+      "name": "Web",
+      "cost": "Action",
+      "automation": "Assisted",
+      "isSpell": true,
+      "rangeFeet": 60,
+      "save": {
+        "ability": "Dexterity"
+      },
+      "area": {
+        "shape": "Cube",
+        "feet": 20
+      },
+      "conditions": ["restrained"],
+      "spellLevel": 2,
+      "needsConcentration": true
+    }
+  },
+  {
+    "id": "counterspell",
+    "name": "Counterspell",
+    "level": 3,
+    "school": "Abjuration",
+    "castingTime": "1 reaction, when you see a creature within 60 feet cast a spell",
+    "range": "60 feet",
+    "duration": "Instantaneous",
+    "components": "S",
+    "text": "Stop a creature from casting a spell. A spell of 3rd level or lower fails. For a higher one, make a check with your spellcasting ability: DC 10 + the spell's level. A slot of the spell's level or higher succeeds without a check.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "counterspell",
+      "name": "Counterspell",
+      "cost": "Reaction",
+      "automation": "Text",
+      "isSpell": true,
+      "rangeFeet": 60,
+      "spellLevel": 3
+    }
+  },
+  {
+    "id": "dispel-magic",
+    "name": "Dispel Magic",
+    "level": 3,
+    "school": "Abjuration",
+    "castingTime": "1 action",
+    "range": "120 feet",
+    "duration": "Instantaneous",
+    "components": "V, S",
+    "text": "End every spell of 3rd level or lower on one creature, object or magical effect. For each higher spell, make a check with your spellcasting ability: DC 10 + the spell's level. Spells of the slot's level or lower end without a check.",
+    "classes": ["cleric", "wizard"],
+    "action": {
+      "id": "dispel-magic",
+      "name": "Dispel Magic",
+      "cost": "Action",
+      "automation": "Text",
+      "isSpell": true,
+      "rangeFeet": 120,
+      "spellLevel": 3
+    }
+  },
+  {
+    "id": "fear",
+    "name": "Fear",
+    "level": 3,
+    "school": "Illusion",
+    "castingTime": "1 action",
+    "range": "Self (30-foot cone)",
+    "duration": "Concentration, up to 1 minute",
+    "components": "V, S, M (a white feather or the heart of a hen)",
+    "needsConcentration": true,
+    "text": "Each creature in the cone makes a Wisdom save or drops what it holds and is frightened. While frightened it must Dash away from you by the safest route. If it ends its turn where it cannot see you, it repeats the save.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "fear",
+      "name": "Fear",
+      "cost": "Action",
+      "automation": "Full",
+      "isSpell": true,
+      "rangeFeet": 30,
+      "save": {
+        "ability": "Wisdom"
+      },
+      "area": {
+        "shape": "Cone",
+        "feet": 30
+      },
+      "conditions": ["frightened"],
+      "spellLevel": 3,
+      "needsConcentration": true
+    }
+  },
+  {
+    "id": "fireball",
+    "name": "Fireball",
+    "level": 3,
+    "school": "Evocation",
+    "castingTime": "1 action",
+    "range": "150 feet",
+    "duration": "Instantaneous",
+    "components": "V, S, M (a tiny ball of bat guano and sulfur)",
+    "text": "Each creature within 20 feet of a point takes 8d6 fire damage, half on a Dexterity save. The fire spreads around corners and ignites unattended flammable objects. In a higher slot: +1d6 per level above 3rd.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "fireball",
+      "name": "Fireball",
+      "cost": "Action",
+      "automation": "Full",
+      "isSpell": true,
+      "rangeFeet": 150,
+      "save": {
+        "ability": "Dexterity",
+        "halvesDamage": true
+      },
+      "damage": [
+        {
+          "dice": "8d6",
+          "type": "fire"
+        }
+      ],
+      "area": {
+        "shape": "Sphere",
+        "feet": 20
+      },
+      "spellLevel": 3,
+      "higherLevelDice": "1d6"
+    }
+  },
+  {
+    "id": "fly",
+    "name": "Fly",
+    "level": 3,
+    "school": "Transmutation",
+    "castingTime": "1 action",
+    "range": "Touch",
+    "duration": "Concentration, up to 10 minutes",
+    "components": "V, S, M (a wing feather)",
+    "needsConcentration": true,
+    "text": "A willing creature gains a flying speed of 60 feet. It falls if it is still aloft when the spell ends. In a higher slot: one more target per level above 3rd.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "fly",
+      "name": "Fly",
+      "cost": "Action",
+      "automation": "Text",
+      "isSpell": true,
+      "rangeFeet": 5,
+      "spellLevel": 3,
+      "needsConcentration": true
+    }
+  },
+  {
+    "id": "haste",
+    "name": "Haste",
+    "level": 3,
+    "school": "Transmutation",
+    "castingTime": "1 action",
+    "range": "30 feet",
+    "duration": "Concentration, up to 1 minute",
+    "components": "V, S, M (a shaving of licorice root)",
+    "needsConcentration": true,
+    "text": "A willing creature you can see has doubled speed, +2 AC, advantage on Dexterity saves and one additional action each turn, only to Attack (one weapon attack), Dash, Disengage, Hide or Use an Object. When the spell ends it cannot move or act until after its next turn.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "haste",
+      "name": "Haste",
+      "cost": "Action",
+      "automation": "Text",
+      "isSpell": true,
+      "rangeFeet": 30,
+      "spellLevel": 3,
+      "needsConcentration": true
+    }
+  },
+  {
+    "id": "hypnotic-pattern",
+    "name": "Hypnotic Pattern",
+    "level": 3,
+    "school": "Illusion",
+    "castingTime": "1 action",
+    "range": "120 feet",
+    "duration": "Concentration, up to 1 minute",
+    "components": "S, M (a glowing stick of incense or a crystal vial)",
+    "needsConcentration": true,
+    "text": "Each creature in a 30-foot cube that sees the pattern makes a Wisdom save or is charmed. While charmed it is incapacitated and has a speed of 0. Ends for a creature that takes damage or is shaken awake with an action.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "hypnotic-pattern",
+      "name": "Hypnotic Pattern",
+      "cost": "Action",
+      "automation": "Full",
+      "isSpell": true,
+      "rangeFeet": 120,
+      "save": {
+        "ability": "Wisdom"
+      },
+      "area": {
+        "shape": "Cube",
+        "feet": 30
+      },
+      "conditions": ["charmed", "incapacitated"],
+      "spellLevel": 3,
+      "needsConcentration": true
+    }
+  },
+  {
+    "id": "lightning-bolt",
+    "name": "Lightning Bolt",
+    "level": 3,
+    "school": "Evocation",
+    "castingTime": "1 action",
+    "range": "Self (100-foot line)",
+    "duration": "Instantaneous",
+    "components": "V, S, M (a bit of fur and a glass rod)",
+    "text": "Each creature in a line 100 feet long and 5 feet wide takes 8d6 lightning damage, half on a Dexterity save. Ignites unattended flammable objects. In a higher slot: +1d6 per level above 3rd.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "lightning-bolt",
+      "name": "Lightning Bolt",
+      "cost": "Action",
+      "automation": "Full",
+      "isSpell": true,
+      "rangeFeet": 100,
+      "save": {
+        "ability": "Dexterity",
+        "halvesDamage": true
+      },
+      "damage": [
+        {
+          "dice": "8d6",
+          "type": "lightning"
+        }
+      ],
+      "area": {
+        "shape": "Line",
+        "feet": 100
+      },
+      "spellLevel": 3,
+      "higherLevelDice": "1d6"
+    }
+  },
+  {
+    "id": "mass-healing-word",
+    "name": "Mass Healing Word",
+    "level": 3,
+    "school": "Evocation",
+    "castingTime": "1 bonus action",
+    "range": "60 feet",
+    "duration": "Instantaneous",
+    "components": "V",
+    "text": "Up to six creatures you can see each regain 1d4 + your spellcasting ability modifier hit points. No effect on undead or constructs. In a higher slot: +1d4 per level above 3rd.",
+    "classes": ["cleric"],
+    "action": {
+      "id": "mass-healing-word",
+      "name": "Mass Healing Word",
+      "cost": "BonusAction",
+      "automation": "Assisted",
+      "isSpell": true,
+      "rangeFeet": 60,
+      "healing": "1d4",
+      "maxTargets": 6,
+      "spellLevel": 3,
+      "higherLevelDice": "1d4"
+    }
+  },
+  {
+    "id": "protection-from-energy",
+    "name": "Protection from Energy",
+    "level": 3,
+    "school": "Abjuration",
+    "castingTime": "1 action",
+    "range": "Touch",
+    "duration": "Concentration, up to 1 hour",
+    "components": "V, S",
+    "needsConcentration": true,
+    "text": "A willing creature has resistance to one damage type you choose: acid, cold, fire, lightning or thunder.",
+    "classes": ["cleric", "ranger", "wizard"],
+    "action": {
+      "id": "protection-from-energy",
+      "name": "Protection from Energy",
+      "cost": "Action",
+      "automation": "Text",
+      "isSpell": true,
+      "rangeFeet": 5,
+      "spellLevel": 3,
+      "needsConcentration": true
+    }
+  },
+  {
+    "id": "revivify",
+    "name": "Revivify",
+    "level": 3,
+    "school": "Necromancy",
+    "castingTime": "1 action",
+    "range": "Touch",
+    "duration": "Instantaneous",
+    "components": "V, S, M (diamonds worth 300 gp, consumed)",
+    "text": "A creature that died within the last minute returns to life with 1 hit point. Does not help against death from old age or restore missing body parts.",
+    "classes": ["cleric"],
+    "action": {
+      "id": "revivify",
+      "name": "Revivify",
+      "cost": "Action",
+      "automation": "Text",
+      "isSpell": true,
+      "rangeFeet": 5,
+      "spellLevel": 3
+    }
+  },
+  {
+    "id": "slow",
+    "name": "Slow",
+    "level": 3,
+    "school": "Transmutation",
+    "castingTime": "1 action",
+    "range": "120 feet",
+    "duration": "Concentration, up to 1 minute",
+    "components": "V, S, M (a drop of molasses)",
+    "needsConcentration": true,
+    "text": "Up to six creatures in a 40-foot cube make a Wisdom save. On a failure: half speed, −2 to AC and Dexterity saves, no reactions, either an action or a bonus action per turn, and only one attack. Spells with a casting time of 1 action may take an extra turn (d20, 11 or higher). The save repeats at the end of each of its turns.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "slow",
+      "name": "Slow",
+      "cost": "Action",
+      "automation": "Assisted",
+      "isSpell": true,
+      "rangeFeet": 120,
+      "save": {
+        "ability": "Wisdom"
+      },
+      "maxTargets": 6,
+      "spellLevel": 3,
+      "needsConcentration": true
+    }
+  },
+  {
+    "id": "spirit-guardians",
+    "name": "Spirit Guardians",
+    "level": 3,
+    "school": "Conjuration",
+    "castingTime": "1 action",
+    "range": "Self (15-foot radius)",
+    "duration": "Concentration, up to 10 minutes",
+    "components": "V, S, M (a holy symbol)",
+    "needsConcentration": true,
+    "text": "Spirits circle you within 15 feet. Creatures you did not exempt have half speed there. When one first enters the area on a turn or starts its turn there, it takes 3d8 radiant damage (necrotic if you are evil), half on a Wisdom save. In a higher slot: +1d8 per level above 3rd.",
+    "classes": ["cleric"],
+    "action": {
+      "id": "spirit-guardians",
+      "name": "Spirit Guardians",
+      "cost": "Action",
+      "automation": "Text",
+      "isSpell": true,
+      "rangeFeet": 15,
+      "area": {
+        "shape": "Sphere",
+        "feet": 15
+      },
+      "isSelfOnly": true,
+      "spellLevel": 3,
+      "needsConcentration": true
+    }
+  },
+  {
+    "id": "vampiric-touch",
+    "name": "Vampiric Touch",
+    "level": 3,
+    "school": "Necromancy",
+    "castingTime": "1 action",
+    "range": "Self",
+    "duration": "Concentration, up to 1 minute",
+    "components": "V, S",
+    "needsConcentration": true,
+    "text": "Melee spell attack against a creature within reach for 3d6 necrotic damage; you regain half the damage dealt. While the spell lasts you can repeat the attack with your action. In a higher slot: +1d6 per level above 3rd.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "vampiric-touch",
+      "name": "Vampiric Touch",
+      "cost": "Action",
+      "automation": "Assisted",
+      "isSpell": true,
+      "isAttack": true,
+      "rangeFeet": 5,
+      "damage": [
+        {
+          "dice": "3d6",
+          "type": "necrotic"
+        }
+      ],
+      "spellLevel": 3,
+      "higherLevelDice": "1d6",
+      "needsConcentration": true
+    }
+  },
+  {
+    "id": "banishment",
+    "name": "Banishment",
+    "level": 4,
+    "school": "Abjuration",
+    "castingTime": "1 action",
+    "range": "60 feet",
+    "duration": "Concentration, up to 1 minute",
+    "components": "V, S, M (an item distasteful to the target)",
+    "needsConcentration": true,
+    "text": "One creature you can see makes a Charisma save or vanishes. A native of this plane waits incapacitated in a harmless demiplane and returns when the spell ends. A creature from another plane goes home, and stays there if the spell lasts the full minute. In a higher slot: one more target per level above 4th.",
+    "classes": ["cleric", "wizard"],
+    "action": {
+      "id": "banishment",
+      "name": "Banishment",
+      "cost": "Action",
+      "automation": "Assisted",
+      "isSpell": true,
+      "rangeFeet": 60,
+      "save": {
+        "ability": "Charisma"
+      },
+      "conditions": ["incapacitated"],
+      "spellLevel": 4,
+      "needsConcentration": true
+    }
+  },
+  {
+    "id": "blight",
+    "name": "Blight",
+    "level": 4,
+    "school": "Necromancy",
+    "castingTime": "1 action",
+    "range": "30 feet",
+    "duration": "Instantaneous",
+    "components": "V, S",
+    "text": "One creature you can see takes 8d8 necrotic damage, half on a Constitution save. No effect on undead or constructs. Plant creatures have disadvantage and take maximum damage. In a higher slot: +1d8 per level above 4th.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "blight",
+      "name": "Blight",
+      "cost": "Action",
+      "automation": "Full",
+      "isSpell": true,
+      "rangeFeet": 30,
+      "save": {
+        "ability": "Constitution",
+        "halvesDamage": true
+      },
+      "damage": [
+        {
+          "dice": "8d8",
+          "type": "necrotic"
+        }
+      ],
+      "spellLevel": 4,
+      "higherLevelDice": "1d8"
+    }
+  },
+  {
+    "id": "freedom-of-movement",
+    "name": "Freedom of Movement",
+    "level": 4,
+    "school": "Abjuration",
+    "castingTime": "1 action",
+    "range": "Touch",
+    "duration": "1 hour",
+    "components": "V, S, M (a leather strap)",
+    "text": "A willing creature ignores difficult terrain, and magic cannot reduce its speed, paralyze or restrain it. It can spend 5 feet of movement to escape nonmagical restraints or a grapple. Being underwater does not hinder its movement or attacks.",
+    "classes": ["cleric", "ranger"],
+    "action": {
+      "id": "freedom-of-movement",
+      "name": "Freedom of Movement",
+      "cost": "Action",
+      "automation": "Text",
+      "isSpell": true,
+      "rangeFeet": 5,
+      "spellLevel": 4
+    }
+  },
+  {
+    "id": "greater-invisibility",
+    "name": "Greater Invisibility",
+    "level": 4,
+    "school": "Illusion",
+    "castingTime": "1 action",
+    "range": "Touch",
+    "duration": "Concentration, up to 1 minute",
+    "components": "V, S",
+    "needsConcentration": true,
+    "text": "You or a creature you touch becomes invisible together with everything worn and carried. Attacking or casting does not end it.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "greater-invisibility",
+      "name": "Greater Invisibility",
+      "cost": "Action",
+      "automation": "Full",
+      "isSpell": true,
+      "rangeFeet": 5,
+      "conditions": ["invisible"],
+      "spellLevel": 4,
+      "needsConcentration": true
+    }
+  },
+  {
+    "id": "ice-storm",
+    "name": "Ice Storm",
+    "level": 4,
+    "school": "Evocation",
+    "castingTime": "1 action",
+    "range": "300 feet",
+    "duration": "Instantaneous",
+    "components": "V, S, M (a pinch of dust and a few drops of water)",
+    "text": "Hail falls in a cylinder of 20-foot radius and 40 feet height: 2d8 bludgeoning and 4d6 cold damage, half on a Dexterity save. The area is difficult terrain until the end of your next turn. In a higher slot: +1d8 bludgeoning per level above 4th.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "ice-storm",
+      "name": "Ice Storm",
+      "cost": "Action",
+      "automation": "Full",
+      "isSpell": true,
+      "rangeFeet": 300,
+      "save": {
+        "ability": "Dexterity",
+        "halvesDamage": true
+      },
+      "damage": [
+        {
+          "dice": "2d8",
+          "type": "bludgeoning"
+        },
+        {
+          "dice": "4d6",
+          "type": "cold"
+        }
+      ],
+      "area": {
+        "shape": "Sphere",
+        "feet": 20
+      },
+      "spellLevel": 4,
+      "higherLevelDice": "1d8"
+    }
+  },
+  {
+    "id": "stoneskin",
+    "name": "Stoneskin",
+    "level": 4,
+    "school": "Abjuration",
+    "castingTime": "1 action",
+    "range": "Touch",
+    "duration": "Concentration, up to 1 hour",
+    "components": "V, S, M (diamond dust worth 100 gp, consumed)",
+    "needsConcentration": true,
+    "text": "A willing creature has resistance to nonmagical bludgeoning, piercing and slashing damage.",
+    "classes": ["ranger", "wizard"],
+    "action": {
+      "id": "stoneskin",
+      "name": "Stoneskin",
+      "cost": "Action",
+      "automation": "Text",
+      "isSpell": true,
+      "rangeFeet": 5,
+      "spellLevel": 4,
+      "needsConcentration": true
+    }
+  },
+  {
+    "id": "wall-of-fire",
+    "name": "Wall of Fire",
+    "level": 4,
+    "school": "Evocation",
+    "castingTime": "1 action",
+    "range": "120 feet",
+    "duration": "Concentration, up to 1 minute",
+    "components": "V, S, M (a small piece of phosphorus)",
+    "needsConcentration": true,
+    "text": "A wall up to 60 feet long, 20 feet high and 1 foot thick, or a ring 20 feet across. Creatures in its space when it appears take 5d8 fire damage, half on a Dexterity save. One side you choose burns creatures that end their turn within 10 feet of it or inside the wall for 5d8, as does entering the wall for the first time on a turn. In a higher slot: +1d8 per level above 4th.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "wall-of-fire",
+      "name": "Wall of Fire",
+      "cost": "Action",
+      "automation": "Assisted",
+      "isSpell": true,
+      "rangeFeet": 120,
+      "save": {
+        "ability": "Dexterity",
+        "halvesDamage": true
+      },
+      "damage": [
+        {
+          "dice": "5d8",
+          "type": "fire"
+        }
+      ],
+      "maxTargets": 20,
+      "spellLevel": 4,
+      "higherLevelDice": "1d8",
+      "needsConcentration": true
+    }
+  },
+  {
+    "id": "cone-of-cold",
+    "name": "Cone of Cold",
+    "level": 5,
+    "school": "Evocation",
+    "castingTime": "1 action",
+    "range": "Self (60-foot cone)",
+    "duration": "Instantaneous",
+    "components": "V, S, M (a small crystal or glass cone)",
+    "text": "Each creature in the cone takes 8d8 cold damage, half on a Constitution save. A creature killed by it becomes a frozen statue until it thaws. In a higher slot: +1d8 per level above 5th.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "cone-of-cold",
+      "name": "Cone of Cold",
+      "cost": "Action",
+      "automation": "Full",
+      "isSpell": true,
+      "rangeFeet": 60,
+      "save": {
+        "ability": "Constitution",
+        "halvesDamage": true
+      },
+      "damage": [
+        {
+          "dice": "8d8",
+          "type": "cold"
+        }
+      ],
+      "area": {
+        "shape": "Cone",
+        "feet": 60
+      },
+      "spellLevel": 5,
+      "higherLevelDice": "1d8"
+    }
+  },
+  {
+    "id": "flame-strike",
+    "name": "Flame Strike",
+    "level": 5,
+    "school": "Evocation",
+    "castingTime": "1 action",
+    "range": "60 feet",
+    "duration": "Instantaneous",
+    "components": "V, S, M (a pinch of sulfur)",
+    "text": "Divine fire falls in a cylinder of 10-foot radius and 40 feet height: 4d6 fire and 4d6 radiant damage, half on a Dexterity save. In a higher slot: +1d6 fire or radiant, your choice, per level above 5th.",
+    "classes": ["cleric"],
+    "action": {
+      "id": "flame-strike",
+      "name": "Flame Strike",
+      "cost": "Action",
+      "automation": "Full",
+      "isSpell": true,
+      "rangeFeet": 60,
+      "save": {
+        "ability": "Dexterity",
+        "halvesDamage": true
+      },
+      "damage": [
+        {
+          "dice": "4d6",
+          "type": "fire"
+        },
+        {
+          "dice": "4d6",
+          "type": "radiant"
+        }
+      ],
+      "area": {
+        "shape": "Sphere",
+        "feet": 10
+      },
+      "spellLevel": 5,
+      "higherLevelDice": "1d6"
+    }
+  },
+  {
+    "id": "hold-monster",
+    "name": "Hold Monster",
+    "level": 5,
+    "school": "Enchantment",
+    "castingTime": "1 action",
+    "range": "90 feet",
+    "duration": "Concentration, up to 1 minute",
+    "components": "V, S, M (a small, straight piece of iron)",
+    "needsConcentration": true,
+    "text": "One creature you can see, but not an undead, makes a Wisdom save or is paralyzed. It repeats the save at the end of each of its turns. In a higher slot: one more target per level above 5th.",
+    "classes": ["wizard"],
+    "action": {
+      "id": "hold-monster",
+      "name": "Hold Monster",
+      "cost": "Action",
+      "automation": "Full",
+      "isSpell": true,
+      "rangeFeet": 90,
+      "save": {
+        "ability": "Wisdom"
+      },
+      "conditions": ["paralyzed"],
+      "spellLevel": 5,
+      "needsConcentration": true
+    }
+  },
+  {
+    "id": "mass-cure-wounds",
+    "name": "Mass Cure Wounds",
+    "level": 5,
+    "school": "Evocation",
+    "castingTime": "1 action",
+    "range": "60 feet",
+    "duration": "Instantaneous",
+    "components": "V, S",
+    "text": "Up to six creatures within 30 feet of a point each regain 3d8 + your spellcasting ability modifier hit points. No effect on undead or constructs. In a higher slot: +1d8 per level above 5th.",
+    "classes": ["cleric"],
+    "action": {
+      "id": "mass-cure-wounds",
+      "name": "Mass Cure Wounds",
+      "cost": "Action",
+      "automation": "Assisted",
+      "isSpell": true,
+      "rangeFeet": 60,
+      "healing": "3d8",
+      "maxTargets": 6,
+      "spellLevel": 5,
+      "higherLevelDice": "1d8"
+    }
+  },
+  {
+    "id": "tree-stride",
+    "name": "Tree Stride",
+    "level": 5,
+    "school": "Conjuration",
+    "castingTime": "1 action",
+    "range": "Self",
+    "duration": "Concentration, up to 1 minute",
+    "components": "V, S",
+    "needsConcentration": true,
+    "text": "Once per round you can use 5 feet of movement to enter a living tree at least your size and either learn where trees of the same kind within 500 feet are, or step out of one of them with another 5 feet of movement.",
+    "classes": ["ranger"],
+    "action": {
+      "id": "tree-stride",
+      "name": "Tree Stride",
+      "cost": "Action",
+      "automation": "Text",
+      "isSpell": true,
+      "rangeFeet": 0,
+      "isSelfOnly": true,
+      "spellLevel": 5,
+      "needsConcentration": true
+    }
+  }
+]

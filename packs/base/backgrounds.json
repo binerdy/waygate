@@ -1,0 +1,92 @@
+[
+  {
+    "id": "acolyte",
+    "name": "Acolyte",
+    "text": "You served in a temple as a link between the divine and the mortal world. You know two more languages.",
+    "skills": ["insight", "religion"],
+    "equipmentText": "A holy symbol, a prayer book or prayer wheel, 5 sticks of incense, vestments, common clothes and 15 gp.",
+    "features": [
+      {
+        "id": "acolyte-shelter-of-the-faithful",
+        "name": "Shelter of the Faithful",
+        "level": 1,
+        "text": "Temples of your faith give you and your companions free healing and care, though you pay for costly materials. Fellow believers support you, and only you, at a modest standard of living. At the temple you call home the priests help you as long as it is not dangerous."
+      }
+    ]
+  },
+  {
+    "id": "caravan-guide",
+    "name": "Caravan Guide",
+    "text": "You led wagons through passes and along forgotten tracks, and you still judge every sky before breakfast. You are proficient with land vehicles.",
+    "skills": ["animal-handling", "survival"],
+    "equipmentText": "A bedroll, a hand-drawn road map, a whistle, traveler's clothes and 10 gp.",
+    "features": [
+      {
+        "id": "caravan-guide-known-on-the-road",
+        "name": "Known on the Road",
+        "level": 1,
+        "text": "Carters, drovers and innkeepers along trade routes know your face or your trade. They tell you honestly about the road ahead and find room for you and your companions beside the wagons."
+      }
+    ]
+  },
+  {
+    "id": "tavern-hand",
+    "name": "Tavern Hand",
+    "text": "You poured drinks, broke up quarrels and heard every story twice. You are proficient with cook's utensils.",
+    "skills": ["insight", "persuasion"],
+    "equipmentText": "A pewter mug, a set of cook's utensils, an apron, common clothes and 10 gp.",
+    "features": [
+      {
+        "id": "tavern-hand-house-gossip",
+        "name": "House Gossip",
+        "level": 1,
+        "text": "After an evening in a tavern or inn you know who drinks with whom, which topic people avoid and who is new in town. Staff speak to you as one of their own."
+      }
+    ]
+  },
+  {
+    "id": "archive-clerk",
+    "name": "Archive Clerk",
+    "text": "You sorted, copied and mended records until you could find anything on paper. You know one more language.",
+    "skills": ["history", "investigation"],
+    "equipmentText": "Ink, a pen, ten sheets of parchment, a small magnifying lens, common clothes and 10 gp.",
+    "features": [
+      {
+        "id": "archive-clerk-the-right-shelf",
+        "name": "The Right Shelf",
+        "level": 1,
+        "text": "If something was ever written down in an official place, you know which kind of archive would keep it and whom to ask. Clerks and librarians usually let you see what is not expressly secret."
+      }
+    ]
+  },
+  {
+    "id": "rope-dancer",
+    "name": "Rope Dancer",
+    "text": "You earned your bread above the heads of a cheering crowd. You are proficient with one musical instrument.",
+    "skills": ["acrobatics", "performance"],
+    "equipmentText": "50 feet of silk rope, a bright costume, a musical instrument, common clothes and 5 gp.",
+    "features": [
+      {
+        "id": "rope-dancer-a-stage-anywhere",
+        "name": "A Stage Anywhere",
+        "level": 1,
+        "text": "You can always find a place to perform. In return you get modest food and lodging for the night, and the people who watched remember you kindly."
+      }
+    ]
+  },
+  {
+    "id": "village-healer",
+    "name": "Village Healer",
+    "text": "You set bones, gathered herbs and sat with the sick when no temple was near. You are proficient with a herbalism kit.",
+    "skills": ["medicine", "nature"],
+    "equipmentText": "A herbalism kit, a healer's kit, a notebook of remedies, common clothes and 5 gp.",
+    "features": [
+      {
+        "id": "village-healer-trusted-hands",
+        "name": "Trusted Hands",
+        "level": 1,
+        "text": "Ordinary people let you in when someone is ill, whatever they think of strangers. Tending the sick for an evening earns you shelter and an honest account of what troubles the place."
+      }
+    ]
+  }
+]

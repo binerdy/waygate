@@ -1,0 +1,4556 @@
+[
+  {
+    "id": "commoner",
+    "name": "Commoner",
+    "category": "Humanoid",
+    "text": "An ordinary person: farmer, servant, trader or laborer.",
+    "size": "Medium",
+    "type": "Humanoid",
+    "alignment": "Any",
+    "armorClass": 10,
+    "hitPoints": 4,
+    "hitDice": "1d8",
+    "speed": 30,
+    "speedText": "30 ft.",
+    "abilities": {
+      "strength": 10,
+      "dexterity": 10,
+      "constitution": 10,
+      "intelligence": 10,
+      "wisdom": 10,
+      "charisma": 10
+    },
+    "sensesText": "Passive Perception 10",
+    "languagesText": "Any one language (usually Common)",
+    "challenge": 0,
+    "experience": 10,
+    "attacksPerAction": 1,
+    "actions": [
+      {
+        "id": "commoner-club",
+        "name": "Club",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 2,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d4",
+            "type": "bludgeoning"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bandit",
+    "name": "Bandit",
+    "category": "Humanoid",
+    "text": "A robber who hunts in a group and prefers easy prey.",
+    "size": "Medium",
+    "type": "Humanoid",
+    "alignment": "Any non-lawful",
+    "armorClass": 12,
+    "hitPoints": 11,
+    "hitDice": "2d8+2",
+    "speed": 30,
+    "speedText": "30 ft.",
+    "abilities": {
+      "strength": 11,
+      "dexterity": 12,
+      "constitution": 12,
+      "intelligence": 10,
+      "wisdom": 10,
+      "charisma": 10
+    },
+    "sensesText": "Passive Perception 10",
+    "languagesText": "Any one language (usually Common)",
+    "challenge": 0.125,
+    "experience": 25,
+    "attacksPerAction": 1,
+    "actions": [
+      {
+        "id": "bandit-scimitar",
+        "name": "Scimitar",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 3,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+1",
+            "type": "slashing"
+          }
+        ]
+      },
+      {
+        "id": "bandit-light-crossbow",
+        "name": "Light Crossbow",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 3,
+        "rangeFeet": 80,
+        "longRangeFeet": 320,
+        "isRanged": true,
+        "damage": [
+          {
+            "dice": "1d8+1",
+            "type": "piercing"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cultist",
+    "name": "Cultist",
+    "category": "Humanoid",
+    "text": "A sworn follower of a dark power.",
+    "size": "Medium",
+    "type": "Humanoid",
+    "alignment": "Any non-good",
+    "armorClass": 12,
+    "hitPoints": 9,
+    "hitDice": "2d8",
+    "speed": 30,
+    "speedText": "30 ft.",
+    "abilities": {
+      "strength": 11,
+      "dexterity": 12,
+      "constitution": 10,
+      "intelligence": 10,
+      "wisdom": 11,
+      "charisma": 10
+    },
+    "skillsText": "Deception +2, Religion +2",
+    "sensesText": "Passive Perception 10",
+    "languagesText": "Any one language (usually Common)",
+    "challenge": 0.125,
+    "experience": 25,
+    "attacksPerAction": 1,
+    "traits": [
+      {
+        "id": "cultist-dark-devotion",
+        "name": "Dark Devotion",
+        "level": 1,
+        "text": "Advantage on saving throws against being charmed or frightened."
+      }
+    ],
+    "actions": [
+      {
+        "id": "cultist-scimitar",
+        "name": "Scimitar",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 3,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+1",
+            "type": "slashing"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "guard",
+    "name": "Guard",
+    "category": "Humanoid",
+    "text": "A member of a town watch, a sentry or a bodyguard.",
+    "size": "Medium",
+    "type": "Humanoid",
+    "alignment": "Any",
+    "armorClass": 16,
+    "hitPoints": 11,
+    "hitDice": "2d8+2",
+    "speed": 30,
+    "speedText": "30 ft.",
+    "abilities": {
+      "strength": 13,
+      "dexterity": 12,
+      "constitution": 12,
+      "intelligence": 10,
+      "wisdom": 11,
+      "charisma": 10
+    },
+    "skillsText": "Perception +2",
+    "sensesText": "Passive Perception 12",
+    "languagesText": "Any one language (usually Common)",
+    "challenge": 0.125,
+    "experience": 25,
+    "attacksPerAction": 1,
+    "actions": [
+      {
+        "id": "guard-spear",
+        "name": "Spear",
+        "text": "1d8+1 piercing with two hands.",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 3,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+1",
+            "type": "piercing"
+          }
+        ]
+      },
+      {
+        "id": "guard-spear-thrown",
+        "name": "Spear (thrown)",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 3,
+        "rangeFeet": 20,
+        "longRangeFeet": 60,
+        "isRanged": true,
+        "damage": [
+          {
+            "dice": "1d6+1",
+            "type": "piercing"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "kobold",
+    "name": "Kobold",
+    "category": "Humanoid",
+    "text": "A small reptilian creature that relies on numbers and traps.",
+    "size": "Small",
+    "type": "Humanoid",
+    "alignment": "Lawful evil",
+    "armorClass": 12,
+    "hitPoints": 5,
+    "hitDice": "2d6-2",
+    "speed": 30,
+    "speedText": "30 ft.",
+    "abilities": {
+      "strength": 7,
+      "dexterity": 15,
+      "constitution": 9,
+      "intelligence": 8,
+      "wisdom": 7,
+      "charisma": 8
+    },
+    "sensesText": "Darkvision 60 ft., passive Perception 8",
+    "languagesText": "Common, Draconic",
+    "challenge": 0.125,
+    "experience": 25,
+    "attacksPerAction": 1,
+    "traits": [
+      {
+        "id": "kobold-sunlight-sensitivity",
+        "name": "Sunlight Sensitivity",
+        "level": 1,
+        "text": "In sunlight, disadvantage on attack rolls and on Wisdom (Perception) checks that rely on sight."
+      },
+      {
+        "id": "kobold-pack-tactics",
+        "name": "Pack Tactics",
+        "level": 1,
+        "text": "Advantage on attack rolls against a creature if an ally that is not incapacitated is within 5 feet of it."
+      }
+    ],
+    "actions": [
+      {
+        "id": "kobold-dagger",
+        "name": "Dagger",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 4,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d4+2",
+            "type": "piercing"
+          }
+        ]
+      },
+      {
+        "id": "kobold-sling",
+        "name": "Sling",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 4,
+        "rangeFeet": 30,
+        "longRangeFeet": 120,
+        "isRanged": true,
+        "damage": [
+          {
+            "dice": "1d4+2",
+            "type": "bludgeoning"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "giant-rat",
+    "name": "Giant Rat",
+    "category": "Beast",
+    "text": "A dog-sized rat that lives in sewers and cellars.",
+    "size": "Small",
+    "type": "Beast",
+    "alignment": "Unaligned",
+    "armorClass": 12,
+    "hitPoints": 7,
+    "hitDice": "2d6",
+    "speed": 30,
+    "speedText": "30 ft.",
+    "abilities": {
+      "strength": 7,
+      "dexterity": 15,
+      "constitution": 11,
+      "intelligence": 2,
+      "wisdom": 10,
+      "charisma": 4
+    },
+    "sensesText": "Darkvision 60 ft., passive Perception 10",
+    "challenge": 0.125,
+    "experience": 25,
+    "attacksPerAction": 1,
+    "traits": [
+      {
+        "id": "giant-rat-keen-smell",
+        "name": "Keen Smell",
+        "level": 1,
+        "text": "Advantage on Wisdom (Perception) checks that rely on smell."
+      },
+      {
+        "id": "giant-rat-pack-tactics",
+        "name": "Pack Tactics",
+        "level": 1,
+        "text": "Advantage on attack rolls against a creature if an ally that is not incapacitated is within 5 feet of it."
+      }
+    ],
+    "actions": [
+      {
+        "id": "giant-rat-bite",
+        "name": "Bite",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 4,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d4+2",
+            "type": "piercing"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "acolyte",
+    "name": "Acolyte",
+    "category": "Humanoid",
+    "text": "A junior member of a clergy.",
+    "size": "Medium",
+    "type": "Humanoid",
+    "alignment": "Any",
+    "armorClass": 10,
+    "hitPoints": 9,
+    "hitDice": "2d8",
+    "speed": 30,
+    "speedText": "30 ft.",
+    "abilities": {
+      "strength": 10,
+      "dexterity": 10,
+      "constitution": 10,
+      "intelligence": 10,
+      "wisdom": 14,
+      "charisma": 11
+    },
+    "skillsText": "Medicine +4, Religion +2",
+    "sensesText": "Passive Perception 12",
+    "languagesText": "Any one language (usually Common)",
+    "challenge": 0.25,
+    "experience": 50,
+    "attacksPerAction": 1,
+    "traits": [
+      {
+        "id": "acolyte-spellcasting",
+        "name": "Spellcasting",
+        "level": 1,
+        "text": "1st-level caster, Wisdom, spell save DC 12, +2 modifier, +4 to hit. Cantrips: light, sacred flame, thaumaturgy. 1st level (3 slots): bless, cure wounds, sanctuary."
+      }
+    ],
+    "actions": [
+      {
+        "id": "acolyte-club",
+        "name": "Club",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 2,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d4",
+            "type": "bludgeoning"
+          }
+        ]
+      },
+      {
+        "id": "acolyte-sacred-flame",
+        "name": "Sacred Flame",
+        "cost": "Action",
+        "automation": "Full",
+        "isSpell": true,
+        "rangeFeet": 60,
+        "save": {
+          "ability": "Dexterity",
+          "dc": 12
+        },
+        "damage": [
+          {
+            "dice": "1d8",
+            "type": "radiant"
+          }
+        ]
+      },
+      {
+        "id": "acolyte-cure-wounds",
+        "name": "Cure Wounds",
+        "text": "1st-level spell; three 1st-level slots per day in total.",
+        "cost": "Action",
+        "automation": "Full",
+        "isSpell": true,
+        "rangeFeet": 5,
+        "healing": "1d8+2",
+        "spellLevel": 1
+      },
+      {
+        "id": "acolyte-bless",
+        "name": "Bless",
+        "text": "1st-level spell; three 1st-level slots per day in total. Up to three creatures add 1d4 to attack rolls and saving throws.",
+        "cost": "Action",
+        "automation": "Text",
+        "isSpell": true,
+        "rangeFeet": 30,
+        "maxTargets": 3,
+        "spellLevel": 1,
+        "needsConcentration": true
+      }
+    ]
+  },
+  {
+    "id": "goblin",
+    "name": "Goblin",
+    "category": "Humanoid",
+    "text": "A small, spiteful raider that strikes from ambush.",
+    "size": "Small",
+    "type": "Humanoid",
+    "alignment": "Neutral evil",
+    "armorClass": 15,
+    "hitPoints": 7,
+    "hitDice": "2d6",
+    "speed": 30,
+    "speedText": "30 ft.",
+    "abilities": {
+      "strength": 8,
+      "dexterity": 14,
+      "constitution": 10,
+      "intelligence": 10,
+      "wisdom": 8,
+      "charisma": 8
+    },
+    "skillsText": "Stealth +6",
+    "sensesText": "Darkvision 60 ft., passive Perception 9",
+    "languagesText": "Common, Goblin",
+    "challenge": 0.25,
+    "experience": 50,
+    "attacksPerAction": 1,
+    "traits": [
+      {
+        "id": "goblin-nimble-escape",
+        "name": "Nimble Escape",
+        "level": 1,
+        "text": "Can take the Disengage or Hide action as a bonus action on each of its turns."
+      }
+    ],
+    "actions": [
+      {
+        "id": "goblin-scimitar",
+        "name": "Scimitar",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 4,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+2",
+            "type": "slashing"
+          }
+        ]
+      },
+      {
+        "id": "goblin-shortbow",
+        "name": "Shortbow",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 4,
+        "rangeFeet": 80,
+        "longRangeFeet": 320,
+        "isRanged": true,
+        "damage": [
+          {
+            "dice": "1d6+2",
+            "type": "piercing"
+          }
+        ]
+      },
+      {
+        "id": "goblin-nimble-escape",
+        "name": "Nimble Escape",
+        "text": "Disengage or Hide as a bonus action.",
+        "cost": "BonusAction",
+        "automation": "Text",
+        "rangeFeet": 0,
+        "isSelfOnly": true
+      }
+    ]
+  },
+  {
+    "id": "skeleton",
+    "name": "Skeleton",
+    "category": "Undead",
+    "text": "Animated bones that obey the will of their maker.",
+    "size": "Medium",
+    "type": "Undead",
+    "alignment": "Lawful evil",
+    "armorClass": 13,
+    "hitPoints": 13,
+    "hitDice": "2d8+4",
+    "speed": 30,
+    "speedText": "30 ft.",
+    "abilities": {
+      "strength": 10,
+      "dexterity": 14,
+      "constitution": 15,
+      "intelligence": 6,
+      "wisdom": 8,
+      "charisma": 5
+    },
+    "sensesText": "Darkvision 60 ft., passive Perception 9",
+    "languagesText": "Understands the languages it knew in life but cannot speak",
+    "vulnerabilities": ["bludgeoning"],
+    "immunities": ["poison"],
+    "conditionImmunities": ["exhaustion", "poisoned"],
+    "challenge": 0.25,
+    "experience": 50,
+    "attacksPerAction": 1,
+    "actions": [
+      {
+        "id": "skeleton-shortsword",
+        "name": "Shortsword",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 4,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+2",
+            "type": "piercing"
+          }
+        ]
+      },
+      {
+        "id": "skeleton-shortbow",
+        "name": "Shortbow",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 4,
+        "rangeFeet": 80,
+        "longRangeFeet": 320,
+        "isRanged": true,
+        "damage": [
+          {
+            "dice": "1d6+2",
+            "type": "piercing"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "zombie",
+    "name": "Zombie",
+    "category": "Undead",
+    "text": "A shambling corpse that attacks until it is destroyed.",
+    "size": "Medium",
+    "type": "Undead",
+    "alignment": "Neutral evil",
+    "armorClass": 8,
+    "hitPoints": 22,
+    "hitDice": "3d8+9",
+    "speed": 20,
+    "speedText": "20 ft.",
+    "abilities": {
+      "strength": 13,
+      "dexterity": 6,
+      "constitution": 16,
+      "intelligence": 3,
+      "wisdom": 6,
+      "charisma": 5
+    },
+    "saves": {
+      "Wisdom": 0
+    },
+    "sensesText": "Darkvision 60 ft., passive Perception 8",
+    "languagesText": "Understands the languages it knew in life but cannot speak",
+    "immunities": ["poison"],
+    "conditionImmunities": ["poisoned"],
+    "challenge": 0.25,
+    "experience": 50,
+    "attacksPerAction": 1,
+    "traits": [
+      {
+        "id": "zombie-undead-fortitude",
+        "name": "Undead Fortitude",
+        "level": 1,
+        "text": "When damage reduces it to 0 hit points, it makes a Constitution save with DC 5 + the damage taken, unless the damage is radiant or from a critical hit. On a success it drops to 1 hit point instead."
+      }
+    ],
+    "actions": [
+      {
+        "id": "zombie-slam",
+        "name": "Slam",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 3,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+1",
+            "type": "bludgeoning"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "wolf",
+    "name": "Wolf",
+    "category": "Beast",
+    "text": "A pack hunter of forest and hills.",
+    "size": "Medium",
+    "type": "Beast",
+    "alignment": "Unaligned",
+    "armorClass": 13,
+    "hitPoints": 11,
+    "hitDice": "2d8+2",
+    "speed": 40,
+    "speedText": "40 ft.",
+    "abilities": {
+      "strength": 12,
+      "dexterity": 15,
+      "constitution": 12,
+      "intelligence": 3,
+      "wisdom": 12,
+      "charisma": 6
+    },
+    "skillsText": "Perception +3, Stealth +4",
+    "sensesText": "Passive Perception 13",
+    "challenge": 0.25,
+    "experience": 50,
+    "attacksPerAction": 1,
+    "traits": [
+      {
+        "id": "wolf-keen-hearing-and-smell",
+        "name": "Keen Hearing and Smell",
+        "level": 1,
+        "text": "Advantage on Wisdom (Perception) checks that rely on hearing or smell."
+      },
+      {
+        "id": "wolf-pack-tactics",
+        "name": "Pack Tactics",
+        "level": 1,
+        "text": "Advantage on attack rolls against a creature if an ally that is not incapacitated is within 5 feet of it."
+      }
+    ],
+    "actions": [
+      {
+        "id": "wolf-bite",
+        "name": "Bite",
+        "text": "On a hit: DC 11 Strength save or knocked prone.",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 4,
+        "rangeFeet": 5,
+        "save": {
+          "ability": "Strength",
+          "dc": 11
+        },
+        "damage": [
+          {
+            "dice": "2d4+2",
+            "type": "piercing"
+          }
+        ],
+        "conditions": ["prone"]
+      }
+    ]
+  },
+  {
+    "id": "riding-horse",
+    "name": "Riding Horse",
+    "category": "Beast",
+    "text": "A common mount.",
+    "size": "Large",
+    "type": "Beast",
+    "alignment": "Unaligned",
+    "armorClass": 10,
+    "hitPoints": 13,
+    "hitDice": "2d10+2",
+    "speed": 60,
+    "speedText": "60 ft.",
+    "abilities": {
+      "strength": 16,
+      "dexterity": 10,
+      "constitution": 12,
+      "intelligence": 2,
+      "wisdom": 11,
+      "charisma": 7
+    },
+    "sensesText": "Passive Perception 10",
+    "challenge": 0.25,
+    "experience": 50,
+    "attacksPerAction": 1,
+    "actions": [
+      {
+        "id": "riding-horse-hooves",
+        "name": "Hooves",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 5,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "2d4+3",
+            "type": "bludgeoning"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "orc",
+    "name": "Orc",
+    "category": "Humanoid",
+    "text": "A fierce raider that seeks close combat.",
+    "size": "Medium",
+    "type": "Humanoid",
+    "alignment": "Chaotic evil",
+    "armorClass": 13,
+    "hitPoints": 15,
+    "hitDice": "2d8+6",
+    "speed": 30,
+    "speedText": "30 ft.",
+    "abilities": {
+      "strength": 16,
+      "dexterity": 12,
+      "constitution": 16,
+      "intelligence": 7,
+      "wisdom": 11,
+      "charisma": 10
+    },
+    "skillsText": "Intimidation +2",
+    "sensesText": "Darkvision 60 ft., passive Perception 10",
+    "languagesText": "Common, Orc",
+    "challenge": 0.5,
+    "experience": 100,
+    "attacksPerAction": 1,
+    "traits": [
+      {
+        "id": "orc-aggressive",
+        "name": "Aggressive",
+        "level": 1,
+        "text": "As a bonus action, can move up to its speed toward a hostile creature it can see."
+      }
+    ],
+    "actions": [
+      {
+        "id": "orc-greataxe",
+        "name": "Greataxe",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 5,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d12+3",
+            "type": "slashing"
+          }
+        ]
+      },
+      {
+        "id": "orc-javelin",
+        "name": "Javelin",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 5,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+3",
+            "type": "piercing"
+          }
+        ]
+      },
+      {
+        "id": "orc-javelin-thrown",
+        "name": "Javelin (thrown)",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 5,
+        "rangeFeet": 30,
+        "longRangeFeet": 120,
+        "isRanged": true,
+        "damage": [
+          {
+            "dice": "1d6+3",
+            "type": "piercing"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "hobgoblin",
+    "name": "Hobgoblin",
+    "category": "Humanoid",
+    "text": "A disciplined soldier that fights in formation.",
+    "size": "Medium",
+    "type": "Humanoid",
+    "alignment": "Lawful evil",
+    "armorClass": 18,
+    "hitPoints": 11,
+    "hitDice": "2d8+2",
+    "speed": 30,
+    "speedText": "30 ft.",
+    "abilities": {
+      "strength": 13,
+      "dexterity": 12,
+      "constitution": 12,
+      "intelligence": 10,
+      "wisdom": 10,
+      "charisma": 9
+    },
+    "sensesText": "Darkvision 60 ft., passive Perception 10",
+    "languagesText": "Common, Goblin",
+    "challenge": 0.5,
+    "experience": 100,
+    "attacksPerAction": 1,
+    "traits": [
+      {
+        "id": "hobgoblin-martial-advantage",
+        "name": "Martial Advantage",
+        "level": 1,
+        "text": "Once per turn, a weapon hit deals an extra 2d6 damage if an ally that is not incapacitated is within 5 feet of the target."
+      }
+    ],
+    "actions": [
+      {
+        "id": "hobgoblin-longsword",
+        "name": "Longsword",
+        "text": "1d10+1 slashing with two hands.",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 3,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d8+1",
+            "type": "slashing"
+          }
+        ]
+      },
+      {
+        "id": "hobgoblin-longbow",
+        "name": "Longbow",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 3,
+        "rangeFeet": 150,
+        "longRangeFeet": 600,
+        "isRanged": true,
+        "damage": [
+          {
+            "dice": "1d8+1",
+            "type": "piercing"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scout",
+    "name": "Scout",
+    "category": "Humanoid",
+    "text": "A hunter or pathfinder who knows the wild.",
+    "size": "Medium",
+    "type": "Humanoid",
+    "alignment": "Any",
+    "armorClass": 13,
+    "hitPoints": 16,
+    "hitDice": "3d8+3",
+    "speed": 30,
+    "speedText": "30 ft.",
+    "abilities": {
+      "strength": 11,
+      "dexterity": 14,
+      "constitution": 12,
+      "intelligence": 11,
+      "wisdom": 13,
+      "charisma": 11
+    },
+    "skillsText": "Nature +4, Perception +5, Stealth +6, Survival +5",
+    "sensesText": "Passive Perception 15",
+    "languagesText": "Any one language (usually Common)",
+    "challenge": 0.5,
+    "experience": 100,
+    "attacksPerAction": 2,
+    "traits": [
+      {
+        "id": "scout-keen-hearing-and-sight",
+        "name": "Keen Hearing and Sight",
+        "level": 1,
+        "text": "Advantage on Wisdom (Perception) checks that rely on hearing or sight."
+      },
+      {
+        "id": "scout-multiattack",
+        "name": "Multiattack",
+        "level": 1,
+        "text": "Two melee attacks or two ranged attacks."
+      }
+    ],
+    "actions": [
+      {
+        "id": "scout-shortsword",
+        "name": "Shortsword",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 4,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+2",
+            "type": "piercing"
+          }
+        ]
+      },
+      {
+        "id": "scout-longbow",
+        "name": "Longbow",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 4,
+        "rangeFeet": 150,
+        "longRangeFeet": 600,
+        "isRanged": true,
+        "damage": [
+          {
+            "dice": "1d8+2",
+            "type": "piercing"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "thug",
+    "name": "Thug",
+    "category": "Humanoid",
+    "text": "A ruthless enforcer for hire.",
+    "size": "Medium",
+    "type": "Humanoid",
+    "alignment": "Any non-good",
+    "armorClass": 11,
+    "hitPoints": 32,
+    "hitDice": "5d8+10",
+    "speed": 30,
+    "speedText": "30 ft.",
+    "abilities": {
+      "strength": 15,
+      "dexterity": 11,
+      "constitution": 14,
+      "intelligence": 10,
+      "wisdom": 10,
+      "charisma": 11
+    },
+    "skillsText": "Intimidation +2",
+    "sensesText": "Passive Perception 10",
+    "languagesText": "Any one language (usually Common)",
+    "challenge": 0.5,
+    "experience": 100,
+    "attacksPerAction": 2,
+    "traits": [
+      {
+        "id": "thug-pack-tactics",
+        "name": "Pack Tactics",
+        "level": 1,
+        "text": "Advantage on attack rolls against a creature if an ally that is not incapacitated is within 5 feet of it."
+      },
+      {
+        "id": "thug-multiattack",
+        "name": "Multiattack",
+        "level": 1,
+        "text": "Two melee attacks."
+      }
+    ],
+    "actions": [
+      {
+        "id": "thug-mace",
+        "name": "Mace",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 4,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+2",
+            "type": "bludgeoning"
+          }
+        ]
+      },
+      {
+        "id": "thug-heavy-crossbow",
+        "name": "Heavy Crossbow",
+        "text": "Only one shot per action.",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 2,
+        "rangeFeet": 100,
+        "longRangeFeet": 400,
+        "isRanged": true,
+        "damage": [
+          {
+            "dice": "1d10",
+            "type": "piercing"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "shadow",
+    "name": "Shadow",
+    "category": "Undead",
+    "text": "A dark shape that feeds on the strength of the living.",
+    "size": "Medium",
+    "type": "Undead",
+    "alignment": "Chaotic evil",
+    "armorClass": 12,
+    "hitPoints": 16,
+    "hitDice": "3d8+3",
+    "speed": 40,
+    "speedText": "40 ft.",
+    "abilities": {
+      "strength": 6,
+      "dexterity": 14,
+      "constitution": 13,
+      "intelligence": 6,
+      "wisdom": 10,
+      "charisma": 8
+    },
+    "skillsText": "Stealth +4 (+6 in dim light or darkness)",
+    "sensesText": "Darkvision 60 ft., passive Perception 10",
+    "resistances": [
+      "acid",
+      "cold",
+      "fire",
+      "lightning",
+      "thunder",
+      "bludgeoning, piercing and slashing from nonmagical attacks"
+    ],
+    "vulnerabilities": ["radiant"],
+    "immunities": ["necrotic", "poison"],
+    "conditionImmunities": ["exhaustion", "frightened", "grappled", "paralyzed", "petrified", "poisoned", "prone", "restrained"],
+    "challenge": 0.5,
+    "experience": 100,
+    "attacksPerAction": 1,
+    "traits": [
+      {
+        "id": "shadow-amorphous",
+        "name": "Amorphous",
+        "level": 1,
+        "text": "Can move through a gap as narrow as 1 inch without squeezing."
+      },
+      {
+        "id": "shadow-shadow-stealth",
+        "name": "Shadow Stealth",
+        "level": 1,
+        "text": "In dim light or darkness it can Hide as a bonus action."
+      },
+      {
+        "id": "shadow-sunlight-weakness",
+        "name": "Sunlight Weakness",
+        "level": 1,
+        "text": "In sunlight, disadvantage on attack rolls, ability checks and saving throws."
+      }
+    ],
+    "actions": [
+      {
+        "id": "shadow-strength-drain",
+        "name": "Strength Drain",
+        "text": "The target's Strength score drops by 1d4 until a short or long rest. It dies if this reduces its Strength to 0; a non-evil humanoid then rises as a shadow 1d4 hours later.",
+        "cost": "Action",
+        "automation": "Assisted",
+        "isAttack": true,
+        "attackBonus": 4,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "2d6+2",
+            "type": "necrotic"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bugbear",
+    "name": "Bugbear",
+    "category": "Humanoid",
+    "text": "A large, hairy cousin of goblins that loves an ambush.",
+    "size": "Medium",
+    "type": "Humanoid",
+    "alignment": "Chaotic evil",
+    "armorClass": 16,
+    "hitPoints": 27,
+    "hitDice": "5d8+5",
+    "speed": 30,
+    "speedText": "30 ft.",
+    "abilities": {
+      "strength": 15,
+      "dexterity": 14,
+      "constitution": 13,
+      "intelligence": 8,
+      "wisdom": 11,
+      "charisma": 9
+    },
+    "skillsText": "Stealth +6, Survival +2",
+    "sensesText": "Darkvision 60 ft., passive Perception 10",
+    "languagesText": "Common, Goblin",
+    "challenge": 1,
+    "experience": 200,
+    "attacksPerAction": 1,
+    "traits": [
+      {
+        "id": "bugbear-brute",
+        "name": "Brute",
+        "level": 1,
+        "text": "Melee weapons deal one extra die of damage (included)."
+      },
+      {
+        "id": "bugbear-surprise-attack",
+        "name": "Surprise Attack",
+        "level": 1,
+        "text": "If it hits a surprised creature in the first round of combat, the target takes an extra 2d6 damage."
+      }
+    ],
+    "actions": [
+      {
+        "id": "bugbear-morningstar",
+        "name": "Morningstar",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 4,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "2d8+2",
+            "type": "piercing"
+          }
+        ]
+      },
+      {
+        "id": "bugbear-javelin",
+        "name": "Javelin",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 4,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "2d6+2",
+            "type": "piercing"
+          }
+        ]
+      },
+      {
+        "id": "bugbear-javelin-thrown",
+        "name": "Javelin (thrown)",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 4,
+        "rangeFeet": 30,
+        "longRangeFeet": 120,
+        "isRanged": true,
+        "damage": [
+          {
+            "dice": "1d6+2",
+            "type": "piercing"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ghoul",
+    "name": "Ghoul",
+    "category": "Undead",
+    "text": "A ravenous corpse-eater with a paralyzing touch.",
+    "size": "Medium",
+    "type": "Undead",
+    "alignment": "Chaotic evil",
+    "armorClass": 12,
+    "hitPoints": 22,
+    "hitDice": "5d8",
+    "speed": 30,
+    "speedText": "30 ft.",
+    "abilities": {
+      "strength": 13,
+      "dexterity": 15,
+      "constitution": 10,
+      "intelligence": 7,
+      "wisdom": 10,
+      "charisma": 6
+    },
+    "sensesText": "Darkvision 60 ft., passive Perception 10",
+    "languagesText": "Common",
+    "immunities": ["poison"],
+    "conditionImmunities": ["charmed", "exhaustion", "poisoned"],
+    "challenge": 1,
+    "experience": 200,
+    "attacksPerAction": 1,
+    "actions": [
+      {
+        "id": "ghoul-bite",
+        "name": "Bite",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 2,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "2d6+2",
+            "type": "piercing"
+          }
+        ]
+      },
+      {
+        "id": "ghoul-claws",
+        "name": "Claws",
+        "text": "On a hit, unless the target is an elf or undead: DC 10 Constitution save or paralyzed for 1 minute. It repeats the save at the end of each of its turns.",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 4,
+        "rangeFeet": 5,
+        "save": {
+          "ability": "Constitution",
+          "dc": 10
+        },
+        "damage": [
+          {
+            "dice": "2d4+2",
+            "type": "slashing"
+          }
+        ],
+        "conditions": ["paralyzed"]
+      }
+    ]
+  },
+  {
+    "id": "dire-wolf",
+    "name": "Dire Wolf",
+    "category": "Beast",
+    "text": "A wolf the size of a horse.",
+    "size": "Large",
+    "type": "Beast",
+    "alignment": "Unaligned",
+    "armorClass": 14,
+    "hitPoints": 37,
+    "hitDice": "5d10+10",
+    "speed": 50,
+    "speedText": "50 ft.",
+    "abilities": {
+      "strength": 17,
+      "dexterity": 15,
+      "constitution": 15,
+      "intelligence": 3,
+      "wisdom": 12,
+      "charisma": 7
+    },
+    "skillsText": "Perception +3, Stealth +4",
+    "sensesText": "Passive Perception 13",
+    "challenge": 1,
+    "experience": 200,
+    "attacksPerAction": 1,
+    "traits": [
+      {
+        "id": "dire-wolf-keen-hearing-and-smell",
+        "name": "Keen Hearing and Smell",
+        "level": 1,
+        "text": "Advantage on Wisdom (Perception) checks that rely on hearing or smell."
+      },
+      {
+        "id": "dire-wolf-pack-tactics",
+        "name": "Pack Tactics",
+        "level": 1,
+        "text": "Advantage on attack rolls against a creature if an ally that is not incapacitated is within 5 feet of it."
+      }
+    ],
+    "actions": [
+      {
+        "id": "dire-wolf-bite",
+        "name": "Bite",
+        "text": "On a hit: DC 13 Strength save or knocked prone.",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 5,
+        "rangeFeet": 5,
+        "save": {
+          "ability": "Strength",
+          "dc": 13
+        },
+        "damage": [
+          {
+            "dice": "2d6+3",
+            "type": "piercing"
+          }
+        ],
+        "conditions": ["prone"]
+      }
+    ]
+  },
+  {
+    "id": "brown-bear",
+    "name": "Brown Bear",
+    "category": "Beast",
+    "text": "A powerful omnivore that defends its territory and young.",
+    "size": "Large",
+    "type": "Beast",
+    "alignment": "Unaligned",
+    "armorClass": 11,
+    "hitPoints": 34,
+    "hitDice": "4d10+12",
+    "speed": 40,
+    "speedText": "40 ft., climb 30 ft.",
+    "abilities": {
+      "strength": 19,
+      "dexterity": 10,
+      "constitution": 16,
+      "intelligence": 2,
+      "wisdom": 13,
+      "charisma": 7
+    },
+    "skillsText": "Perception +3",
+    "sensesText": "Passive Perception 13",
+    "challenge": 1,
+    "experience": 200,
+    "attacksPerAction": 2,
+    "traits": [
+      {
+        "id": "brown-bear-keen-smell",
+        "name": "Keen Smell",
+        "level": 1,
+        "text": "Advantage on Wisdom (Perception) checks that rely on smell."
+      },
+      {
+        "id": "brown-bear-multiattack",
+        "name": "Multiattack",
+        "level": 1,
+        "text": "One bite and one claws attack."
+      }
+    ],
+    "actions": [
+      {
+        "id": "brown-bear-bite",
+        "name": "Bite",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 5,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d8+4",
+            "type": "piercing"
+          }
+        ]
+      },
+      {
+        "id": "brown-bear-claws",
+        "name": "Claws",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 5,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "2d6+4",
+            "type": "slashing"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "giant-spider",
+    "name": "Giant Spider",
+    "category": "Beast",
+    "text": "A hunting spider that snares prey in webs.",
+    "size": "Large",
+    "type": "Beast",
+    "alignment": "Unaligned",
+    "armorClass": 14,
+    "hitPoints": 26,
+    "hitDice": "4d10+4",
+    "speed": 30,
+    "speedText": "30 ft., climb 30 ft.",
+    "abilities": {
+      "strength": 14,
+      "dexterity": 16,
+      "constitution": 12,
+      "intelligence": 2,
+      "wisdom": 11,
+      "charisma": 4
+    },
+    "skillsText": "Stealth +7",
+    "sensesText": "Blindsight 10 ft., darkvision 60 ft., passive Perception 10",
+    "challenge": 1,
+    "experience": 200,
+    "attacksPerAction": 1,
+    "traits": [
+      {
+        "id": "giant-spider-spider-climb",
+        "name": "Spider Climb",
+        "level": 1,
+        "text": "Climbs difficult surfaces and ceilings without a check."
+      },
+      {
+        "id": "giant-spider-web-sense",
+        "name": "Web Sense",
+        "level": 1,
+        "text": "In contact with a web it knows the location of every other creature touching that web."
+      },
+      {
+        "id": "giant-spider-web-walker",
+        "name": "Web Walker",
+        "level": 1,
+        "text": "Ignores movement restrictions caused by webs."
+      }
+    ],
+    "actions": [
+      {
+        "id": "giant-spider-bite",
+        "name": "Bite",
+        "text": "On a hit, use \"Bite: Poison\" against the same target.",
+        "cost": "Action",
+        "automation": "Assisted",
+        "isAttack": true,
+        "attackBonus": 5,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d8+3",
+            "type": "piercing"
+          }
+        ]
+      },
+      {
+        "id": "giant-spider-bite-poison",
+        "name": "Bite: Poison",
+        "text": "Follows a bite that hit. If the poison reduces the target to 0 hit points, it is stable but poisoned and paralyzed for 1 hour.",
+        "cost": "Free",
+        "automation": "Full",
+        "rangeFeet": 5,
+        "save": {
+          "ability": "Constitution",
+          "dc": 11,
+          "halvesDamage": true
+        },
+        "damage": [
+          {
+            "dice": "2d8",
+            "type": "poison"
+          }
+        ]
+      },
+      {
+        "id": "giant-spider-web-recharge-5-6",
+        "name": "Web (Recharge 5–6)",
+        "text": "The target is restrained. It can use an action for a DC 12 Strength check to break free. The web has AC 10, 5 hit points, is vulnerable to fire and immune to bludgeoning, poison and psychic damage.",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 5,
+        "rangeFeet": 30,
+        "longRangeFeet": 60,
+        "isRanged": true,
+        "conditions": ["restrained"]
+      }
+    ]
+  },
+  {
+    "id": "harpy",
+    "name": "Harpy",
+    "category": "Monstrosity",
+    "text": "A winged hunter whose song lures travelers to their doom.",
+    "size": "Medium",
+    "type": "Monstrosity",
+    "alignment": "Chaotic evil",
+    "armorClass": 11,
+    "hitPoints": 38,
+    "hitDice": "7d8+7",
+    "speed": 20,
+    "speedText": "20 ft., fly 40 ft.",
+    "abilities": {
+      "strength": 12,
+      "dexterity": 13,
+      "constitution": 12,
+      "intelligence": 7,
+      "wisdom": 10,
+      "charisma": 13
+    },
+    "sensesText": "Passive Perception 10",
+    "languagesText": "Common",
+    "challenge": 1,
+    "experience": 200,
+    "attacksPerAction": 2,
+    "traits": [
+      {
+        "id": "harpy-multiattack",
+        "name": "Multiattack",
+        "level": 1,
+        "text": "One claws and one club attack."
+      }
+    ],
+    "actions": [
+      {
+        "id": "harpy-claws",
+        "name": "Claws",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 3,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "2d4+1",
+            "type": "slashing"
+          }
+        ]
+      },
+      {
+        "id": "harpy-club",
+        "name": "Club",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 3,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d4+1",
+            "type": "bludgeoning"
+          }
+        ]
+      },
+      {
+        "id": "harpy-luring-song",
+        "name": "Luring Song",
+        "text": "Every humanoid and giant within 300 feet that can hear the song makes a DC 11 Wisdom save or is charmed until the song ends. A charmed target is incapacitated, ignores the songs of other harpies and moves toward the harpy. It can repeat the save when it takes damage from anything but the harpy, before entering harmful terrain and at the end of each of its turns. The harpy needs a bonus action each turn to keep singing.",
+        "cost": "Action",
+        "automation": "Full",
+        "rangeFeet": 300,
+        "save": {
+          "ability": "Wisdom",
+          "dc": 11
+        },
+        "area": {
+          "shape": "Sphere",
+          "feet": 300
+        },
+        "isSelfOnly": true,
+        "conditions": ["charmed", "incapacitated"]
+      }
+    ]
+  },
+  {
+    "id": "dryad",
+    "name": "Dryad",
+    "category": "Fey",
+    "text": "A forest spirit bound to a tree.",
+    "size": "Medium",
+    "type": "Fey",
+    "alignment": "Neutral",
+    "armorClass": 11,
+    "hitPoints": 22,
+    "hitDice": "5d8",
+    "speed": 30,
+    "speedText": "30 ft.",
+    "abilities": {
+      "strength": 10,
+      "dexterity": 12,
+      "constitution": 11,
+      "intelligence": 14,
+      "wisdom": 15,
+      "charisma": 18
+    },
+    "skillsText": "Perception +4, Stealth +5",
+    "sensesText": "Darkvision 60 ft., passive Perception 14",
+    "languagesText": "Elvish, Sylvan",
+    "challenge": 1,
+    "experience": 200,
+    "attacksPerAction": 1,
+    "traits": [
+      {
+        "id": "dryad-innate-spellcasting",
+        "name": "Innate Spellcasting",
+        "level": 1,
+        "text": "Charisma, spell save DC 14. At will: druidcraft. 3/day each: entangle, goodberry. 1/day each: barkskin, pass without trace, shillelagh."
+      },
+      {
+        "id": "dryad-magic-resistance",
+        "name": "Magic Resistance",
+        "level": 1,
+        "text": "Advantage on saving throws against spells and other magical effects."
+      },
+      {
+        "id": "dryad-speak-with-beasts-and-plants",
+        "name": "Speak with Beasts and Plants",
+        "level": 1,
+        "text": "Can talk with beasts and plants."
+      },
+      {
+        "id": "dryad-tree-stride",
+        "name": "Tree Stride",
+        "level": 1,
+        "text": "Once per turn, 10 feet of movement carry it from one living tree to another within 60 feet; both must be Large or bigger."
+      }
+    ],
+    "actions": [
+      {
+        "id": "dryad-club",
+        "name": "Club",
+        "text": "With shillelagh: +6 to hit, 1d8+4 bludgeoning damage.",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 2,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d4",
+            "type": "bludgeoning"
+          }
+        ]
+      },
+      {
+        "id": "dryad-fey-charm",
+        "name": "Fey Charm",
+        "text": "One humanoid or beast that can see the dryad makes a DC 14 Wisdom save or is charmed for 24 hours and regards the dryad as a trusted friend. It repeats the save whenever the dryad or its allies harm it. At most one humanoid and three beasts at a time.",
+        "cost": "Action",
+        "automation": "Full",
+        "rangeFeet": 30,
+        "save": {
+          "ability": "Wisdom",
+          "dc": 14
+        },
+        "conditions": ["charmed"]
+      }
+    ]
+  },
+  {
+    "id": "animated-armor",
+    "name": "Animated Armor",
+    "category": "Construct",
+    "text": "An empty suit of armor moved by magic.",
+    "size": "Medium",
+    "type": "Construct",
+    "alignment": "Unaligned",
+    "armorClass": 18,
+    "hitPoints": 33,
+    "hitDice": "6d8+6",
+    "speed": 25,
+    "speedText": "25 ft.",
+    "abilities": {
+      "strength": 14,
+      "dexterity": 11,
+      "constitution": 13,
+      "intelligence": 1,
+      "wisdom": 3,
+      "charisma": 1
+    },
+    "sensesText": "Blindsight 60 ft. (blind beyond), passive Perception 6",
+    "immunities": ["poison", "psychic"],
+    "conditionImmunities": ["blinded", "charmed", "deafened", "exhaustion", "frightened", "paralyzed", "petrified", "poisoned"],
+    "challenge": 1,
+    "experience": 200,
+    "attacksPerAction": 2,
+    "traits": [
+      {
+        "id": "animated-armor-antimagic-susceptibility",
+        "name": "Antimagic Susceptibility",
+        "level": 1,
+        "text": "Incapacitated in an antimagic field. If targeted by dispel magic, it makes a Constitution save against the spell save DC or is unconscious for 1 minute."
+      },
+      {
+        "id": "animated-armor-false-appearance",
+        "name": "False Appearance",
+        "level": 1,
+        "text": "While motionless it looks like a normal suit of armor."
+      },
+      {
+        "id": "animated-armor-multiattack",
+        "name": "Multiattack",
+        "level": 1,
+        "text": "Two melee attacks."
+      }
+    ],
+    "actions": [
+      {
+        "id": "animated-armor-slam",
+        "name": "Slam",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 4,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+2",
+            "type": "bludgeoning"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ogre",
+    "name": "Ogre",
+    "category": "Giant",
+    "text": "A big, dim and greedy brute.",
+    "size": "Large",
+    "type": "Giant",
+    "alignment": "Chaotic evil",
+    "armorClass": 11,
+    "hitPoints": 59,
+    "hitDice": "7d10+21",
+    "speed": 40,
+    "speedText": "40 ft.",
+    "abilities": {
+      "strength": 19,
+      "dexterity": 8,
+      "constitution": 16,
+      "intelligence": 5,
+      "wisdom": 7,
+      "charisma": 7
+    },
+    "sensesText": "Darkvision 60 ft., passive Perception 8",
+    "languagesText": "Common, Giant",
+    "challenge": 2,
+    "experience": 450,
+    "attacksPerAction": 1,
+    "actions": [
+      {
+        "id": "ogre-greatclub",
+        "name": "Greatclub",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 6,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "2d8+4",
+            "type": "bludgeoning"
+          }
+        ]
+      },
+      {
+        "id": "ogre-javelin",
+        "name": "Javelin",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 6,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "2d6+4",
+            "type": "piercing"
+          }
+        ]
+      },
+      {
+        "id": "ogre-javelin-thrown",
+        "name": "Javelin (thrown)",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 6,
+        "rangeFeet": 30,
+        "longRangeFeet": 120,
+        "isRanged": true,
+        "damage": [
+          {
+            "dice": "2d6+4",
+            "type": "piercing"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gelatinous-cube",
+    "name": "Gelatinous Cube",
+    "category": "Ooze",
+    "text": "A nearly invisible cube of acid that sweeps dungeon halls clean.",
+    "size": "Large",
+    "type": "Ooze",
+    "alignment": "Unaligned",
+    "armorClass": 6,
+    "hitPoints": 84,
+    "hitDice": "8d10+40",
+    "speed": 15,
+    "speedText": "15 ft.",
+    "abilities": {
+      "strength": 14,
+      "dexterity": 3,
+      "constitution": 20,
+      "intelligence": 1,
+      "wisdom": 6,
+      "charisma": 1
+    },
+    "sensesText": "Blindsight 60 ft. (blind beyond), passive Perception 8",
+    "conditionImmunities": ["blinded", "charmed", "deafened", "exhaustion", "frightened", "prone"],
+    "challenge": 2,
+    "experience": 450,
+    "attacksPerAction": 1,
+    "traits": [
+      {
+        "id": "gelatinous-cube-ooze-cube",
+        "name": "Ooze Cube",
+        "level": 1,
+        "text": "Fills its whole space. A creature entering it is engulfed and has disadvantage on the save. It holds one Large or up to four Medium or smaller creatures. Pulling someone out takes an action, a DC 12 Strength check and causes 3d6 acid damage to the helper."
+      },
+      {
+        "id": "gelatinous-cube-transparent",
+        "name": "Transparent",
+        "level": 1,
+        "text": "Noticing a cube that has neither moved nor attacked takes a DC 15 Wisdom (Perception) check."
+      }
+    ],
+    "actions": [
+      {
+        "id": "gelatinous-cube-pseudopod",
+        "name": "Pseudopod",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 4,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "3d6",
+            "type": "acid"
+          }
+        ]
+      },
+      {
+        "id": "gelatinous-cube-engulf",
+        "name": "Engulf",
+        "text": "The cube moves up to its speed and may enter the spaces of Large or smaller creatures. Each makes a DC 12 Dexterity save. On a success it is pushed 5 feet back or to the side. On a failure it takes 3d6 acid damage and is engulfed: it cannot breathe, is restrained and takes 6d6 acid damage at the start of each of the cube's turns. A DC 12 Strength check as an action frees it.",
+        "cost": "Action",
+        "automation": "Assisted",
+        "rangeFeet": 15,
+        "save": {
+          "ability": "Dexterity",
+          "dc": 12
+        },
+        "damage": [
+          {
+            "dice": "3d6",
+            "type": "acid"
+          }
+        ],
+        "maxTargets": 4,
+        "conditions": ["restrained"]
+      }
+    ]
+  },
+  {
+    "id": "gargoyle",
+    "name": "Gargoyle",
+    "category": "Elemental",
+    "text": "A living statue that waits patiently for victims.",
+    "size": "Medium",
+    "type": "Elemental",
+    "alignment": "Chaotic evil",
+    "armorClass": 15,
+    "hitPoints": 52,
+    "hitDice": "7d8+21",
+    "speed": 30,
+    "speedText": "30 ft., fly 60 ft.",
+    "abilities": {
+      "strength": 15,
+      "dexterity": 11,
+      "constitution": 16,
+      "intelligence": 6,
+      "wisdom": 11,
+      "charisma": 7
+    },
+    "sensesText": "Darkvision 60 ft., passive Perception 10",
+    "languagesText": "Terran",
+    "resistances": ["bludgeoning, piercing and slashing from nonmagical attacks that are not adamantine"],
+    "immunities": ["poison"],
+    "conditionImmunities": ["exhaustion", "petrified", "poisoned"],
+    "challenge": 2,
+    "experience": 450,
+    "attacksPerAction": 2,
+    "traits": [
+      {
+        "id": "gargoyle-false-appearance",
+        "name": "False Appearance",
+        "level": 1,
+        "text": "While motionless it looks like an inanimate statue."
+      },
+      {
+        "id": "gargoyle-multiattack",
+        "name": "Multiattack",
+        "level": 1,
+        "text": "One bite and one claws attack."
+      }
+    ],
+    "actions": [
+      {
+        "id": "gargoyle-bite",
+        "name": "Bite",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 4,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+2",
+            "type": "piercing"
+          }
+        ]
+      },
+      {
+        "id": "gargoyle-claws",
+        "name": "Claws",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 4,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+2",
+            "type": "slashing"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mimic",
+    "name": "Mimic",
+    "category": "Monstrosity",
+    "text": "A shapeshifter that poses as a chest or door.",
+    "size": "Medium",
+    "type": "Monstrosity",
+    "alignment": "Neutral",
+    "armorClass": 12,
+    "hitPoints": 58,
+    "hitDice": "9d8+18",
+    "speed": 15,
+    "speedText": "15 ft.",
+    "abilities": {
+      "strength": 17,
+      "dexterity": 12,
+      "constitution": 15,
+      "intelligence": 5,
+      "wisdom": 13,
+      "charisma": 8
+    },
+    "skillsText": "Stealth +5",
+    "sensesText": "Darkvision 60 ft., passive Perception 11",
+    "immunities": ["acid"],
+    "conditionImmunities": ["prone"],
+    "challenge": 2,
+    "experience": 450,
+    "attacksPerAction": 1,
+    "traits": [
+      {
+        "id": "mimic-shapechanger",
+        "name": "Shapechanger",
+        "level": 1,
+        "text": "Can use its action to turn into an object or back into its true form."
+      },
+      {
+        "id": "mimic-adhesive-object-form-only",
+        "name": "Adhesive (object form only)",
+        "level": 1,
+        "text": "Sticks to anything that touches it. A Huge or smaller creature stuck to it is grappled (escape DC 13); checks to escape have disadvantage."
+      },
+      {
+        "id": "mimic-false-appearance-object-form-only",
+        "name": "False Appearance (object form only)",
+        "level": 1,
+        "text": "While motionless it looks like an ordinary object."
+      },
+      {
+        "id": "mimic-grappler",
+        "name": "Grappler",
+        "level": 1,
+        "text": "Advantage on attack rolls against a creature it has grappled."
+      }
+    ],
+    "actions": [
+      {
+        "id": "mimic-pseudopod",
+        "name": "Pseudopod",
+        "text": "In object form the target is also grappled by the adhesive (escape DC 13).",
+        "cost": "Action",
+        "automation": "Assisted",
+        "isAttack": true,
+        "attackBonus": 5,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d8+3",
+            "type": "bludgeoning"
+          }
+        ]
+      },
+      {
+        "id": "mimic-bite",
+        "name": "Bite",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 5,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d8+3",
+            "type": "piercing"
+          },
+          {
+            "dice": "1d8",
+            "type": "acid"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bandit-captain",
+    "name": "Bandit Captain",
+    "category": "Humanoid",
+    "text": "A charismatic and dangerous leader of outlaws.",
+    "size": "Medium",
+    "type": "Humanoid",
+    "alignment": "Any non-lawful",
+    "armorClass": 15,
+    "hitPoints": 65,
+    "hitDice": "10d8+20",
+    "speed": 30,
+    "speedText": "30 ft.",
+    "abilities": {
+      "strength": 15,
+      "dexterity": 16,
+      "constitution": 14,
+      "intelligence": 14,
+      "wisdom": 11,
+      "charisma": 14
+    },
+    "saves": {
+      "Strength": 4,
+      "Dexterity": 5,
+      "Wisdom": 2
+    },
+    "skillsText": "Athletics +4, Deception +4",
+    "sensesText": "Passive Perception 10",
+    "languagesText": "Any two languages",
+    "challenge": 2,
+    "experience": 450,
+    "attacksPerAction": 3,
+    "traits": [
+      {
+        "id": "bandit-captain-multiattack",
+        "name": "Multiattack",
+        "level": 1,
+        "text": "Two scimitar attacks and one dagger attack, or two thrown daggers."
+      }
+    ],
+    "actions": [
+      {
+        "id": "bandit-captain-scimitar",
+        "name": "Scimitar",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 5,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+3",
+            "type": "slashing"
+          }
+        ]
+      },
+      {
+        "id": "bandit-captain-dagger",
+        "name": "Dagger",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 5,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d4+3",
+            "type": "piercing"
+          }
+        ]
+      },
+      {
+        "id": "bandit-captain-dagger-thrown",
+        "name": "Dagger (thrown)",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 5,
+        "rangeFeet": 20,
+        "longRangeFeet": 60,
+        "isRanged": true,
+        "damage": [
+          {
+            "dice": "1d4+3",
+            "type": "piercing"
+          }
+        ]
+      },
+      {
+        "id": "bandit-captain-parry",
+        "name": "Parry",
+        "text": "+2 AC against one melee attack that would hit it. It must see the attacker and wield a melee weapon. The bonus applies to that attack only.",
+        "cost": "Reaction",
+        "automation": "Assisted",
+        "rangeFeet": 0,
+        "isSelfOnly": true,
+        "trigger": "WhenHit",
+        "armorClassBonus": 2
+      }
+    ]
+  },
+  {
+    "id": "priest",
+    "name": "Priest",
+    "category": "Humanoid",
+    "text": "A spiritual leader of a temple or shrine.",
+    "size": "Medium",
+    "type": "Humanoid",
+    "alignment": "Any",
+    "armorClass": 13,
+    "hitPoints": 27,
+    "hitDice": "5d8+5",
+    "speed": 25,
+    "speedText": "25 ft.",
+    "abilities": {
+      "strength": 10,
+      "dexterity": 10,
+      "constitution": 12,
+      "intelligence": 13,
+      "wisdom": 16,
+      "charisma": 13
+    },
+    "skillsText": "Medicine +7, Persuasion +3, Religion +4",
+    "sensesText": "Passive Perception 13",
+    "languagesText": "Any two languages",
+    "challenge": 2,
+    "experience": 450,
+    "attacksPerAction": 1,
+    "traits": [
+      {
+        "id": "priest-divine-eminence",
+        "name": "Divine Eminence",
+        "level": 1,
+        "text": "As a bonus action, spend a spell slot: melee weapon hits deal an extra 3d6 radiant damage until the end of the turn, +1d6 per slot level above 1st."
+      },
+      {
+        "id": "priest-spellcasting",
+        "name": "Spellcasting",
+        "level": 1,
+        "text": "5th-level caster, Wisdom, spell save DC 13, +5 to hit. Cantrips: light, sacred flame, thaumaturgy. 1st level (4 slots): cure wounds, guiding bolt, sanctuary. 2nd (3): lesser restoration, spiritual weapon. 3rd (2): dispel magic, spirit guardians."
+      }
+    ],
+    "actions": [
+      {
+        "id": "priest-mace",
+        "name": "Mace",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 2,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6",
+            "type": "bludgeoning"
+          }
+        ]
+      },
+      {
+        "id": "priest-sacred-flame",
+        "name": "Sacred Flame",
+        "cost": "Action",
+        "automation": "Full",
+        "isSpell": true,
+        "rangeFeet": 60,
+        "save": {
+          "ability": "Dexterity",
+          "dc": 13
+        },
+        "damage": [
+          {
+            "dice": "2d8",
+            "type": "radiant"
+          }
+        ]
+      },
+      {
+        "id": "priest-guiding-bolt",
+        "name": "Guiding Bolt",
+        "text": "1st-level spell, 4 slots per day. The next attack roll against the target has advantage.",
+        "cost": "Action",
+        "automation": "Full",
+        "isSpell": true,
+        "isAttack": true,
+        "attackBonus": 5,
+        "rangeFeet": 120,
+        "isRanged": true,
+        "damage": [
+          {
+            "dice": "4d6",
+            "type": "radiant"
+          }
+        ],
+        "spellLevel": 1
+      },
+      {
+        "id": "priest-cure-wounds",
+        "name": "Cure Wounds",
+        "text": "1st-level spell, 4 slots per day.",
+        "cost": "Action",
+        "automation": "Full",
+        "isSpell": true,
+        "rangeFeet": 5,
+        "healing": "1d8+3",
+        "spellLevel": 1
+      },
+      {
+        "id": "priest-spiritual-weapon",
+        "name": "Spiritual Weapon",
+        "text": "2nd-level spell, 3 slots per day. Lasts 1 minute; repeat the attack as a bonus action.",
+        "cost": "BonusAction",
+        "automation": "Full",
+        "isSpell": true,
+        "isAttack": true,
+        "attackBonus": 5,
+        "rangeFeet": 60,
+        "damage": [
+          {
+            "dice": "1d8+3",
+            "type": "force"
+          }
+        ],
+        "spellLevel": 2
+      },
+      {
+        "id": "priest-spirit-guardians",
+        "name": "Spirit Guardians",
+        "text": "3rd-level spell, 2 slots per day. Creatures that enter within 15 feet or start their turn there take 3d8 radiant or necrotic damage, half on a DC 13 Wisdom save.",
+        "cost": "Action",
+        "automation": "Text",
+        "isSpell": true,
+        "rangeFeet": 15,
+        "area": {
+          "shape": "Sphere",
+          "feet": 15
+        },
+        "isSelfOnly": true,
+        "spellLevel": 3,
+        "needsConcentration": true
+      }
+    ]
+  },
+  {
+    "id": "owlbear",
+    "name": "Owlbear",
+    "category": "Monstrosity",
+    "text": "A foul-tempered cross between bear and owl.",
+    "size": "Large",
+    "type": "Monstrosity",
+    "alignment": "Unaligned",
+    "armorClass": 13,
+    "hitPoints": 59,
+    "hitDice": "7d10+21",
+    "speed": 40,
+    "speedText": "40 ft.",
+    "abilities": {
+      "strength": 20,
+      "dexterity": 12,
+      "constitution": 17,
+      "intelligence": 3,
+      "wisdom": 12,
+      "charisma": 7
+    },
+    "skillsText": "Perception +3",
+    "sensesText": "Darkvision 60 ft., passive Perception 13",
+    "challenge": 3,
+    "experience": 700,
+    "attacksPerAction": 2,
+    "traits": [
+      {
+        "id": "owlbear-keen-sight-and-smell",
+        "name": "Keen Sight and Smell",
+        "level": 1,
+        "text": "Advantage on Wisdom (Perception) checks that rely on sight or smell."
+      },
+      {
+        "id": "owlbear-multiattack",
+        "name": "Multiattack",
+        "level": 1,
+        "text": "One beak and one claws attack."
+      }
+    ],
+    "actions": [
+      {
+        "id": "owlbear-beak",
+        "name": "Beak",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 7,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d10+5",
+            "type": "piercing"
+          }
+        ]
+      },
+      {
+        "id": "owlbear-claws",
+        "name": "Claws",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 7,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "2d8+5",
+            "type": "slashing"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "minotaur",
+    "name": "Minotaur",
+    "category": "Monstrosity",
+    "text": "A horned hunter that is at home in mazes.",
+    "size": "Large",
+    "type": "Monstrosity",
+    "alignment": "Chaotic evil",
+    "armorClass": 14,
+    "hitPoints": 76,
+    "hitDice": "9d10+27",
+    "speed": 40,
+    "speedText": "40 ft.",
+    "abilities": {
+      "strength": 18,
+      "dexterity": 11,
+      "constitution": 16,
+      "intelligence": 6,
+      "wisdom": 16,
+      "charisma": 9
+    },
+    "skillsText": "Perception +7",
+    "sensesText": "Darkvision 60 ft., passive Perception 17",
+    "languagesText": "Abyssal",
+    "challenge": 3,
+    "experience": 700,
+    "attacksPerAction": 1,
+    "traits": [
+      {
+        "id": "minotaur-charge",
+        "name": "Charge",
+        "level": 1,
+        "text": "If it moves at least 10 feet straight toward a target and then hits it with a gore attack on the same turn, the target takes an extra 2d8 piercing damage and must succeed on a DC 14 Strength save or be pushed up to 10 feet and knocked prone."
+      },
+      {
+        "id": "minotaur-labyrinthine-recall",
+        "name": "Labyrinthine Recall",
+        "level": 1,
+        "text": "Remembers every path it has travelled."
+      },
+      {
+        "id": "minotaur-reckless",
+        "name": "Reckless",
+        "level": 1,
+        "text": "At the start of its turn it can gain advantage on melee weapon attacks this turn; attacks against it then have advantage until its next turn."
+      }
+    ],
+    "actions": [
+      {
+        "id": "minotaur-greataxe",
+        "name": "Greataxe",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 6,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "2d12+4",
+            "type": "slashing"
+          }
+        ]
+      },
+      {
+        "id": "minotaur-gore",
+        "name": "Gore",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 6,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "2d8+4",
+            "type": "piercing"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "wight",
+    "name": "Wight",
+    "category": "Undead",
+    "text": "A fallen warrior that still commands the dead.",
+    "size": "Medium",
+    "type": "Undead",
+    "alignment": "Neutral evil",
+    "armorClass": 14,
+    "hitPoints": 45,
+    "hitDice": "6d8+18",
+    "speed": 30,
+    "speedText": "30 ft.",
+    "abilities": {
+      "strength": 15,
+      "dexterity": 14,
+      "constitution": 16,
+      "intelligence": 10,
+      "wisdom": 13,
+      "charisma": 15
+    },
+    "skillsText": "Perception +3, Stealth +4",
+    "sensesText": "Darkvision 60 ft., passive Perception 13",
+    "languagesText": "The languages it knew in life",
+    "resistances": ["necrotic", "bludgeoning, piercing and slashing from nonmagical attacks that are not silvered"],
+    "immunities": ["poison"],
+    "conditionImmunities": ["exhaustion", "poisoned"],
+    "challenge": 3,
+    "experience": 700,
+    "attacksPerAction": 2,
+    "traits": [
+      {
+        "id": "wight-sunlight-sensitivity",
+        "name": "Sunlight Sensitivity",
+        "level": 1,
+        "text": "In sunlight, disadvantage on attack rolls and on Wisdom (Perception) checks that rely on sight."
+      },
+      {
+        "id": "wight-multiattack",
+        "name": "Multiattack",
+        "level": 1,
+        "text": "Two longsword or two longbow attacks. Life Drain can replace one longsword attack."
+      }
+    ],
+    "actions": [
+      {
+        "id": "wight-longsword",
+        "name": "Longsword",
+        "text": "1d10+2 slashing with two hands.",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 4,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d8+2",
+            "type": "slashing"
+          }
+        ]
+      },
+      {
+        "id": "wight-longbow",
+        "name": "Longbow",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 4,
+        "rangeFeet": 150,
+        "longRangeFeet": 600,
+        "isRanged": true,
+        "damage": [
+          {
+            "dice": "1d8+2",
+            "type": "piercing"
+          }
+        ]
+      },
+      {
+        "id": "wight-life-drain",
+        "name": "Life Drain",
+        "text": "On a hit: DC 13 Constitution save or the target's hit point maximum drops by the damage taken until a long rest. It dies if this reduces the maximum to 0; a humanoid then rises as a zombie after 24 hours.",
+        "cost": "Action",
+        "automation": "Assisted",
+        "isAttack": true,
+        "attackBonus": 4,
+        "rangeFeet": 5,
+        "save": {
+          "ability": "Constitution",
+          "dc": 13
+        },
+        "damage": [
+          {
+            "dice": "1d6+2",
+            "type": "necrotic"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "basilisk",
+    "name": "Basilisk",
+    "category": "Monstrosity",
+    "text": "An eight-legged reptile whose gaze turns flesh to stone.",
+    "size": "Medium",
+    "type": "Monstrosity",
+    "alignment": "Unaligned",
+    "armorClass": 15,
+    "hitPoints": 52,
+    "hitDice": "8d8+16",
+    "speed": 20,
+    "speedText": "20 ft.",
+    "abilities": {
+      "strength": 16,
+      "dexterity": 8,
+      "constitution": 15,
+      "intelligence": 2,
+      "wisdom": 8,
+      "charisma": 7
+    },
+    "sensesText": "Darkvision 60 ft., passive Perception 9",
+    "challenge": 3,
+    "experience": 700,
+    "attacksPerAction": 1,
+    "actions": [
+      {
+        "id": "basilisk-bite",
+        "name": "Bite",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 5,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "2d6+3",
+            "type": "piercing"
+          },
+          {
+            "dice": "2d6",
+            "type": "poison"
+          }
+        ]
+      },
+      {
+        "id": "basilisk-petrifying-gaze",
+        "name": "Petrifying Gaze",
+        "text": "When a creature starts its turn within 30 feet and both can see each other, it makes a DC 12 Constitution save unless it averts its eyes. On a failure it begins to turn to stone and is restrained. It repeats the save at the end of its next turn: a success ends the effect, a failure petrifies it.",
+        "cost": "Free",
+        "automation": "Assisted",
+        "rangeFeet": 30,
+        "save": {
+          "ability": "Constitution",
+          "dc": 12
+        },
+        "conditions": ["restrained"]
+      }
+    ]
+  },
+  {
+    "id": "manticore",
+    "name": "Manticore",
+    "category": "Monstrosity",
+    "text": "A winged beast with a lion's body and a tail full of spikes.",
+    "size": "Large",
+    "type": "Monstrosity",
+    "alignment": "Lawful evil",
+    "armorClass": 14,
+    "hitPoints": 68,
+    "hitDice": "8d10+24",
+    "speed": 30,
+    "speedText": "30 ft., fly 50 ft.",
+    "abilities": {
+      "strength": 17,
+      "dexterity": 16,
+      "constitution": 17,
+      "intelligence": 7,
+      "wisdom": 12,
+      "charisma": 8
+    },
+    "sensesText": "Darkvision 60 ft., passive Perception 11",
+    "languagesText": "Common",
+    "challenge": 3,
+    "experience": 700,
+    "attacksPerAction": 3,
+    "traits": [
+      {
+        "id": "manticore-multiattack",
+        "name": "Multiattack",
+        "level": 1,
+        "text": "One bite and two claw attacks, or three tail spikes."
+      }
+    ],
+    "actions": [
+      {
+        "id": "manticore-bite",
+        "name": "Bite",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 5,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d8+3",
+            "type": "piercing"
+          }
+        ]
+      },
+      {
+        "id": "manticore-claw",
+        "name": "Claw",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 5,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+3",
+            "type": "slashing"
+          }
+        ]
+      },
+      {
+        "id": "manticore-tail-spike",
+        "name": "Tail Spike",
+        "text": "24 spikes; all regrow after a long rest.",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 5,
+        "rangeFeet": 100,
+        "longRangeFeet": 200,
+        "isRanged": true,
+        "damage": [
+          {
+            "dice": "1d8+3",
+            "type": "piercing"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "knight",
+    "name": "Knight",
+    "category": "Humanoid",
+    "text": "An armored warrior sworn to a lord, order or ideal.",
+    "size": "Medium",
+    "type": "Humanoid",
+    "alignment": "Any",
+    "armorClass": 18,
+    "hitPoints": 52,
+    "hitDice": "8d8+16",
+    "speed": 30,
+    "speedText": "30 ft.",
+    "abilities": {
+      "strength": 16,
+      "dexterity": 11,
+      "constitution": 14,
+      "intelligence": 11,
+      "wisdom": 11,
+      "charisma": 15
+    },
+    "saves": {
+      "Constitution": 4,
+      "Wisdom": 2
+    },
+    "sensesText": "Passive Perception 10",
+    "languagesText": "Any one language (usually Common)",
+    "challenge": 3,
+    "experience": 700,
+    "attacksPerAction": 2,
+    "traits": [
+      {
+        "id": "knight-brave",
+        "name": "Brave",
+        "level": 1,
+        "text": "Advantage on saving throws against being frightened."
+      },
+      {
+        "id": "knight-multiattack",
+        "name": "Multiattack",
+        "level": 1,
+        "text": "Two melee attacks."
+      }
+    ],
+    "actions": [
+      {
+        "id": "knight-greatsword",
+        "name": "Greatsword",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 5,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "2d6+3",
+            "type": "slashing"
+          }
+        ]
+      },
+      {
+        "id": "knight-heavy-crossbow",
+        "name": "Heavy Crossbow",
+        "text": "Only one shot per action.",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 2,
+        "rangeFeet": 100,
+        "longRangeFeet": 400,
+        "isRanged": true,
+        "damage": [
+          {
+            "dice": "1d10",
+            "type": "piercing"
+          }
+        ]
+      },
+      {
+        "id": "knight-leadership-recharges-after-a-short-or-long-rest",
+        "name": "Leadership (Recharges after a Short or Long Rest)",
+        "text": "For 1 minute, whenever a non-hostile creature within 30 feet that can hear and understand the knight makes an attack roll or saving throw, the knight can add 1d4 to it.",
+        "cost": "Action",
+        "automation": "Text",
+        "rangeFeet": 30
+      },
+      {
+        "id": "knight-parry",
+        "name": "Parry",
+        "text": "+2 AC against one melee attack that would hit it. It must see the attacker and wield a melee weapon. The bonus applies to that attack only.",
+        "cost": "Reaction",
+        "automation": "Assisted",
+        "rangeFeet": 0,
+        "isSelfOnly": true,
+        "trigger": "WhenHit",
+        "armorClassBonus": 2
+      }
+    ]
+  },
+  {
+    "id": "hell-hound",
+    "name": "Hell Hound",
+    "category": "Fiend",
+    "text": "A fire-breathing hound from the lower planes.",
+    "size": "Medium",
+    "type": "Fiend",
+    "alignment": "Lawful evil",
+    "armorClass": 15,
+    "hitPoints": 45,
+    "hitDice": "7d8+14",
+    "speed": 50,
+    "speedText": "50 ft.",
+    "abilities": {
+      "strength": 17,
+      "dexterity": 12,
+      "constitution": 14,
+      "intelligence": 6,
+      "wisdom": 13,
+      "charisma": 6
+    },
+    "skillsText": "Perception +5",
+    "sensesText": "Darkvision 60 ft., passive Perception 15",
+    "languagesText": "Understands Infernal but cannot speak",
+    "immunities": ["fire"],
+    "challenge": 3,
+    "experience": 700,
+    "attacksPerAction": 1,
+    "traits": [
+      {
+        "id": "hell-hound-keen-hearing-and-smell",
+        "name": "Keen Hearing and Smell",
+        "level": 1,
+        "text": "Advantage on Wisdom (Perception) checks that rely on hearing or smell."
+      },
+      {
+        "id": "hell-hound-pack-tactics",
+        "name": "Pack Tactics",
+        "level": 1,
+        "text": "Advantage on attack rolls against a creature if an ally that is not incapacitated is within 5 feet of it."
+      }
+    ],
+    "actions": [
+      {
+        "id": "hell-hound-bite",
+        "name": "Bite",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 5,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d8+3",
+            "type": "piercing"
+          },
+          {
+            "dice": "2d6",
+            "type": "fire"
+          }
+        ]
+      },
+      {
+        "id": "hell-hound-fire-breath-recharge-5-6",
+        "name": "Fire Breath (Recharge 5–6)",
+        "text": "Each creature in a 15-foot cone takes 6d6 fire damage, half on a DC 12 Dexterity save.",
+        "cost": "Action",
+        "automation": "Full",
+        "rangeFeet": 15,
+        "save": {
+          "ability": "Dexterity",
+          "dc": 12,
+          "halvesDamage": true
+        },
+        "damage": [
+          {
+            "dice": "6d6",
+            "type": "fire"
+          }
+        ],
+        "area": {
+          "shape": "Cone",
+          "feet": 15
+        }
+      }
+    ]
+  },
+  {
+    "id": "mummy",
+    "name": "Mummy",
+    "category": "Undead",
+    "text": "An embalmed guardian bound to its tomb by a curse.",
+    "size": "Medium",
+    "type": "Undead",
+    "alignment": "Lawful evil",
+    "armorClass": 11,
+    "hitPoints": 58,
+    "hitDice": "9d8+18",
+    "speed": 20,
+    "speedText": "20 ft.",
+    "abilities": {
+      "strength": 16,
+      "dexterity": 8,
+      "constitution": 15,
+      "intelligence": 6,
+      "wisdom": 10,
+      "charisma": 12
+    },
+    "saves": {
+      "Wisdom": 2
+    },
+    "sensesText": "Darkvision 60 ft., passive Perception 10",
+    "languagesText": "The languages it knew in life",
+    "resistances": ["bludgeoning, piercing and slashing from nonmagical attacks"],
+    "vulnerabilities": ["fire"],
+    "immunities": ["necrotic", "poison"],
+    "conditionImmunities": ["charmed", "exhaustion", "frightened", "paralyzed", "poisoned"],
+    "challenge": 3,
+    "experience": 700,
+    "attacksPerAction": 1,
+    "traits": [
+      {
+        "id": "mummy-multiattack",
+        "name": "Multiattack",
+        "level": 1,
+        "text": "One Dreadful Glare and one rotting fist attack."
+      }
+    ],
+    "actions": [
+      {
+        "id": "mummy-rotting-fist",
+        "name": "Rotting Fist",
+        "text": "On a hit: DC 12 Constitution save or cursed with mummy rot. The target cannot regain hit points, and its hit point maximum drops by 3d6 every 24 hours. It turns to dust if the maximum reaches 0. Remove curse or similar magic ends it.",
+        "cost": "Action",
+        "automation": "Assisted",
+        "isAttack": true,
+        "attackBonus": 5,
+        "rangeFeet": 5,
+        "save": {
+          "ability": "Constitution",
+          "dc": 12
+        },
+        "damage": [
+          {
+            "dice": "2d6+3",
+            "type": "bludgeoning"
+          },
+          {
+            "dice": "3d6",
+            "type": "necrotic"
+          }
+        ]
+      },
+      {
+        "id": "mummy-dreadful-glare",
+        "name": "Dreadful Glare",
+        "text": "Used together with one fist attack. One creature within 60 feet that can see the mummy makes a DC 11 Wisdom save or is frightened until the end of the mummy's next turn; if it fails by 5 or more it is also paralyzed. A success gives immunity to this glare for 24 hours.",
+        "cost": "BonusAction",
+        "automation": "Assisted",
+        "rangeFeet": 60,
+        "save": {
+          "ability": "Wisdom",
+          "dc": 11
+        },
+        "conditions": ["frightened"]
+      }
+    ]
+  },
+  {
+    "id": "werewolf",
+    "name": "Werewolf",
+    "category": "Humanoid",
+    "text": "A cursed shapeshifter that hunts as a wolf.",
+    "size": "Medium",
+    "type": "Humanoid",
+    "alignment": "Chaotic evil",
+    "armorClass": 12,
+    "hitPoints": 58,
+    "hitDice": "9d8+18",
+    "speed": 40,
+    "speedText": "30 ft. (40 ft. in wolf form)",
+    "abilities": {
+      "strength": 15,
+      "dexterity": 13,
+      "constitution": 14,
+      "intelligence": 10,
+      "wisdom": 11,
+      "charisma": 10
+    },
+    "skillsText": "Perception +4, Stealth +3",
+    "sensesText": "Passive Perception 14",
+    "languagesText": "Common (not in wolf form)",
+    "immunities": ["bludgeoning, piercing and slashing from nonmagical attacks that are not silvered"],
+    "challenge": 3,
+    "experience": 700,
+    "attacksPerAction": 2,
+    "traits": [
+      {
+        "id": "werewolf-shapechanger",
+        "name": "Shapechanger",
+        "level": 1,
+        "text": "Can use its action to turn into a wolf-humanoid hybrid, a wolf or its humanoid form. The values shown are for the hybrid and wolf form."
+      },
+      {
+        "id": "werewolf-keen-hearing-and-smell",
+        "name": "Keen Hearing and Smell",
+        "level": 1,
+        "text": "Advantage on Wisdom (Perception) checks that rely on hearing or smell."
+      },
+      {
+        "id": "werewolf-multiattack",
+        "name": "Multiattack",
+        "level": 1,
+        "text": "In hybrid form: one bite and one claws attack. In humanoid form it makes two spear attacks (+4, 1d6+2 piercing)."
+      }
+    ],
+    "actions": [
+      {
+        "id": "werewolf-bite",
+        "name": "Bite",
+        "text": "Wolf or hybrid form. A humanoid that is hit makes a DC 12 Constitution save or is cursed with lycanthropy.",
+        "cost": "Action",
+        "automation": "Assisted",
+        "isAttack": true,
+        "attackBonus": 4,
+        "rangeFeet": 5,
+        "save": {
+          "ability": "Constitution",
+          "dc": 12
+        },
+        "damage": [
+          {
+            "dice": "1d8+2",
+            "type": "piercing"
+          }
+        ]
+      },
+      {
+        "id": "werewolf-claws",
+        "name": "Claws",
+        "text": "Hybrid form only.",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 4,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "2d4+2",
+            "type": "slashing"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ghost",
+    "name": "Ghost",
+    "category": "Undead",
+    "text": "A soul held back by unfinished business.",
+    "size": "Medium",
+    "type": "Undead",
+    "alignment": "Any",
+    "armorClass": 11,
+    "hitPoints": 45,
+    "hitDice": "10d8",
+    "speed": 40,
+    "speedText": "0 ft., fly 40 ft. (hover)",
+    "abilities": {
+      "strength": 7,
+      "dexterity": 13,
+      "constitution": 10,
+      "intelligence": 10,
+      "wisdom": 12,
+      "charisma": 17
+    },
+    "sensesText": "Darkvision 60 ft., passive Perception 11",
+    "languagesText": "The languages it knew in life",
+    "resistances": ["acid", "fire", "lightning", "thunder", "bludgeoning, piercing and slashing from nonmagical attacks"],
+    "immunities": ["cold", "necrotic", "poison"],
+    "conditionImmunities": [
+      "charmed",
+      "exhaustion",
+      "frightened",
+      "grappled",
+      "paralyzed",
+      "petrified",
+      "poisoned",
+      "prone",
+      "restrained"
+    ],
+    "challenge": 4,
+    "experience": 1100,
+    "attacksPerAction": 1,
+    "traits": [
+      {
+        "id": "ghost-ethereal-sight",
+        "name": "Ethereal Sight",
+        "level": 1,
+        "text": "Sees 60 feet into the Ethereal Plane."
+      },
+      {
+        "id": "ghost-incorporeal-movement",
+        "name": "Incorporeal Movement",
+        "level": 1,
+        "text": "Moves through creatures and objects as if they were difficult terrain; takes 1d10 force damage if it ends its turn inside an object."
+      }
+    ],
+    "actions": [
+      {
+        "id": "ghost-withering-touch",
+        "name": "Withering Touch",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 5,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "4d6+3",
+            "type": "necrotic"
+          }
+        ]
+      },
+      {
+        "id": "ghost-horrifying-visage",
+        "name": "Horrifying Visage",
+        "text": "Each creature within 60 feet that is not undead and can see the ghost makes a DC 13 Wisdom save or is frightened for 1 minute. Failing by 5 or more also ages it 1d4 × 10 years. It repeats the save at the end of each of its turns. A success gives immunity to this ghost's visage for 24 hours.",
+        "cost": "Action",
+        "automation": "Full",
+        "rangeFeet": 60,
+        "save": {
+          "ability": "Wisdom",
+          "dc": 13
+        },
+        "area": {
+          "shape": "Sphere",
+          "feet": 60
+        },
+        "isSelfOnly": true,
+        "conditions": ["frightened"]
+      },
+      {
+        "id": "ghost-possession-recharge-6",
+        "name": "Possession (Recharge 6)",
+        "text": "One humanoid within 5 feet makes a DC 13 Charisma save or is possessed: the ghost vanishes and controls the body, whose own mind is incapacitated but aware. It ends when the body drops to 0 hit points, the ghost leaves as a bonus action or it is turned.",
+        "cost": "Action",
+        "automation": "Assisted",
+        "rangeFeet": 5,
+        "save": {
+          "ability": "Charisma",
+          "dc": 13
+        }
+      },
+      {
+        "id": "ghost-etherealness",
+        "name": "Etherealness",
+        "text": "Enters the Ethereal Plane from the Material Plane, or returns.",
+        "cost": "Action",
+        "automation": "Text",
+        "rangeFeet": 0,
+        "isSelfOnly": true
+      }
+    ]
+  },
+  {
+    "id": "troll",
+    "name": "Troll",
+    "category": "Giant",
+    "text": "A gangly, always hungry giant whose wounds close by themselves.",
+    "size": "Large",
+    "type": "Giant",
+    "alignment": "Chaotic evil",
+    "armorClass": 15,
+    "hitPoints": 84,
+    "hitDice": "8d10+40",
+    "speed": 30,
+    "speedText": "30 ft.",
+    "abilities": {
+      "strength": 18,
+      "dexterity": 13,
+      "constitution": 20,
+      "intelligence": 7,
+      "wisdom": 9,
+      "charisma": 7
+    },
+    "skillsText": "Perception +2",
+    "sensesText": "Darkvision 60 ft., passive Perception 12",
+    "languagesText": "Giant",
+    "challenge": 5,
+    "experience": 1800,
+    "attacksPerAction": 3,
+    "traits": [
+      {
+        "id": "troll-keen-smell",
+        "name": "Keen Smell",
+        "level": 1,
+        "text": "Advantage on Wisdom (Perception) checks that rely on smell."
+      },
+      {
+        "id": "troll-regeneration",
+        "name": "Regeneration",
+        "level": 1,
+        "text": "Regains 10 hit points at the start of its turn, unless it took acid or fire damage since its last one. It dies only if it starts its turn with 0 hit points and does not regenerate."
+      },
+      {
+        "id": "troll-multiattack",
+        "name": "Multiattack",
+        "level": 1,
+        "text": "One bite and two claw attacks."
+      }
+    ],
+    "actions": [
+      {
+        "id": "troll-bite",
+        "name": "Bite",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 7,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+4",
+            "type": "piercing"
+          }
+        ]
+      },
+      {
+        "id": "troll-claw",
+        "name": "Claw",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 7,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "2d6+4",
+            "type": "slashing"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "hill-giant",
+    "name": "Hill Giant",
+    "category": "Giant",
+    "text": "A selfish, simple giant that takes what it wants.",
+    "size": "Huge",
+    "type": "Giant",
+    "alignment": "Chaotic evil",
+    "armorClass": 13,
+    "hitPoints": 105,
+    "hitDice": "10d12+40",
+    "speed": 40,
+    "speedText": "40 ft.",
+    "abilities": {
+      "strength": 21,
+      "dexterity": 8,
+      "constitution": 19,
+      "intelligence": 5,
+      "wisdom": 9,
+      "charisma": 6
+    },
+    "skillsText": "Perception +2",
+    "sensesText": "Passive Perception 12",
+    "languagesText": "Giant",
+    "challenge": 5,
+    "experience": 1800,
+    "attacksPerAction": 2,
+    "traits": [
+      {
+        "id": "hill-giant-multiattack",
+        "name": "Multiattack",
+        "level": 1,
+        "text": "Two greatclub attacks."
+      }
+    ],
+    "actions": [
+      {
+        "id": "hill-giant-greatclub",
+        "name": "Greatclub",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 8,
+        "rangeFeet": 10,
+        "damage": [
+          {
+            "dice": "3d8+5",
+            "type": "bludgeoning"
+          }
+        ]
+      },
+      {
+        "id": "hill-giant-rock",
+        "name": "Rock",
+        "text": "Only one rock per action.",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 8,
+        "rangeFeet": 60,
+        "longRangeFeet": 240,
+        "isRanged": true,
+        "damage": [
+          {
+            "dice": "3d10+5",
+            "type": "bludgeoning"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "earth-elemental",
+    "name": "Earth Elemental",
+    "category": "Elemental",
+    "text": "A walking mass of rock and soil.",
+    "size": "Large",
+    "type": "Elemental",
+    "alignment": "Neutral",
+    "armorClass": 17,
+    "hitPoints": 126,
+    "hitDice": "12d10+60",
+    "speed": 30,
+    "speedText": "30 ft., burrow 30 ft.",
+    "abilities": {
+      "strength": 20,
+      "dexterity": 8,
+      "constitution": 20,
+      "intelligence": 5,
+      "wisdom": 10,
+      "charisma": 5
+    },
+    "sensesText": "Darkvision 60 ft., tremorsense 60 ft., passive Perception 10",
+    "languagesText": "Terran",
+    "resistances": ["bludgeoning, piercing and slashing from nonmagical attacks"],
+    "vulnerabilities": ["thunder"],
+    "immunities": ["poison"],
+    "conditionImmunities": ["exhaustion", "paralyzed", "petrified", "poisoned", "unconscious"],
+    "challenge": 5,
+    "experience": 1800,
+    "attacksPerAction": 2,
+    "traits": [
+      {
+        "id": "earth-elemental-earth-glide",
+        "name": "Earth Glide",
+        "level": 1,
+        "text": "Burrows through nonmagical, unworked earth and stone without disturbing it."
+      },
+      {
+        "id": "earth-elemental-siege-monster",
+        "name": "Siege Monster",
+        "level": 1,
+        "text": "Deals double damage to objects and structures."
+      },
+      {
+        "id": "earth-elemental-multiattack",
+        "name": "Multiattack",
+        "level": 1,
+        "text": "Two slam attacks."
+      }
+    ],
+    "actions": [
+      {
+        "id": "earth-elemental-slam",
+        "name": "Slam",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 8,
+        "rangeFeet": 10,
+        "damage": [
+          {
+            "dice": "2d8+5",
+            "type": "bludgeoning"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "fire-elemental",
+    "name": "Fire Elemental",
+    "category": "Elemental",
+    "text": "A roaming blaze with a will of its own.",
+    "size": "Large",
+    "type": "Elemental",
+    "alignment": "Neutral",
+    "armorClass": 13,
+    "hitPoints": 102,
+    "hitDice": "12d10+36",
+    "speed": 50,
+    "speedText": "50 ft.",
+    "abilities": {
+      "strength": 10,
+      "dexterity": 17,
+      "constitution": 16,
+      "intelligence": 6,
+      "wisdom": 10,
+      "charisma": 7
+    },
+    "sensesText": "Darkvision 60 ft., passive Perception 10",
+    "languagesText": "Ignan",
+    "resistances": ["bludgeoning, piercing and slashing from nonmagical attacks"],
+    "immunities": ["fire", "poison"],
+    "conditionImmunities": ["exhaustion", "grappled", "paralyzed", "petrified", "poisoned", "prone", "restrained", "unconscious"],
+    "challenge": 5,
+    "experience": 1800,
+    "attacksPerAction": 2,
+    "traits": [
+      {
+        "id": "fire-elemental-fire-form",
+        "name": "Fire Form",
+        "level": 1,
+        "text": "Moves through a space as narrow as 1 inch and can enter a hostile creature's space. A creature that touches it or hits it in melee within 5 feet takes 1d10 fire damage. The first time it enters a creature's space on a turn, that creature takes 1d10 fire damage and ignites."
+      },
+      {
+        "id": "fire-elemental-illumination",
+        "name": "Illumination",
+        "level": 1,
+        "text": "Bright light for 30 feet, dim light for 30 more."
+      },
+      {
+        "id": "fire-elemental-water-susceptibility",
+        "name": "Water Susceptibility",
+        "level": 1,
+        "text": "Takes 1 cold damage per 5 feet moved in water or per gallon of water splashed on it."
+      },
+      {
+        "id": "fire-elemental-multiattack",
+        "name": "Multiattack",
+        "level": 1,
+        "text": "Two touch attacks."
+      }
+    ],
+    "actions": [
+      {
+        "id": "fire-elemental-touch",
+        "name": "Touch",
+        "text": "A creature or flammable object ignites and takes 1d10 fire damage at the start of each of its turns until someone uses an action to put out the fire.",
+        "cost": "Action",
+        "automation": "Assisted",
+        "isAttack": true,
+        "attackBonus": 6,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "2d6+3",
+            "type": "fire"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "shambling-mound",
+    "name": "Shambling Mound",
+    "category": "Plant",
+    "text": "A heap of rotting plants that swallows its victims.",
+    "size": "Large",
+    "type": "Plant",
+    "alignment": "Unaligned",
+    "armorClass": 15,
+    "hitPoints": 136,
+    "hitDice": "16d10+48",
+    "speed": 20,
+    "speedText": "20 ft., swim 20 ft.",
+    "abilities": {
+      "strength": 18,
+      "dexterity": 8,
+      "constitution": 16,
+      "intelligence": 5,
+      "wisdom": 10,
+      "charisma": 5
+    },
+    "skillsText": "Stealth +2",
+    "sensesText": "Blindsight 60 ft. (blind beyond), passive Perception 10",
+    "resistances": ["cold", "fire"],
+    "immunities": ["lightning"],
+    "conditionImmunities": ["blinded", "deafened", "exhaustion"],
+    "challenge": 5,
+    "experience": 1800,
+    "attacksPerAction": 2,
+    "traits": [
+      {
+        "id": "shambling-mound-lightning-absorption",
+        "name": "Lightning Absorption",
+        "level": 1,
+        "text": "Lightning damage does no harm and restores that many hit points instead."
+      },
+      {
+        "id": "shambling-mound-multiattack",
+        "name": "Multiattack",
+        "level": 1,
+        "text": "Two slam attacks. If both hit the same Medium or smaller target, it uses Engulf on it."
+      }
+    ],
+    "actions": [
+      {
+        "id": "shambling-mound-slam",
+        "name": "Slam",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 7,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "2d8+4",
+            "type": "bludgeoning"
+          }
+        ]
+      },
+      {
+        "id": "shambling-mound-engulf",
+        "name": "Engulf",
+        "text": "If both slams hit the same Medium or smaller creature, it is grappled (escape DC 14), blinded, restrained and cannot breathe; set these conditions by hand. At the start of each of the mound's turns use this action: the engulfed creature makes a DC 14 Constitution save or takes 2d8+4 bludgeoning damage. One creature at a time.",
+        "cost": "Free",
+        "automation": "Assisted",
+        "rangeFeet": 5,
+        "save": {
+          "ability": "Constitution",
+          "dc": 14
+        },
+        "damage": [
+          {
+            "dice": "2d8+4",
+            "type": "bludgeoning"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mage",
+    "name": "Mage",
+    "category": "Humanoid",
+    "text": "A seasoned spellcaster with a taste for power or knowledge.",
+    "size": "Medium",
+    "type": "Humanoid",
+    "alignment": "Any",
+    "armorClass": 12,
+    "hitPoints": 40,
+    "hitDice": "9d8",
+    "speed": 30,
+    "speedText": "30 ft.",
+    "abilities": {
+      "strength": 9,
+      "dexterity": 14,
+      "constitution": 11,
+      "intelligence": 17,
+      "wisdom": 12,
+      "charisma": 11
+    },
+    "saves": {
+      "Intelligence": 6,
+      "Wisdom": 4
+    },
+    "skillsText": "Arcana +6, History +6",
+    "sensesText": "Passive Perception 11",
+    "languagesText": "Any four languages",
+    "challenge": 6,
+    "experience": 2300,
+    "attacksPerAction": 1,
+    "traits": [
+      {
+        "id": "mage-spellcasting",
+        "name": "Spellcasting",
+        "level": 1,
+        "text": "9th-level caster, Intelligence, spell save DC 14, +6 to hit. Cantrips: fire bolt, light, mage hand, prestidigitation. 1st level (4 slots): detect magic, mage armor, magic missile, shield. 2nd (3): misty step, suggestion. 3rd (3): counterspell, fireball, fly. 4th (3): greater invisibility, ice storm. 5th (1): cone of cold."
+      },
+      {
+        "id": "mage-mage-armor",
+        "name": "Mage Armor",
+        "level": 1,
+        "text": "AC is 15 while mage armor is active."
+      }
+    ],
+    "actions": [
+      {
+        "id": "mage-dagger",
+        "name": "Dagger",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 5,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d4+2",
+            "type": "piercing"
+          }
+        ]
+      },
+      {
+        "id": "mage-dagger-thrown",
+        "name": "Dagger (thrown)",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 5,
+        "rangeFeet": 20,
+        "longRangeFeet": 60,
+        "isRanged": true,
+        "damage": [
+          {
+            "dice": "1d4+2",
+            "type": "piercing"
+          }
+        ]
+      },
+      {
+        "id": "mage-fire-bolt",
+        "name": "Fire Bolt",
+        "cost": "Action",
+        "automation": "Full",
+        "isSpell": true,
+        "isAttack": true,
+        "attackBonus": 6,
+        "rangeFeet": 120,
+        "isRanged": true,
+        "damage": [
+          {
+            "dice": "2d10",
+            "type": "fire"
+          }
+        ]
+      },
+      {
+        "id": "mage-magic-missile",
+        "name": "Magic Missile",
+        "text": "1st-level spell, 4 slots per day. Three darts that always hit, 1d4+1 each; they can be split among targets.",
+        "cost": "Action",
+        "automation": "Assisted",
+        "isSpell": true,
+        "rangeFeet": 120,
+        "damage": [
+          {
+            "dice": "3d4+3",
+            "type": "force"
+          }
+        ],
+        "spellLevel": 1
+      },
+      {
+        "id": "mage-shield",
+        "name": "Shield",
+        "text": "1st-level spell, 4 slots per day. +5 AC until the start of its next turn.",
+        "cost": "Reaction",
+        "automation": "Full",
+        "isSpell": true,
+        "rangeFeet": 0,
+        "isSelfOnly": true,
+        "trigger": "WhenHit",
+        "armorClassBonus": 5,
+        "spellLevel": 1
+      },
+      {
+        "id": "mage-misty-step",
+        "name": "Misty Step",
+        "text": "2nd-level spell, 3 slots per day. Teleport up to 30 feet.",
+        "cost": "BonusAction",
+        "automation": "Text",
+        "isSpell": true,
+        "rangeFeet": 0,
+        "isSelfOnly": true,
+        "spellLevel": 2
+      },
+      {
+        "id": "mage-fireball",
+        "name": "Fireball",
+        "text": "3rd-level spell, 3 slots per day.",
+        "cost": "Action",
+        "automation": "Full",
+        "isSpell": true,
+        "rangeFeet": 150,
+        "save": {
+          "ability": "Dexterity",
+          "dc": 14,
+          "halvesDamage": true
+        },
+        "damage": [
+          {
+            "dice": "8d6",
+            "type": "fire"
+          }
+        ],
+        "area": {
+          "shape": "Sphere",
+          "feet": 20
+        },
+        "spellLevel": 3
+      },
+      {
+        "id": "mage-counterspell",
+        "name": "Counterspell",
+        "text": "3rd-level spell, 3 slots per day. Stops a spell of 3rd level or lower; otherwise a check with +3 against DC 10 + the spell's level.",
+        "cost": "Reaction",
+        "automation": "Text",
+        "isSpell": true,
+        "rangeFeet": 60,
+        "spellLevel": 3
+      },
+      {
+        "id": "mage-ice-storm",
+        "name": "Ice Storm",
+        "text": "4th-level spell, 3 slots per day.",
+        "cost": "Action",
+        "automation": "Full",
+        "isSpell": true,
+        "rangeFeet": 300,
+        "save": {
+          "ability": "Dexterity",
+          "dc": 14,
+          "halvesDamage": true
+        },
+        "damage": [
+          {
+            "dice": "2d8",
+            "type": "bludgeoning"
+          },
+          {
+            "dice": "4d6",
+            "type": "cold"
+          }
+        ],
+        "area": {
+          "shape": "Sphere",
+          "feet": 20
+        },
+        "spellLevel": 4
+      },
+      {
+        "id": "mage-greater-invisibility",
+        "name": "Greater Invisibility",
+        "text": "4th-level spell, 3 slots per day.",
+        "cost": "Action",
+        "automation": "Full",
+        "isSpell": true,
+        "rangeFeet": 5,
+        "conditions": ["invisible"],
+        "spellLevel": 4,
+        "needsConcentration": true
+      },
+      {
+        "id": "mage-cone-of-cold",
+        "name": "Cone of Cold",
+        "text": "5th-level spell, 1 slot per day.",
+        "cost": "Action",
+        "automation": "Full",
+        "isSpell": true,
+        "rangeFeet": 60,
+        "save": {
+          "ability": "Constitution",
+          "dc": 14,
+          "halvesDamage": true
+        },
+        "damage": [
+          {
+            "dice": "8d8",
+            "type": "cold"
+          }
+        ],
+        "area": {
+          "shape": "Cone",
+          "feet": 60
+        },
+        "spellLevel": 5
+      }
+    ]
+  },
+  {
+    "id": "wyvern",
+    "name": "Wyvern",
+    "category": "Dragon",
+    "text": "A two-legged dragon with a venomous tail.",
+    "size": "Large",
+    "type": "Dragon",
+    "alignment": "Unaligned",
+    "armorClass": 13,
+    "hitPoints": 110,
+    "hitDice": "13d10+39",
+    "speed": 20,
+    "speedText": "20 ft., fly 80 ft.",
+    "abilities": {
+      "strength": 19,
+      "dexterity": 10,
+      "constitution": 16,
+      "intelligence": 5,
+      "wisdom": 12,
+      "charisma": 6
+    },
+    "skillsText": "Perception +4",
+    "sensesText": "Darkvision 60 ft., passive Perception 14",
+    "challenge": 6,
+    "experience": 2300,
+    "attacksPerAction": 2,
+    "traits": [
+      {
+        "id": "wyvern-multiattack",
+        "name": "Multiattack",
+        "level": 1,
+        "text": "One bite and one stinger attack. While flying, claws can replace one of them."
+      }
+    ],
+    "actions": [
+      {
+        "id": "wyvern-bite",
+        "name": "Bite",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 7,
+        "rangeFeet": 10,
+        "damage": [
+          {
+            "dice": "2d6+4",
+            "type": "piercing"
+          }
+        ]
+      },
+      {
+        "id": "wyvern-claws",
+        "name": "Claws",
+        "text": "Can replace one attack while flying.",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 7,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "2d8+4",
+            "type": "slashing"
+          }
+        ]
+      },
+      {
+        "id": "wyvern-stinger",
+        "name": "Stinger",
+        "text": "On a hit, use \"Stinger: Poison\" against the same target.",
+        "cost": "Action",
+        "automation": "Assisted",
+        "isAttack": true,
+        "attackBonus": 7,
+        "rangeFeet": 10,
+        "damage": [
+          {
+            "dice": "2d6+4",
+            "type": "piercing"
+          }
+        ]
+      },
+      {
+        "id": "wyvern-stinger-poison",
+        "name": "Stinger: Poison",
+        "text": "Follows a stinger attack that hit.",
+        "cost": "Free",
+        "automation": "Full",
+        "rangeFeet": 10,
+        "save": {
+          "ability": "Constitution",
+          "dc": 15,
+          "halvesDamage": true
+        },
+        "damage": [
+          {
+            "dice": "7d6",
+            "type": "poison"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "young-white-dragon",
+    "name": "Young White Dragon",
+    "category": "Dragon",
+    "text": "A feral hunter of frozen lands.",
+    "size": "Large",
+    "type": "Dragon",
+    "alignment": "Chaotic evil",
+    "armorClass": 17,
+    "hitPoints": 133,
+    "hitDice": "14d10+56",
+    "speed": 40,
+    "speedText": "40 ft., burrow 20 ft., fly 80 ft., swim 40 ft.",
+    "abilities": {
+      "strength": 18,
+      "dexterity": 10,
+      "constitution": 18,
+      "intelligence": 6,
+      "wisdom": 11,
+      "charisma": 12
+    },
+    "saves": {
+      "Dexterity": 3,
+      "Constitution": 7,
+      "Wisdom": 3,
+      "Charisma": 4
+    },
+    "skillsText": "Perception +6, Stealth +3",
+    "sensesText": "Blindsight 30 ft., darkvision 120 ft., passive Perception 16",
+    "languagesText": "Common, Draconic",
+    "immunities": ["cold"],
+    "challenge": 6,
+    "experience": 2300,
+    "attacksPerAction": 3,
+    "traits": [
+      {
+        "id": "young-white-dragon-ice-walk",
+        "name": "Ice Walk",
+        "level": 1,
+        "text": "Crosses and climbs icy surfaces without a check; ice and snow cost no extra movement."
+      },
+      {
+        "id": "young-white-dragon-multiattack",
+        "name": "Multiattack",
+        "level": 1,
+        "text": "One bite and two claw attacks."
+      }
+    ],
+    "actions": [
+      {
+        "id": "young-white-dragon-bite",
+        "name": "Bite",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 7,
+        "rangeFeet": 10,
+        "damage": [
+          {
+            "dice": "2d10+4",
+            "type": "piercing"
+          },
+          {
+            "dice": "1d8",
+            "type": "cold"
+          }
+        ]
+      },
+      {
+        "id": "young-white-dragon-claw",
+        "name": "Claw",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 7,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "2d6+4",
+            "type": "slashing"
+          }
+        ]
+      },
+      {
+        "id": "young-white-dragon-cold-breath-recharge-5-6",
+        "name": "Cold Breath (Recharge 5–6)",
+        "text": "Each creature in a 30-foot cone takes 10d8 cold damage, half on a DC 15 Constitution save.",
+        "cost": "Action",
+        "automation": "Full",
+        "rangeFeet": 30,
+        "save": {
+          "ability": "Constitution",
+          "dc": 15,
+          "halvesDamage": true
+        },
+        "damage": [
+          {
+            "dice": "10d8",
+            "type": "cold"
+          }
+        ],
+        "area": {
+          "shape": "Cone",
+          "feet": 30
+        }
+      }
+    ]
+  },
+  {
+    "id": "stone-giant",
+    "name": "Stone Giant",
+    "category": "Giant",
+    "text": "A reclusive giant that treasures art and silence.",
+    "size": "Huge",
+    "type": "Giant",
+    "alignment": "Neutral",
+    "armorClass": 17,
+    "hitPoints": 126,
+    "hitDice": "11d12+55",
+    "speed": 40,
+    "speedText": "40 ft.",
+    "abilities": {
+      "strength": 23,
+      "dexterity": 15,
+      "constitution": 20,
+      "intelligence": 10,
+      "wisdom": 12,
+      "charisma": 9
+    },
+    "saves": {
+      "Dexterity": 5,
+      "Constitution": 8,
+      "Wisdom": 4
+    },
+    "skillsText": "Athletics +12, Perception +4",
+    "sensesText": "Darkvision 60 ft., passive Perception 14",
+    "languagesText": "Giant",
+    "challenge": 7,
+    "experience": 2900,
+    "attacksPerAction": 2,
+    "traits": [
+      {
+        "id": "stone-giant-stone-camouflage",
+        "name": "Stone Camouflage",
+        "level": 1,
+        "text": "Advantage on Dexterity (Stealth) checks to hide in rocky terrain."
+      },
+      {
+        "id": "stone-giant-multiattack",
+        "name": "Multiattack",
+        "level": 1,
+        "text": "Two greatclub attacks."
+      }
+    ],
+    "actions": [
+      {
+        "id": "stone-giant-greatclub",
+        "name": "Greatclub",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 9,
+        "rangeFeet": 15,
+        "damage": [
+          {
+            "dice": "3d8+6",
+            "type": "bludgeoning"
+          }
+        ]
+      },
+      {
+        "id": "stone-giant-rock",
+        "name": "Rock",
+        "text": "Only one rock per action. A creature that is hit makes a DC 17 Strength save or is knocked prone.",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 9,
+        "rangeFeet": 60,
+        "longRangeFeet": 240,
+        "isRanged": true,
+        "save": {
+          "ability": "Strength",
+          "dc": 17
+        },
+        "damage": [
+          {
+            "dice": "4d10+6",
+            "type": "bludgeoning"
+          }
+        ],
+        "conditions": ["prone"]
+      },
+      {
+        "id": "stone-giant-rock-catching",
+        "name": "Rock Catching",
+        "text": "When a rock or similar object is hurled at it, it can catch it with a DC 10 Dexterity save and takes no bludgeoning damage from it.",
+        "cost": "Reaction",
+        "automation": "Text",
+        "rangeFeet": 0,
+        "isSelfOnly": true
+      }
+    ]
+  },
+  {
+    "id": "assassin",
+    "name": "Assassin",
+    "category": "Humanoid",
+    "text": "A professional killer who works with poison.",
+    "size": "Medium",
+    "type": "Humanoid",
+    "alignment": "Any non-good",
+    "armorClass": 15,
+    "hitPoints": 78,
+    "hitDice": "12d8+24",
+    "speed": 30,
+    "speedText": "30 ft.",
+    "abilities": {
+      "strength": 11,
+      "dexterity": 16,
+      "constitution": 14,
+      "intelligence": 13,
+      "wisdom": 11,
+      "charisma": 10
+    },
+    "saves": {
+      "Dexterity": 6,
+      "Intelligence": 4
+    },
+    "skillsText": "Acrobatics +6, Deception +3, Perception +3, Stealth +9",
+    "sensesText": "Passive Perception 13",
+    "languagesText": "Thieves' cant plus any two languages",
+    "resistances": ["poison"],
+    "challenge": 8,
+    "experience": 3900,
+    "attacksPerAction": 2,
+    "traits": [
+      {
+        "id": "assassin-assassinate",
+        "name": "Assassinate",
+        "level": 1,
+        "text": "In its first turn, advantage on attacks against creatures that have not acted yet. A hit against a surprised creature is a critical hit."
+      },
+      {
+        "id": "assassin-evasion",
+        "name": "Evasion",
+        "level": 1,
+        "text": "When a Dexterity save would halve damage, it takes none on a success and half on a failure."
+      },
+      {
+        "id": "assassin-sneak-attack",
+        "name": "Sneak Attack",
+        "level": 1,
+        "text": "Once per turn, an extra 4d6 damage when it hits with advantage, or when an ally that is not incapacitated is within 5 feet of the target and it does not have disadvantage."
+      },
+      {
+        "id": "assassin-multiattack",
+        "name": "Multiattack",
+        "level": 1,
+        "text": "Two shortsword attacks."
+      }
+    ],
+    "actions": [
+      {
+        "id": "assassin-shortsword",
+        "name": "Shortsword",
+        "text": "On a hit, use \"Poisoned Blade\" against the same target.",
+        "cost": "Action",
+        "automation": "Assisted",
+        "isAttack": true,
+        "attackBonus": 6,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+3",
+            "type": "piercing"
+          }
+        ]
+      },
+      {
+        "id": "assassin-light-crossbow",
+        "name": "Light Crossbow",
+        "text": "Only one shot per action. On a hit, use \"Poisoned Blade\" against the same target.",
+        "cost": "Action",
+        "automation": "Assisted",
+        "isAttack": true,
+        "attackBonus": 6,
+        "rangeFeet": 80,
+        "longRangeFeet": 320,
+        "isRanged": true,
+        "damage": [
+          {
+            "dice": "1d8+3",
+            "type": "piercing"
+          }
+        ]
+      },
+      {
+        "id": "assassin-poisoned-blade",
+        "name": "Poisoned Blade",
+        "text": "Follows a shortsword or crossbow attack that hit.",
+        "cost": "Free",
+        "automation": "Full",
+        "rangeFeet": 320,
+        "save": {
+          "ability": "Constitution",
+          "dc": 15,
+          "halvesDamage": true
+        },
+        "damage": [
+          {
+            "dice": "7d6",
+            "type": "poison"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "hydra",
+    "name": "Hydra",
+    "category": "Monstrosity",
+    "text": "A many-headed swamp reptile that regrows what is cut off.",
+    "size": "Huge",
+    "type": "Monstrosity",
+    "alignment": "Unaligned",
+    "armorClass": 15,
+    "hitPoints": 172,
+    "hitDice": "15d12+75",
+    "speed": 30,
+    "speedText": "30 ft., swim 30 ft.",
+    "abilities": {
+      "strength": 20,
+      "dexterity": 12,
+      "constitution": 20,
+      "intelligence": 2,
+      "wisdom": 10,
+      "charisma": 7
+    },
+    "skillsText": "Perception +6",
+    "sensesText": "Darkvision 60 ft., passive Perception 16",
+    "challenge": 8,
+    "experience": 3900,
+    "attacksPerAction": 5,
+    "traits": [
+      {
+        "id": "hydra-hold-breath",
+        "name": "Hold Breath",
+        "level": 1,
+        "text": "Can hold its breath for 1 hour."
+      },
+      {
+        "id": "hydra-multiple-heads",
+        "name": "Multiple Heads",
+        "level": 1,
+        "text": "Starts with five heads. With more than one it has advantage on saves against being blinded, charmed, deafened, frightened, stunned or knocked unconscious. 25 or more damage in one turn kills a head; it dies when all heads are dead. At the end of its turn it grows two heads for each one lost since its last turn, unless it took fire damage, and regains 10 hit points per new head."
+      },
+      {
+        "id": "hydra-reactive-heads",
+        "name": "Reactive Heads",
+        "level": 1,
+        "text": "One extra reaction per head beyond the first, only for opportunity attacks."
+      },
+      {
+        "id": "hydra-wakeful",
+        "name": "Wakeful",
+        "level": 1,
+        "text": "While it sleeps, at least one head is awake."
+      },
+      {
+        "id": "hydra-multiattack",
+        "name": "Multiattack",
+        "level": 1,
+        "text": "As many bite attacks as it has heads."
+      }
+    ],
+    "actions": [
+      {
+        "id": "hydra-bite",
+        "name": "Bite",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 8,
+        "rangeFeet": 10,
+        "damage": [
+          {
+            "dice": "1d10+5",
+            "type": "piercing"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "frost-giant",
+    "name": "Frost Giant",
+    "category": "Giant",
+    "text": "A raider from the ice who respects only strength.",
+    "size": "Huge",
+    "type": "Giant",
+    "alignment": "Neutral evil",
+    "armorClass": 15,
+    "hitPoints": 138,
+    "hitDice": "12d12+60",
+    "speed": 40,
+    "speedText": "40 ft.",
+    "abilities": {
+      "strength": 23,
+      "dexterity": 9,
+      "constitution": 21,
+      "intelligence": 9,
+      "wisdom": 10,
+      "charisma": 12
+    },
+    "saves": {
+      "Constitution": 8,
+      "Wisdom": 3,
+      "Charisma": 4
+    },
+    "skillsText": "Athletics +9, Perception +3",
+    "sensesText": "Passive Perception 13",
+    "languagesText": "Giant",
+    "immunities": ["cold"],
+    "challenge": 8,
+    "experience": 3900,
+    "attacksPerAction": 2,
+    "traits": [
+      {
+        "id": "frost-giant-multiattack",
+        "name": "Multiattack",
+        "level": 1,
+        "text": "Two greataxe attacks."
+      }
+    ],
+    "actions": [
+      {
+        "id": "frost-giant-greataxe",
+        "name": "Greataxe",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 9,
+        "rangeFeet": 10,
+        "damage": [
+          {
+            "dice": "3d12+6",
+            "type": "slashing"
+          }
+        ]
+      },
+      {
+        "id": "frost-giant-rock",
+        "name": "Rock",
+        "text": "Only one rock per action.",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 9,
+        "rangeFeet": 60,
+        "longRangeFeet": 240,
+        "isRanged": true,
+        "damage": [
+          {
+            "dice": "4d10+6",
+            "type": "bludgeoning"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "fire-giant",
+    "name": "Fire Giant",
+    "category": "Giant",
+    "text": "A disciplined smith and soldier from volcanic halls.",
+    "size": "Huge",
+    "type": "Giant",
+    "alignment": "Lawful evil",
+    "armorClass": 18,
+    "hitPoints": 162,
+    "hitDice": "13d12+78",
+    "speed": 30,
+    "speedText": "30 ft.",
+    "abilities": {
+      "strength": 25,
+      "dexterity": 9,
+      "constitution": 23,
+      "intelligence": 10,
+      "wisdom": 14,
+      "charisma": 13
+    },
+    "saves": {
+      "Dexterity": 3,
+      "Constitution": 10,
+      "Charisma": 5
+    },
+    "skillsText": "Athletics +11, Perception +6",
+    "sensesText": "Passive Perception 16",
+    "languagesText": "Giant",
+    "immunities": ["fire"],
+    "challenge": 9,
+    "experience": 5000,
+    "attacksPerAction": 2,
+    "traits": [
+      {
+        "id": "fire-giant-multiattack",
+        "name": "Multiattack",
+        "level": 1,
+        "text": "Two greatsword attacks."
+      }
+    ],
+    "actions": [
+      {
+        "id": "fire-giant-greatsword",
+        "name": "Greatsword",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 11,
+        "rangeFeet": 10,
+        "damage": [
+          {
+            "dice": "6d6+7",
+            "type": "slashing"
+          }
+        ]
+      },
+      {
+        "id": "fire-giant-rock",
+        "name": "Rock",
+        "text": "Only one rock per action.",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 11,
+        "rangeFeet": 60,
+        "longRangeFeet": 240,
+        "isRanged": true,
+        "damage": [
+          {
+            "dice": "4d10+7",
+            "type": "bludgeoning"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "young-red-dragon",
+    "name": "Young Red Dragon",
+    "category": "Dragon",
+    "text": "A young but already vain and greedy lord of flame.",
+    "size": "Large",
+    "type": "Dragon",
+    "alignment": "Chaotic evil",
+    "armorClass": 18,
+    "hitPoints": 178,
+    "hitDice": "17d10+85",
+    "speed": 40,
+    "speedText": "40 ft., climb 40 ft., fly 80 ft.",
+    "abilities": {
+      "strength": 23,
+      "dexterity": 10,
+      "constitution": 21,
+      "intelligence": 14,
+      "wisdom": 11,
+      "charisma": 19
+    },
+    "saves": {
+      "Dexterity": 4,
+      "Constitution": 9,
+      "Wisdom": 4,
+      "Charisma": 8
+    },
+    "skillsText": "Perception +8, Stealth +4",
+    "sensesText": "Blindsight 30 ft., darkvision 120 ft., passive Perception 18",
+    "languagesText": "Common, Draconic",
+    "immunities": ["fire"],
+    "challenge": 10,
+    "experience": 5900,
+    "attacksPerAction": 3,
+    "traits": [
+      {
+        "id": "young-red-dragon-multiattack",
+        "name": "Multiattack",
+        "level": 1,
+        "text": "One bite and two claw attacks."
+      }
+    ],
+    "actions": [
+      {
+        "id": "young-red-dragon-bite",
+        "name": "Bite",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 10,
+        "rangeFeet": 10,
+        "damage": [
+          {
+            "dice": "2d10+6",
+            "type": "piercing"
+          },
+          {
+            "dice": "1d6",
+            "type": "fire"
+          }
+        ]
+      },
+      {
+        "id": "young-red-dragon-claw",
+        "name": "Claw",
+        "cost": "Action",
+        "automation": "Full",
+        "isAttack": true,
+        "attackBonus": 10,
+        "rangeFeet": 5,
+        "damage": [
+          {
+            "dice": "2d6+6",
+            "type": "slashing"
+          }
+        ]
+      },
+      {
+        "id": "young-red-dragon-fire-breath-recharge-5-6",
+        "name": "Fire Breath (Recharge 5–6)",
+        "text": "Each creature in a 30-foot cone takes 16d6 fire damage, half on a DC 17 Dexterity save.",
+        "cost": "Action",
+        "automation": "Full",
+        "rangeFeet": 30,
+        "save": {
+          "ability": "Dexterity",
+          "dc": 17,
+          "halvesDamage": true
+        },
+        "damage": [
+          {
+            "dice": "16d6",
+            "type": "fire"
+          }
+        ],
+        "area": {
+          "shape": "Cone",
+          "feet": 30
+        }
+      }
+    ]
+  }
+]

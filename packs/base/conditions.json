@@ -1,0 +1,92 @@
+[
+  {
+    "id": "blinded",
+    "name": "Blinded",
+    "category": "Condition",
+    "text": "Cannot see and fails any check that needs sight. Its attack rolls have disadvantage; attack rolls against it have advantage."
+  },
+  {
+    "id": "charmed",
+    "name": "Charmed",
+    "category": "Condition",
+    "text": "Cannot attack the charmer or target them with harmful abilities or magic. The charmer has advantage on social ability checks against it."
+  },
+  {
+    "id": "deafened",
+    "name": "Deafened",
+    "category": "Condition",
+    "text": "Cannot hear and fails any check that needs hearing."
+  },
+  {
+    "id": "exhaustion",
+    "name": "Exhaustion",
+    "category": "Condition",
+    "text": "Has six cumulative levels. 1: disadvantage on ability checks. 2: speed halved. 3: disadvantage on attack rolls and saving throws. 4: hit point maximum halved. 5: speed 0. 6: death. A long rest with food and drink removes one level."
+  },
+  {
+    "id": "frightened",
+    "name": "Frightened",
+    "category": "Condition",
+    "text": "Has disadvantage on ability checks and attack rolls while the source of its fear is in sight, and cannot willingly move closer to that source."
+  },
+  {
+    "id": "grappled",
+    "name": "Grappled",
+    "category": "Condition",
+    "text": "Speed is 0 and cannot be increased. Ends if the grappler is incapacitated or if an effect moves the creature out of the grappler's reach."
+  },
+  {
+    "id": "incapacitated",
+    "name": "Incapacitated",
+    "category": "Condition",
+    "text": "Cannot take actions or reactions."
+  },
+  {
+    "id": "invisible",
+    "name": "Invisible",
+    "category": "Condition",
+    "text": "Cannot be seen without magic or a special sense and counts as heavily obscured for hiding; noise and tracks can still give it away. Its attack rolls have advantage; attack rolls against it have disadvantage."
+  },
+  {
+    "id": "paralyzed",
+    "name": "Paralyzed",
+    "category": "Condition",
+    "text": "Is incapacitated and cannot move or speak. Fails Strength and Dexterity saving throws. Attack rolls against it have advantage, and any hit from within 5 feet is a critical hit."
+  },
+  {
+    "id": "petrified",
+    "name": "Petrified",
+    "category": "Condition",
+    "text": "Is turned to stone together with its nonmagical gear; its weight grows tenfold and it stops ageing. It is incapacitated, cannot move or speak and is unaware of its surroundings. Attack rolls against it have advantage, and it fails Strength and Dexterity saving throws. It resists all damage and is immune to poison and disease; those already in its system are paused."
+  },
+  {
+    "id": "poisoned",
+    "name": "Poisoned",
+    "category": "Condition",
+    "text": "Has disadvantage on attack rolls and ability checks."
+  },
+  {
+    "id": "prone",
+    "name": "Prone",
+    "category": "Condition",
+    "text": "Can only crawl until it stands up, which costs half its speed. Its attack rolls have disadvantage. Attack rolls against it have advantage from within 5 feet and disadvantage from farther away."
+  },
+  {
+    "id": "restrained",
+    "name": "Restrained",
+    "category": "Condition",
+    "text": "Speed is 0 and cannot be increased. Its attack rolls have disadvantage and attack rolls against it have advantage. It has disadvantage on Dexterity saving throws."
+  },
+  {
+    "id": "stunned",
+    "name": "Stunned",
+    "category": "Condition",
+    "text": "Is incapacitated, cannot move and can speak only falteringly. Fails Strength and Dexterity saving throws. Attack rolls against it have advantage."
+  },
+  {
+    "id": "unconscious",
+    "name": "Unconscious",
+    "category": "Condition",
+    "text": "Is incapacitated, cannot move or speak and is unaware of its surroundings. It drops what it holds and falls prone. Fails Strength and Dexterity saving throws. Attack rolls against it have advantage, and any hit from within 5 feet is a critical hit."
+  }
+]

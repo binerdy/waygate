@@ -1,0 +1,1208 @@
+[
+  {
+    "id": "club",
+    "name": "Club",
+    "category": "Simple Melee Weapon",
+    "cost": "1 sp",
+    "weight": 2,
+    "text": "Light.",
+    "weapon": {
+      "damage": "1d4",
+      "damageType": "bludgeoning"
+    }
+  },
+  {
+    "id": "dagger",
+    "name": "Dagger",
+    "category": "Simple Melee Weapon",
+    "cost": "2 gp",
+    "weight": 1,
+    "text": "Finesse, light, thrown (20/60 ft.).",
+    "weapon": {
+      "damage": "1d4",
+      "damageType": "piercing",
+      "isFinesse": true,
+      "rangeFeet": 20,
+      "longRangeFeet": 60
+    }
+  },
+  {
+    "id": "greatclub",
+    "name": "Greatclub",
+    "category": "Simple Melee Weapon",
+    "cost": "2 sp",
+    "weight": 10,
+    "text": "Two-handed.",
+    "weapon": {
+      "damage": "1d8",
+      "damageType": "bludgeoning"
+    }
+  },
+  {
+    "id": "handaxe",
+    "name": "Handaxe",
+    "category": "Simple Melee Weapon",
+    "cost": "5 gp",
+    "weight": 2,
+    "text": "Light, thrown (20/60 ft.).",
+    "weapon": {
+      "damage": "1d6",
+      "damageType": "slashing",
+      "rangeFeet": 20,
+      "longRangeFeet": 60
+    }
+  },
+  {
+    "id": "javelin",
+    "name": "Javelin",
+    "category": "Simple Melee Weapon",
+    "cost": "5 sp",
+    "weight": 2,
+    "text": "Thrown (30/120 ft.).",
+    "weapon": {
+      "damage": "1d6",
+      "damageType": "piercing",
+      "rangeFeet": 30,
+      "longRangeFeet": 120
+    }
+  },
+  {
+    "id": "light-hammer",
+    "name": "Light Hammer",
+    "category": "Simple Melee Weapon",
+    "cost": "2 gp",
+    "weight": 2,
+    "text": "Light, thrown (20/60 ft.).",
+    "weapon": {
+      "damage": "1d4",
+      "damageType": "bludgeoning",
+      "rangeFeet": 20,
+      "longRangeFeet": 60
+    }
+  },
+  {
+    "id": "mace",
+    "name": "Mace",
+    "category": "Simple Melee Weapon",
+    "cost": "5 gp",
+    "weight": 4,
+    "weapon": {
+      "damage": "1d6",
+      "damageType": "bludgeoning"
+    }
+  },
+  {
+    "id": "quarterstaff",
+    "name": "Quarterstaff",
+    "category": "Simple Melee Weapon",
+    "cost": "2 sp",
+    "weight": 4,
+    "text": "Versatile (1d8 with two hands).",
+    "weapon": {
+      "damage": "1d6",
+      "damageType": "bludgeoning"
+    }
+  },
+  {
+    "id": "sickle",
+    "name": "Sickle",
+    "category": "Simple Melee Weapon",
+    "cost": "1 gp",
+    "weight": 2,
+    "text": "Light.",
+    "weapon": {
+      "damage": "1d4",
+      "damageType": "slashing"
+    }
+  },
+  {
+    "id": "spear",
+    "name": "Spear",
+    "category": "Simple Melee Weapon",
+    "cost": "1 gp",
+    "weight": 3,
+    "text": "Thrown (20/60 ft.), versatile (1d8 with two hands).",
+    "weapon": {
+      "damage": "1d6",
+      "damageType": "piercing",
+      "rangeFeet": 20,
+      "longRangeFeet": 60
+    }
+  },
+  {
+    "id": "battleaxe",
+    "name": "Battleaxe",
+    "category": "Martial Melee Weapon",
+    "cost": "10 gp",
+    "weight": 4,
+    "text": "Versatile (1d10 with two hands).",
+    "weapon": {
+      "damage": "1d8",
+      "damageType": "slashing"
+    }
+  },
+  {
+    "id": "flail",
+    "name": "Flail",
+    "category": "Martial Melee Weapon",
+    "cost": "10 gp",
+    "weight": 2,
+    "weapon": {
+      "damage": "1d8",
+      "damageType": "bludgeoning"
+    }
+  },
+  {
+    "id": "greataxe",
+    "name": "Greataxe",
+    "category": "Martial Melee Weapon",
+    "cost": "30 gp",
+    "weight": 7,
+    "text": "Heavy, two-handed.",
+    "weapon": {
+      "damage": "1d12",
+      "damageType": "slashing"
+    }
+  },
+  {
+    "id": "greatsword",
+    "name": "Greatsword",
+    "category": "Martial Melee Weapon",
+    "cost": "50 gp",
+    "weight": 6,
+    "text": "Heavy, two-handed.",
+    "weapon": {
+      "damage": "2d6",
+      "damageType": "slashing"
+    }
+  },
+  {
+    "id": "longsword",
+    "name": "Longsword",
+    "category": "Martial Melee Weapon",
+    "cost": "15 gp",
+    "weight": 3,
+    "text": "Versatile (1d10 with two hands).",
+    "weapon": {
+      "damage": "1d8",
+      "damageType": "slashing"
+    }
+  },
+  {
+    "id": "maul",
+    "name": "Maul",
+    "category": "Martial Melee Weapon",
+    "cost": "10 gp",
+    "weight": 10,
+    "text": "Heavy, two-handed.",
+    "weapon": {
+      "damage": "2d6",
+      "damageType": "bludgeoning"
+    }
+  },
+  {
+    "id": "morningstar",
+    "name": "Morningstar",
+    "category": "Martial Melee Weapon",
+    "cost": "15 gp",
+    "weight": 4,
+    "weapon": {
+      "damage": "1d8",
+      "damageType": "piercing"
+    }
+  },
+  {
+    "id": "rapier",
+    "name": "Rapier",
+    "category": "Martial Melee Weapon",
+    "cost": "25 gp",
+    "weight": 2,
+    "text": "Finesse.",
+    "weapon": {
+      "damage": "1d8",
+      "damageType": "piercing",
+      "isFinesse": true
+    }
+  },
+  {
+    "id": "scimitar",
+    "name": "Scimitar",
+    "category": "Martial Melee Weapon",
+    "cost": "25 gp",
+    "weight": 3,
+    "text": "Finesse, light.",
+    "weapon": {
+      "damage": "1d6",
+      "damageType": "slashing",
+      "isFinesse": true
+    }
+  },
+  {
+    "id": "shortsword",
+    "name": "Shortsword",
+    "category": "Martial Melee Weapon",
+    "cost": "10 gp",
+    "weight": 2,
+    "text": "Finesse, light.",
+    "weapon": {
+      "damage": "1d6",
+      "damageType": "piercing",
+      "isFinesse": true
+    }
+  },
+  {
+    "id": "trident",
+    "name": "Trident",
+    "category": "Martial Melee Weapon",
+    "cost": "5 gp",
+    "weight": 4,
+    "text": "Thrown (20/60 ft.), versatile (1d8 with two hands).",
+    "weapon": {
+      "damage": "1d6",
+      "damageType": "piercing",
+      "rangeFeet": 20,
+      "longRangeFeet": 60
+    }
+  },
+  {
+    "id": "war-pick",
+    "name": "War Pick",
+    "category": "Martial Melee Weapon",
+    "cost": "5 gp",
+    "weight": 2,
+    "weapon": {
+      "damage": "1d8",
+      "damageType": "piercing"
+    }
+  },
+  {
+    "id": "warhammer",
+    "name": "Warhammer",
+    "category": "Martial Melee Weapon",
+    "cost": "15 gp",
+    "weight": 2,
+    "text": "Versatile (1d10 with two hands).",
+    "weapon": {
+      "damage": "1d8",
+      "damageType": "bludgeoning"
+    }
+  },
+  {
+    "id": "glaive",
+    "name": "Glaive",
+    "category": "Martial Melee Weapon",
+    "cost": "20 gp",
+    "weight": 6,
+    "text": "Heavy, reach, two-handed.",
+    "weapon": {
+      "damage": "1d10",
+      "damageType": "slashing",
+      "reachFeet": 10
+    }
+  },
+  {
+    "id": "halberd",
+    "name": "Halberd",
+    "category": "Martial Melee Weapon",
+    "cost": "20 gp",
+    "weight": 6,
+    "text": "Heavy, reach, two-handed.",
+    "weapon": {
+      "damage": "1d10",
+      "damageType": "slashing",
+      "reachFeet": 10
+    }
+  },
+  {
+    "id": "lance",
+    "name": "Lance",
+    "category": "Martial Melee Weapon",
+    "cost": "10 gp",
+    "weight": 6,
+    "text": "Reach. Disadvantage against targets within 5 feet. Needs two hands unless you are mounted.",
+    "weapon": {
+      "damage": "1d12",
+      "damageType": "piercing",
+      "reachFeet": 10
+    }
+  },
+  {
+    "id": "pike",
+    "name": "Pike",
+    "category": "Martial Melee Weapon",
+    "cost": "5 gp",
+    "weight": 18,
+    "text": "Heavy, reach, two-handed.",
+    "weapon": {
+      "damage": "1d10",
+      "damageType": "piercing",
+      "reachFeet": 10
+    }
+  },
+  {
+    "id": "whip",
+    "name": "Whip",
+    "category": "Martial Melee Weapon",
+    "cost": "2 gp",
+    "weight": 3,
+    "text": "Finesse, reach.",
+    "weapon": {
+      "damage": "1d4",
+      "damageType": "slashing",
+      "isFinesse": true,
+      "reachFeet": 10
+    }
+  },
+  {
+    "id": "light-crossbow",
+    "name": "Light Crossbow",
+    "category": "Simple Ranged Weapon",
+    "cost": "25 gp",
+    "weight": 5,
+    "text": "Ammunition, loading, two-handed.",
+    "weapon": {
+      "damage": "1d8",
+      "damageType": "piercing",
+      "isRanged": true,
+      "rangeFeet": 80,
+      "longRangeFeet": 320
+    }
+  },
+  {
+    "id": "dart",
+    "name": "Dart",
+    "category": "Simple Ranged Weapon",
+    "cost": "5 cp",
+    "weight": 0.25,
+    "text": "Finesse, thrown.",
+    "weapon": {
+      "damage": "1d4",
+      "damageType": "piercing",
+      "isFinesse": true,
+      "isRanged": true,
+      "rangeFeet": 20,
+      "longRangeFeet": 60
+    }
+  },
+  {
+    "id": "shortbow",
+    "name": "Shortbow",
+    "category": "Simple Ranged Weapon",
+    "cost": "25 gp",
+    "weight": 2,
+    "text": "Ammunition, two-handed.",
+    "weapon": {
+      "damage": "1d6",
+      "damageType": "piercing",
+      "isRanged": true,
+      "rangeFeet": 80,
+      "longRangeFeet": 320
+    }
+  },
+  {
+    "id": "sling",
+    "name": "Sling",
+    "category": "Simple Ranged Weapon",
+    "cost": "1 sp",
+    "text": "Ammunition.",
+    "weapon": {
+      "damage": "1d4",
+      "damageType": "bludgeoning",
+      "isRanged": true,
+      "rangeFeet": 30,
+      "longRangeFeet": 120
+    }
+  },
+  {
+    "id": "blowgun",
+    "name": "Blowgun",
+    "category": "Martial Ranged Weapon",
+    "cost": "10 gp",
+    "weight": 1,
+    "text": "Ammunition, loading.",
+    "weapon": {
+      "damage": "1",
+      "damageType": "piercing",
+      "isRanged": true,
+      "rangeFeet": 25,
+      "longRangeFeet": 100
+    }
+  },
+  {
+    "id": "hand-crossbow",
+    "name": "Hand Crossbow",
+    "category": "Martial Ranged Weapon",
+    "cost": "75 gp",
+    "weight": 3,
+    "text": "Ammunition, light, loading.",
+    "weapon": {
+      "damage": "1d6",
+      "damageType": "piercing",
+      "isRanged": true,
+      "rangeFeet": 30,
+      "longRangeFeet": 120
+    }
+  },
+  {
+    "id": "heavy-crossbow",
+    "name": "Heavy Crossbow",
+    "category": "Martial Ranged Weapon",
+    "cost": "50 gp",
+    "weight": 18,
+    "text": "Ammunition, heavy, loading, two-handed.",
+    "weapon": {
+      "damage": "1d10",
+      "damageType": "piercing",
+      "isRanged": true,
+      "rangeFeet": 100,
+      "longRangeFeet": 400
+    }
+  },
+  {
+    "id": "longbow",
+    "name": "Longbow",
+    "category": "Martial Ranged Weapon",
+    "cost": "50 gp",
+    "weight": 2,
+    "text": "Ammunition, heavy, two-handed.",
+    "weapon": {
+      "damage": "1d8",
+      "damageType": "piercing",
+      "isRanged": true,
+      "rangeFeet": 150,
+      "longRangeFeet": 600
+    }
+  },
+  {
+    "id": "net",
+    "name": "Net",
+    "category": "Martial Ranged Weapon",
+    "cost": "1 gp",
+    "weight": 3,
+    "text": "Thrown (5/15 ft.), one attack per action. A hit restrains a Large or smaller creature and deals no damage. Freeing it takes an action and a DC 10 Strength check, or 5 slashing damage to the net (AC 10). No effect on formless creatures."
+  },
+  {
+    "id": "padded-armor",
+    "name": "Padded Armor",
+    "category": "Light Armor",
+    "cost": "5 gp",
+    "weight": 8,
+    "text": "Disadvantage on Dexterity (Stealth) checks.",
+    "armor": {
+      "baseArmorClass": 11
+    }
+  },
+  {
+    "id": "leather-armor",
+    "name": "Leather Armor",
+    "category": "Light Armor",
+    "cost": "10 gp",
+    "weight": 10,
+    "armor": {
+      "baseArmorClass": 11
+    }
+  },
+  {
+    "id": "studded-leather-armor",
+    "name": "Studded Leather Armor",
+    "category": "Light Armor",
+    "cost": "45 gp",
+    "weight": 13,
+    "armor": {
+      "baseArmorClass": 12
+    }
+  },
+  {
+    "id": "hide-armor",
+    "name": "Hide Armor",
+    "category": "Medium Armor",
+    "cost": "10 gp",
+    "weight": 12,
+    "armor": {
+      "baseArmorClass": 12,
+      "dexterityCap": 2
+    }
+  },
+  {
+    "id": "chain-shirt",
+    "name": "Chain Shirt",
+    "category": "Medium Armor",
+    "cost": "50 gp",
+    "weight": 20,
+    "armor": {
+      "baseArmorClass": 13,
+      "dexterityCap": 2
+    }
+  },
+  {
+    "id": "scale-mail",
+    "name": "Scale Mail",
+    "category": "Medium Armor",
+    "cost": "50 gp",
+    "weight": 45,
+    "text": "Disadvantage on Dexterity (Stealth) checks.",
+    "armor": {
+      "baseArmorClass": 14,
+      "dexterityCap": 2
+    }
+  },
+  {
+    "id": "breastplate",
+    "name": "Breastplate",
+    "category": "Medium Armor",
+    "cost": "400 gp",
+    "weight": 20,
+    "armor": {
+      "baseArmorClass": 14,
+      "dexterityCap": 2
+    }
+  },
+  {
+    "id": "half-plate",
+    "name": "Half Plate",
+    "category": "Medium Armor",
+    "cost": "750 gp",
+    "weight": 40,
+    "text": "Disadvantage on Dexterity (Stealth) checks.",
+    "armor": {
+      "baseArmorClass": 15,
+      "dexterityCap": 2
+    }
+  },
+  {
+    "id": "ring-mail",
+    "name": "Ring Mail",
+    "category": "Heavy Armor",
+    "cost": "30 gp",
+    "weight": 40,
+    "text": "Disadvantage on Dexterity (Stealth) checks.",
+    "armor": {
+      "baseArmorClass": 14,
+      "dexterityCap": 0
+    }
+  },
+  {
+    "id": "chain-mail",
+    "name": "Chain Mail",
+    "category": "Heavy Armor",
+    "cost": "75 gp",
+    "weight": 55,
+    "text": "Requires Strength 13, or your speed drops by 10 feet. Disadvantage on Dexterity (Stealth) checks.",
+    "armor": {
+      "baseArmorClass": 16,
+      "dexterityCap": 0
+    }
+  },
+  {
+    "id": "splint-armor",
+    "name": "Splint Armor",
+    "category": "Heavy Armor",
+    "cost": "200 gp",
+    "weight": 60,
+    "text": "Requires Strength 15, or your speed drops by 10 feet. Disadvantage on Dexterity (Stealth) checks.",
+    "armor": {
+      "baseArmorClass": 17,
+      "dexterityCap": 0
+    }
+  },
+  {
+    "id": "plate-armor",
+    "name": "Plate Armor",
+    "category": "Heavy Armor",
+    "cost": "1500 gp",
+    "weight": 65,
+    "text": "Requires Strength 15, or your speed drops by 10 feet. Disadvantage on Dexterity (Stealth) checks.",
+    "armor": {
+      "baseArmorClass": 18,
+      "dexterityCap": 0
+    }
+  },
+  {
+    "id": "shield",
+    "name": "Shield",
+    "category": "Shield",
+    "cost": "10 gp",
+    "weight": 6,
+    "text": "+2 AC while you hold it in one hand.",
+    "armor": {
+      "baseArmorClass": 2,
+      "isShield": true
+    }
+  },
+  {
+    "id": "potion-of-healing",
+    "name": "Potion of Healing",
+    "category": "Potion",
+    "cost": "50 gp",
+    "weight": 0.5,
+    "text": "Drinking it or giving it to someone takes an action. Restores 2d4+2 hit points."
+  },
+  {
+    "id": "potion-of-greater-healing",
+    "name": "Potion of Greater Healing",
+    "category": "Potion",
+    "weight": 0.5,
+    "text": "Drinking it or giving it to someone takes an action. Restores 4d4+4 hit points."
+  },
+  {
+    "id": "potion-of-superior-healing",
+    "name": "Potion of Superior Healing",
+    "category": "Potion",
+    "weight": 0.5,
+    "text": "Drinking it or giving it to someone takes an action. Restores 8d4+8 hit points."
+  },
+  {
+    "id": "potion-of-supreme-healing",
+    "name": "Potion of Supreme Healing",
+    "category": "Potion",
+    "weight": 0.5,
+    "text": "Drinking it or giving it to someone takes an action. Restores 10d4+20 hit points."
+  },
+  {
+    "id": "arrows-20",
+    "name": "Arrows (20)",
+    "category": "Ammunition",
+    "cost": "1 gp",
+    "weight": 1,
+    "text": "You can recover half the arrows spent by searching the battlefield for 1 minute."
+  },
+  {
+    "id": "crossbow-bolts-20",
+    "name": "Crossbow Bolts (20)",
+    "category": "Ammunition",
+    "cost": "1 gp",
+    "weight": 1.5
+  },
+  {
+    "id": "sling-bullets-20",
+    "name": "Sling Bullets (20)",
+    "category": "Ammunition",
+    "cost": "4 cp",
+    "weight": 1.5
+  },
+  {
+    "id": "blowgun-needles-50",
+    "name": "Blowgun Needles (50)",
+    "category": "Ammunition",
+    "cost": "1 gp",
+    "weight": 1
+  },
+  {
+    "id": "backpack",
+    "name": "Backpack",
+    "category": "Adventuring Gear",
+    "cost": "2 gp",
+    "weight": 5,
+    "text": "Holds 1 cubic foot or 30 pounds."
+  },
+  {
+    "id": "bedroll",
+    "name": "Bedroll",
+    "category": "Adventuring Gear",
+    "cost": "1 gp",
+    "weight": 7
+  },
+  {
+    "id": "blanket",
+    "name": "Blanket",
+    "category": "Adventuring Gear",
+    "cost": "5 sp",
+    "weight": 3
+  },
+  {
+    "id": "rations-1-day",
+    "name": "Rations (1 day)",
+    "category": "Adventuring Gear",
+    "cost": "5 sp",
+    "weight": 2,
+    "text": "Dried food for one day."
+  },
+  {
+    "id": "waterskin",
+    "name": "Waterskin",
+    "category": "Adventuring Gear",
+    "cost": "2 sp",
+    "weight": 5,
+    "text": "Holds 4 pints. The weight is that of a full waterskin."
+  },
+  {
+    "id": "mess-kit",
+    "name": "Mess Kit",
+    "category": "Adventuring Gear",
+    "cost": "2 sp",
+    "weight": 1
+  },
+  {
+    "id": "tinderbox",
+    "name": "Tinderbox",
+    "category": "Adventuring Gear",
+    "cost": "5 sp",
+    "weight": 1,
+    "text": "Lighting a torch takes an action, any other fire 1 minute."
+  },
+  {
+    "id": "torch",
+    "name": "Torch",
+    "category": "Adventuring Gear",
+    "cost": "1 cp",
+    "weight": 1,
+    "text": "Burns for 1 hour: bright light for 20 feet, dim light for 20 more. A melee hit with a burning torch deals 1 fire damage."
+  },
+  {
+    "id": "candle",
+    "name": "Candle",
+    "category": "Adventuring Gear",
+    "cost": "1 cp",
+    "text": "Burns for 1 hour: bright light for 5 feet, dim light for 5 more."
+  },
+  {
+    "id": "lamp",
+    "name": "Lamp",
+    "category": "Adventuring Gear",
+    "cost": "5 sp",
+    "weight": 1,
+    "text": "Burns 6 hours per flask of oil: bright light for 15 feet, dim light for 30 more."
+  },
+  {
+    "id": "hooded-lantern",
+    "name": "Hooded Lantern",
+    "category": "Adventuring Gear",
+    "cost": "5 gp",
+    "weight": 2,
+    "text": "Burns 6 hours per flask of oil: bright light for 30 feet, dim light for 30 more. Lowering the hood reduces it to dim light for 5 feet."
+  },
+  {
+    "id": "bullseye-lantern",
+    "name": "Bullseye Lantern",
+    "category": "Adventuring Gear",
+    "cost": "10 gp",
+    "weight": 2,
+    "text": "Burns 6 hours per flask of oil: bright light in a 60-foot cone, dim light for 60 more."
+  },
+  {
+    "id": "oil-flask",
+    "name": "Oil (flask)",
+    "category": "Adventuring Gear",
+    "cost": "1 sp",
+    "weight": 1,
+    "text": "Splash a creature within 20 feet as an improvised ranged attack: fire damage dealt before the oil dries after 1 minute deals 5 more. Poured out and lit, it covers a 5-foot square for 2 rounds and deals 5 fire damage."
+  },
+  {
+    "id": "alchemists-fire-flask",
+    "name": "Alchemist's Fire (flask)",
+    "category": "Adventuring Gear",
+    "cost": "50 gp",
+    "weight": 1,
+    "text": "Thrown up to 20 feet as an improvised weapon. A hit deals 1d4 fire damage at the start of each of the target's turns until it uses an action to put out the flames with a DC 10 Dexterity check."
+  },
+  {
+    "id": "acid-vial",
+    "name": "Acid (vial)",
+    "category": "Adventuring Gear",
+    "cost": "25 gp",
+    "weight": 1,
+    "text": "Thrown up to 20 feet as an improvised weapon. A hit deals 2d6 acid damage."
+  },
+  {
+    "id": "holy-water-flask",
+    "name": "Holy Water (flask)",
+    "category": "Adventuring Gear",
+    "cost": "25 gp",
+    "weight": 1,
+    "text": "Thrown up to 20 feet as an improvised weapon. A hit deals 2d6 radiant damage to a fiend or undead."
+  },
+  {
+    "id": "antitoxin-vial",
+    "name": "Antitoxin (vial)",
+    "category": "Adventuring Gear",
+    "cost": "50 gp",
+    "text": "Drinking it gives advantage on saving throws against poison for 1 hour. No benefit to undead or constructs."
+  },
+  {
+    "id": "basic-poison-vial",
+    "name": "Basic Poison (vial)",
+    "category": "Adventuring Gear",
+    "cost": "100 gp",
+    "text": "Coats one slashing or piercing weapon or three pieces of ammunition for 1 minute. A hit forces a DC 10 Constitution save or 1d4 poison damage."
+  },
+  {
+    "id": "healers-kit",
+    "name": "Healer's Kit",
+    "category": "Adventuring Gear",
+    "cost": "5 gp",
+    "weight": 3,
+    "text": "Ten uses. Use an action and one use to stabilize a creature at 0 hit points without a check."
+  },
+  {
+    "id": "hempen-rope-50-feet",
+    "name": "Hempen Rope (50 feet)",
+    "category": "Adventuring Gear",
+    "cost": "1 gp",
+    "weight": 10,
+    "text": "2 hit points; a DC 17 Strength check bursts it."
+  },
+  {
+    "id": "silk-rope-50-feet",
+    "name": "Silk Rope (50 feet)",
+    "category": "Adventuring Gear",
+    "cost": "10 gp",
+    "weight": 5,
+    "text": "2 hit points; a DC 17 Strength check bursts it."
+  },
+  {
+    "id": "grappling-hook",
+    "name": "Grappling Hook",
+    "category": "Adventuring Gear",
+    "cost": "2 gp",
+    "weight": 4
+  },
+  {
+    "id": "crowbar",
+    "name": "Crowbar",
+    "category": "Adventuring Gear",
+    "cost": "2 gp",
+    "weight": 5,
+    "text": "Advantage on Strength checks where leverage helps."
+  },
+  {
+    "id": "hammer",
+    "name": "Hammer",
+    "category": "Adventuring Gear",
+    "cost": "1 gp",
+    "weight": 3
+  },
+  {
+    "id": "piton",
+    "name": "Piton",
+    "category": "Adventuring Gear",
+    "cost": "5 cp",
+    "weight": 0.25
+  },
+  {
+    "id": "ladder-10-foot",
+    "name": "Ladder (10-foot)",
+    "category": "Adventuring Gear",
+    "cost": "1 sp",
+    "weight": 25
+  },
+  {
+    "id": "pole-10-foot",
+    "name": "Pole (10-foot)",
+    "category": "Adventuring Gear",
+    "cost": "5 cp",
+    "weight": 7
+  },
+  {
+    "id": "chain-10-feet",
+    "name": "Chain (10 feet)",
+    "category": "Adventuring Gear",
+    "cost": "5 gp",
+    "weight": 10,
+    "text": "10 hit points; a DC 20 Strength check bursts it."
+  },
+  {
+    "id": "manacles",
+    "name": "Manacles",
+    "category": "Adventuring Gear",
+    "cost": "2 gp",
+    "weight": 6,
+    "text": "Fit a Small or Medium creature. DC 20 Dexterity to escape or Strength to break, DC 15 thieves' tools to pick. 15 hit points."
+  },
+  {
+    "id": "lock",
+    "name": "Lock",
+    "category": "Adventuring Gear",
+    "cost": "10 gp",
+    "weight": 1,
+    "text": "Comes with a key. DC 15 Dexterity check with thieves' tools to pick."
+  },
+  {
+    "id": "caltrops-bag-of-20",
+    "name": "Caltrops (bag of 20)",
+    "category": "Adventuring Gear",
+    "cost": "1 gp",
+    "weight": 2,
+    "text": "Cover a 5-foot square. A creature entering must succeed on a DC 15 Dexterity save or stop, take 1 piercing damage and lose 10 feet of speed until healed. Moving at half speed avoids the save."
+  },
+  {
+    "id": "ball-bearings-bag-of-1-000",
+    "name": "Ball Bearings (bag of 1,000)",
+    "category": "Adventuring Gear",
+    "cost": "1 gp",
+    "weight": 2,
+    "text": "Cover a 10-foot square. A creature entering must succeed on a DC 10 Dexterity save or fall prone. Moving at half speed avoids the save."
+  },
+  {
+    "id": "hunting-trap",
+    "name": "Hunting Trap",
+    "category": "Adventuring Gear",
+    "cost": "5 gp",
+    "weight": 25,
+    "text": "DC 13 Dexterity save or 1d4 piercing damage and held in place. A DC 13 Strength check frees the creature; each failure deals 1 piercing damage."
+  },
+  {
+    "id": "tent-two-person",
+    "name": "Tent (two-person)",
+    "category": "Adventuring Gear",
+    "cost": "2 gp",
+    "weight": 20
+  },
+  {
+    "id": "shovel",
+    "name": "Shovel",
+    "category": "Adventuring Gear",
+    "cost": "2 gp",
+    "weight": 5
+  },
+  {
+    "id": "sack",
+    "name": "Sack",
+    "category": "Adventuring Gear",
+    "cost": "1 cp",
+    "weight": 0.5
+  },
+  {
+    "id": "pouch",
+    "name": "Pouch",
+    "category": "Adventuring Gear",
+    "cost": "5 sp",
+    "weight": 1
+  },
+  {
+    "id": "chest",
+    "name": "Chest",
+    "category": "Adventuring Gear",
+    "cost": "5 gp",
+    "weight": 25
+  },
+  {
+    "id": "mirror-steel",
+    "name": "Mirror (steel)",
+    "category": "Adventuring Gear",
+    "cost": "5 gp",
+    "weight": 0.5
+  },
+  {
+    "id": "spyglass",
+    "name": "Spyglass",
+    "category": "Adventuring Gear",
+    "cost": "1000 gp",
+    "weight": 1,
+    "text": "Objects appear twice their size."
+  },
+  {
+    "id": "magnifying-glass",
+    "name": "Magnifying Glass",
+    "category": "Adventuring Gear",
+    "cost": "100 gp",
+    "text": "Advantage on checks to appraise or inspect something small or detailed."
+  },
+  {
+    "id": "parchment-one-sheet",
+    "name": "Parchment (one sheet)",
+    "category": "Adventuring Gear",
+    "cost": "1 sp"
+  },
+  {
+    "id": "ink-1-ounce-bottle",
+    "name": "Ink (1-ounce bottle)",
+    "category": "Adventuring Gear",
+    "cost": "10 gp"
+  },
+  {
+    "id": "ink-pen",
+    "name": "Ink Pen",
+    "category": "Adventuring Gear",
+    "cost": "2 cp"
+  },
+  {
+    "id": "book",
+    "name": "Book",
+    "category": "Adventuring Gear",
+    "cost": "25 gp",
+    "weight": 5
+  },
+  {
+    "id": "spellbook",
+    "name": "Spellbook",
+    "category": "Adventuring Gear",
+    "cost": "50 gp",
+    "weight": 3,
+    "text": "100 blank pages for recording spells."
+  },
+  {
+    "id": "component-pouch",
+    "name": "Component Pouch",
+    "category": "Adventuring Gear",
+    "cost": "25 gp",
+    "weight": 2,
+    "text": "Holds all material components without a listed price."
+  },
+  {
+    "id": "arcane-focus-crystal",
+    "name": "Arcane Focus (crystal)",
+    "category": "Adventuring Gear",
+    "cost": "10 gp",
+    "weight": 1,
+    "text": "Replaces material components without a listed price for a wizard."
+  },
+  {
+    "id": "holy-symbol-amulet",
+    "name": "Holy Symbol (amulet)",
+    "category": "Adventuring Gear",
+    "cost": "5 gp",
+    "weight": 1,
+    "text": "Replaces material components without a listed price for a cleric."
+  },
+  {
+    "id": "common-clothes",
+    "name": "Common Clothes",
+    "category": "Adventuring Gear",
+    "cost": "5 sp",
+    "weight": 3
+  },
+  {
+    "id": "travelers-clothes",
+    "name": "Traveler's Clothes",
+    "category": "Adventuring Gear",
+    "cost": "2 gp",
+    "weight": 4
+  },
+  {
+    "id": "fine-clothes",
+    "name": "Fine Clothes",
+    "category": "Adventuring Gear",
+    "cost": "15 gp",
+    "weight": 6
+  },
+  {
+    "id": "robes",
+    "name": "Robes",
+    "category": "Adventuring Gear",
+    "cost": "1 gp",
+    "weight": 4
+  },
+  {
+    "id": "whistle",
+    "name": "Whistle",
+    "category": "Adventuring Gear",
+    "cost": "5 cp"
+  },
+  {
+    "id": "bell",
+    "name": "Bell",
+    "category": "Adventuring Gear",
+    "cost": "1 gp"
+  },
+  {
+    "id": "thieves-tools",
+    "name": "Thieves' Tools",
+    "category": "Tool",
+    "cost": "25 gp",
+    "weight": 1,
+    "text": "Needed to pick locks and disarm traps."
+  },
+  {
+    "id": "herbalism-kit",
+    "name": "Herbalism Kit",
+    "category": "Tool",
+    "cost": "5 gp",
+    "weight": 3,
+    "text": "Needed to make antitoxin and potions of healing."
+  },
+  {
+    "id": "poisoners-kit",
+    "name": "Poisoner's Kit",
+    "category": "Tool",
+    "cost": "50 gp",
+    "weight": 2,
+    "text": "Needed to make and use poisons."
+  },
+  {
+    "id": "disguise-kit",
+    "name": "Disguise Kit",
+    "category": "Tool",
+    "cost": "25 gp",
+    "weight": 3
+  },
+  {
+    "id": "forgery-kit",
+    "name": "Forgery Kit",
+    "category": "Tool",
+    "cost": "15 gp",
+    "weight": 5
+  },
+  {
+    "id": "navigators-tools",
+    "name": "Navigator's Tools",
+    "category": "Tool",
+    "cost": "25 gp",
+    "weight": 2
+  },
+  {
+    "id": "smiths-tools",
+    "name": "Smith's Tools",
+    "category": "Tool",
+    "cost": "20 gp",
+    "weight": 8
+  },
+  {
+    "id": "tinkers-tools",
+    "name": "Tinker's Tools",
+    "category": "Tool",
+    "cost": "50 gp",
+    "weight": 10
+  },
+  {
+    "id": "cooks-utensils",
+    "name": "Cook's Utensils",
+    "category": "Tool",
+    "cost": "1 gp",
+    "weight": 8
+  },
+  {
+    "id": "lute",
+    "name": "Lute",
+    "category": "Tool",
+    "cost": "35 gp",
+    "weight": 2
+  },
+  {
+    "id": "burglars-pack",
+    "name": "Burglar's Pack",
+    "category": "Equipment Pack",
+    "cost": "16 gp",
+    "weight": 44.5,
+    "text": "Backpack, bag of ball bearings, string, bell, 5 candles, crowbar, hammer, 10 pitons, hooded lantern, 2 flasks of oil, 5 days of rations, tinderbox, waterskin, 50 feet of hempen rope."
+  },
+  {
+    "id": "dungeoneers-pack",
+    "name": "Dungeoneer's Pack",
+    "category": "Equipment Pack",
+    "cost": "12 gp",
+    "weight": 61.5,
+    "text": "Backpack, crowbar, hammer, 10 pitons, 10 torches, tinderbox, 10 days of rations, waterskin, 50 feet of hempen rope."
+  },
+  {
+    "id": "explorers-pack",
+    "name": "Explorer's Pack",
+    "category": "Equipment Pack",
+    "cost": "10 gp",
+    "weight": 59,
+    "text": "Backpack, bedroll, mess kit, tinderbox, 10 torches, 10 days of rations, waterskin, 50 feet of hempen rope."
+  },
+  {
+    "id": "priests-pack",
+    "name": "Priest's Pack",
+    "category": "Equipment Pack",
+    "cost": "19 gp",
+    "text": "Backpack, blanket, 10 candles, tinderbox, alms box, 2 blocks of incense, censer, vestments, 2 days of rations, waterskin."
+  },
+  {
+    "id": "scholars-pack",
+    "name": "Scholar's Pack",
+    "category": "Equipment Pack",
+    "cost": "40 gp",
+    "text": "Backpack, book of lore, bottle of ink, ink pen, 10 sheets of parchment, little bag of sand, small knife."
+  }
+]

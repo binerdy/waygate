@@ -1,0 +1,410 @@
+[
+  {
+    "id": "hill-dwarf",
+    "name": "Hill Dwarf",
+    "text": "Sturdy, long-lived folk of stone halls, known for endurance and sharp intuition.",
+    "size": "Medium",
+    "speed": 25,
+    "abilityBonuses": {
+      "Constitution": 2,
+      "Wisdom": 1
+    },
+    "features": [
+      {
+        "id": "hill-dwarf-darkvision",
+        "name": "Darkvision",
+        "level": 1,
+        "text": "You see in dim light within 60 feet as if it were bright, and in darkness as if it were dim, but only in shades of gray."
+      },
+      {
+        "id": "hill-dwarf-dwarven-resilience",
+        "name": "Dwarven Resilience",
+        "level": 1,
+        "text": "Advantage on saving throws against poison and resistance to poison damage."
+      },
+      {
+        "id": "hill-dwarf-dwarven-combat-training",
+        "name": "Dwarven Combat Training",
+        "level": 1,
+        "text": "Proficiency with battleaxe, handaxe, light hammer and warhammer."
+      },
+      {
+        "id": "hill-dwarf-tool-proficiency",
+        "name": "Tool Proficiency",
+        "level": 1,
+        "text": "Proficiency with one of: smith's tools, brewer's supplies or mason's tools."
+      },
+      {
+        "id": "hill-dwarf-stonecunning",
+        "name": "Stonecunning",
+        "level": 1,
+        "text": "On Intelligence (History) checks about the origin of stonework you count as proficient and add double your proficiency bonus."
+      },
+      {
+        "id": "hill-dwarf-dwarven-toughness",
+        "name": "Dwarven Toughness",
+        "level": 1,
+        "text": "Your hit point maximum increases by 1, and by 1 more with every level."
+      },
+      {
+        "id": "hill-dwarf-steady-stride",
+        "name": "Steady Stride",
+        "level": 1,
+        "text": "Heavy armor does not reduce your speed."
+      },
+      {
+        "id": "hill-dwarf-languages",
+        "name": "Languages",
+        "level": 1,
+        "text": "Common and Dwarvish."
+      }
+    ]
+  },
+  {
+    "id": "high-elf",
+    "name": "High Elf",
+    "text": "Graceful, long-lived people with keen senses and an innate gift for magic.",
+    "size": "Medium",
+    "speed": 30,
+    "abilityBonuses": {
+      "Dexterity": 2,
+      "Intelligence": 1
+    },
+    "features": [
+      {
+        "id": "high-elf-darkvision",
+        "name": "Darkvision",
+        "level": 1,
+        "text": "You see in dim light within 60 feet as if it were bright, and in darkness as if it were dim, but only in shades of gray."
+      },
+      {
+        "id": "high-elf-keen-senses",
+        "name": "Keen Senses",
+        "level": 1,
+        "text": "Proficiency in Perception."
+      },
+      {
+        "id": "high-elf-fey-ancestry",
+        "name": "Fey Ancestry",
+        "level": 1,
+        "text": "Advantage on saving throws against being charmed, and magic cannot put you to sleep."
+      },
+      {
+        "id": "high-elf-trance",
+        "name": "Trance",
+        "level": 1,
+        "text": "Four hours of meditation give you the benefit a human gets from 8 hours of sleep."
+      },
+      {
+        "id": "high-elf-elf-weapon-training",
+        "name": "Elf Weapon Training",
+        "level": 1,
+        "text": "Proficiency with longsword, shortsword, shortbow and longbow."
+      },
+      {
+        "id": "high-elf-cantrip",
+        "name": "Cantrip",
+        "level": 1,
+        "text": "You know one wizard cantrip of your choice; Intelligence is its spellcasting ability."
+      },
+      {
+        "id": "high-elf-languages",
+        "name": "Languages",
+        "level": 1,
+        "text": "Common, Elvish and one more of your choice."
+      }
+    ]
+  },
+  {
+    "id": "lightfoot-halfling",
+    "name": "Lightfoot Halfling",
+    "text": "Small, cheerful and lucky folk who are easily overlooked.",
+    "size": "Small",
+    "speed": 25,
+    "abilityBonuses": {
+      "Dexterity": 2,
+      "Charisma": 1
+    },
+    "features": [
+      {
+        "id": "lightfoot-halfling-lucky",
+        "name": "Lucky",
+        "level": 1,
+        "text": "When you roll a 1 on the d20 for an attack roll, ability check or saving throw, reroll it and use the new roll."
+      },
+      {
+        "id": "lightfoot-halfling-brave",
+        "name": "Brave",
+        "level": 1,
+        "text": "Advantage on saving throws against being frightened."
+      },
+      {
+        "id": "lightfoot-halfling-halfling-nimbleness",
+        "name": "Halfling Nimbleness",
+        "level": 1,
+        "text": "You can move through the space of any creature larger than you."
+      },
+      {
+        "id": "lightfoot-halfling-naturally-stealthy",
+        "name": "Naturally Stealthy",
+        "level": 1,
+        "text": "You can try to hide even when only a creature at least one size larger than you obscures you."
+      },
+      {
+        "id": "lightfoot-halfling-languages",
+        "name": "Languages",
+        "level": 1,
+        "text": "Common and Halfling."
+      }
+    ]
+  },
+  {
+    "id": "human",
+    "name": "Human",
+    "text": "Ambitious and adaptable people found in every land.",
+    "size": "Medium",
+    "speed": 30,
+    "abilityBonuses": {
+      "Strength": 1,
+      "Dexterity": 1,
+      "Constitution": 1,
+      "Intelligence": 1,
+      "Wisdom": 1,
+      "Charisma": 1
+    },
+    "features": [
+      {
+        "id": "human-languages",
+        "name": "Languages",
+        "level": 1,
+        "text": "Common and one more of your choice."
+      }
+    ]
+  },
+  {
+    "id": "dragonborn",
+    "name": "Dragonborn",
+    "text": "Proud, scaled humanoids who carry the power of a draconic ancestor.",
+    "size": "Medium",
+    "speed": 30,
+    "abilityBonuses": {
+      "Strength": 2,
+      "Charisma": 1
+    },
+    "features": [
+      {
+        "id": "dragonborn-draconic-ancestry",
+        "name": "Draconic Ancestry",
+        "level": 1,
+        "text": "Choose a dragon type; it sets your damage type and breath. 5 by 30 ft. line, Dexterity save: black or copper (acid), blue or bronze (lightning), brass (fire). 15 ft. cone, Dexterity save: gold or red (fire). 15 ft. cone, Constitution save: green (poison), silver or white (cold)."
+      },
+      {
+        "id": "dragonborn-breath-weapon",
+        "name": "Breath Weapon",
+        "level": 1,
+        "text": "Action, once per short or long rest. Each creature in the area makes the save set by your ancestry, DC 8 + Constitution modifier + proficiency bonus. Damage: 2d6, 3d6 at 6th level, 4d6 at 11th, 5d6 at 16th; half on a success.",
+        "action": {
+          "id": "dragonborn-breath-weapon",
+          "name": "Breath Weapon",
+          "text": "Shown for a gold or red ancestry. Change shape, save and damage type to fit your ancestry. The DC uses Constitution. 3d6 at 6th level, 4d6 at 11th, 5d6 at 16th. Once per short or long rest.",
+          "cost": "Action",
+          "automation": "Assisted",
+          "rangeFeet": 15,
+          "save": {
+            "ability": "Dexterity",
+            "halvesDamage": true
+          },
+          "damage": [
+            {
+              "dice": "2d6",
+              "type": "fire"
+            }
+          ],
+          "area": {
+            "shape": "Cone",
+            "feet": 15
+          }
+        }
+      },
+      {
+        "id": "dragonborn-damage-resistance",
+        "name": "Damage Resistance",
+        "level": 1,
+        "text": "Resistance to the damage type of your ancestry."
+      },
+      {
+        "id": "dragonborn-languages",
+        "name": "Languages",
+        "level": 1,
+        "text": "Common and Draconic."
+      }
+    ]
+  },
+  {
+    "id": "rock-gnome",
+    "name": "Rock Gnome",
+    "text": "Small, inventive people with endless curiosity.",
+    "size": "Small",
+    "speed": 25,
+    "abilityBonuses": {
+      "Intelligence": 2,
+      "Constitution": 1
+    },
+    "features": [
+      {
+        "id": "rock-gnome-darkvision",
+        "name": "Darkvision",
+        "level": 1,
+        "text": "You see in dim light within 60 feet as if it were bright, and in darkness as if it were dim, but only in shades of gray."
+      },
+      {
+        "id": "rock-gnome-gnome-cunning",
+        "name": "Gnome Cunning",
+        "level": 1,
+        "text": "Advantage on Intelligence, Wisdom and Charisma saving throws against magic."
+      },
+      {
+        "id": "rock-gnome-artificers-lore",
+        "name": "Artificer's Lore",
+        "level": 1,
+        "text": "On Intelligence (History) checks about magic items, alchemical objects or technological devices, add twice your proficiency bonus instead of any bonus you normally use."
+      },
+      {
+        "id": "rock-gnome-tinker",
+        "name": "Tinker",
+        "level": 1,
+        "text": "Proficiency with tinker's tools. With 1 hour and 10 gp of material you build a Tiny clockwork device (AC 5, 1 hit point): a toy, a fire starter or a music box. It works for 24 hours unless you spend 1 hour repairing it; you can have up to three."
+      },
+      {
+        "id": "rock-gnome-languages",
+        "name": "Languages",
+        "level": 1,
+        "text": "Common and Gnomish."
+      }
+    ]
+  },
+  {
+    "id": "half-elf",
+    "name": "Half-Elf",
+    "text": "People of two heritages, charming and at home between cultures.",
+    "size": "Medium",
+    "speed": 30,
+    "abilityBonuses": {
+      "Charisma": 2
+    },
+    "freeBonusCount": 2,
+    "freeBonusAmount": 1,
+    "features": [
+      {
+        "id": "half-elf-darkvision",
+        "name": "Darkvision",
+        "level": 1,
+        "text": "You see in dim light within 60 feet as if it were bright, and in darkness as if it were dim, but only in shades of gray."
+      },
+      {
+        "id": "half-elf-fey-ancestry",
+        "name": "Fey Ancestry",
+        "level": 1,
+        "text": "Advantage on saving throws against being charmed, and magic cannot put you to sleep."
+      },
+      {
+        "id": "half-elf-skill-versatility",
+        "name": "Skill Versatility",
+        "level": 1,
+        "text": "Proficiency in two skills of your choice."
+      },
+      {
+        "id": "half-elf-flexible-heritage",
+        "name": "Flexible Heritage",
+        "level": 1,
+        "text": "The two free +1 bonuses go to two different abilities other than Charisma."
+      },
+      {
+        "id": "half-elf-languages",
+        "name": "Languages",
+        "level": 1,
+        "text": "Common, Elvish and one more of your choice."
+      }
+    ]
+  },
+  {
+    "id": "half-orc",
+    "name": "Half-Orc",
+    "text": "Powerful people with fierce determination.",
+    "size": "Medium",
+    "speed": 30,
+    "abilityBonuses": {
+      "Strength": 2,
+      "Constitution": 1
+    },
+    "features": [
+      {
+        "id": "half-orc-darkvision",
+        "name": "Darkvision",
+        "level": 1,
+        "text": "You see in dim light within 60 feet as if it were bright, and in darkness as if it were dim, but only in shades of gray."
+      },
+      {
+        "id": "half-orc-menacing",
+        "name": "Menacing",
+        "level": 1,
+        "text": "Proficiency in Intimidation."
+      },
+      {
+        "id": "half-orc-relentless-endurance",
+        "name": "Relentless Endurance",
+        "level": 1,
+        "text": "Once per long rest, when you drop to 0 hit points but are not killed outright, you drop to 1 hit point instead."
+      },
+      {
+        "id": "half-orc-savage-attacks",
+        "name": "Savage Attacks",
+        "level": 1,
+        "text": "On a critical hit with a melee weapon, roll one of the weapon's damage dice once more and add it."
+      },
+      {
+        "id": "half-orc-languages",
+        "name": "Languages",
+        "level": 1,
+        "text": "Common and Orc."
+      }
+    ]
+  },
+  {
+    "id": "tiefling",
+    "name": "Tiefling",
+    "text": "People marked by an infernal bloodline, with horns, a tail and quick wits.",
+    "size": "Medium",
+    "speed": 30,
+    "abilityBonuses": {
+      "Intelligence": 1,
+      "Charisma": 2
+    },
+    "features": [
+      {
+        "id": "tiefling-darkvision",
+        "name": "Darkvision",
+        "level": 1,
+        "text": "You see in dim light within 60 feet as if it were bright, and in darkness as if it were dim, but only in shades of gray."
+      },
+      {
+        "id": "tiefling-hellish-resistance",
+        "name": "Hellish Resistance",
+        "level": 1,
+        "text": "Resistance to fire damage."
+      },
+      {
+        "id": "tiefling-infernal-legacy",
+        "name": "Infernal Legacy",
+        "level": 1,
+        "text": "You know the thaumaturgy cantrip. From 3rd level you can cast hellish rebuke once per long rest as a 2nd-level spell (reaction, 60 feet, 3d10 fire damage, Dexterity save for half). From 5th level you can cast darkness once per long rest. Charisma is the spellcasting ability."
+      },
+      {
+        "id": "tiefling-languages",
+        "name": "Languages",
+        "level": 1,
+        "text": "Common and Infernal."
+      }
+    ]
+  }
+]

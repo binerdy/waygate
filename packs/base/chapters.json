@@ -1,0 +1,56 @@
+[
+  {
+    "id": "ability-checks",
+    "name": "Ability Checks",
+    "category": "Rules",
+    "text": "Roll a d20 and add the ability modifier, plus the proficiency bonus if a skill or tool you are proficient with applies. Reach the difficulty class (DC) to succeed.\n\nTypical DCs: very easy 5, easy 10, medium 15, hard 20, very hard 25, nearly impossible 30.\n\nIn a contest both sides roll a check and the higher total wins; a tie leaves the situation as it was.\n\nA passive check needs no roll: 10 plus all modifiers, +5 with advantage, −5 with disadvantage.\n\nWhen the group acts together, everyone rolls, and the group succeeds if at least half of them do. A helper who could attempt the task alone gives the acting character advantage."
+  },
+  {
+    "id": "advantage-and-disadvantage",
+    "name": "Advantage and Disadvantage",
+    "category": "Rules",
+    "text": "With advantage, roll two d20s and use the higher. With disadvantage, use the lower.\n\nSeveral sources of the same kind do not stack. If at least one source of each applies, they cancel out completely and you roll a single d20.\n\nIf something lets you reroll a d20, you reroll only one of the two dice."
+  },
+  {
+    "id": "combat-turn",
+    "name": "Combat Turn",
+    "category": "Rules",
+    "text": "Everyone rolls initiative (a Dexterity check) and acts from highest to lowest. A round is about 6 seconds. A surprised creature cannot move or act on its first turn and has no reaction until that turn ends.\n\nOn your turn you can move up to your speed and take one action, in any order, and split the movement. You can also use one bonus action if a feature grants it, and interact with one object for free. You have one reaction per round, regained at the start of your turn.\n\nActions: Attack, Cast a Spell, Dash (gain extra movement equal to your speed), Disengage (your movement provokes no opportunity attacks), Dodge (attacks against you by attackers you can see have disadvantage, and you have advantage on Dexterity saves), Help, Hide, Ready, Search, Use an Object.\n\nAttack: roll d20 + ability modifier + proficiency bonus. Meet or beat the armor class to hit. A natural 20 always hits and doubles the damage dice; a natural 1 always misses.\n\nDifficult terrain costs 1 extra foot per foot moved. Ranged attacks have disadvantage beyond normal range and while a hostile creature that can see you and is not incapacitated is within 5 feet."
+  },
+  {
+    "id": "opportunity-attacks",
+    "name": "Opportunity Attacks",
+    "category": "Rules",
+    "text": "When a hostile creature you can see moves out of your reach, you can use your reaction to make one melee attack against it, just before it leaves.\n\nThere is no opportunity attack if the creature took the Disengage action, teleported, or was moved by something other than its own movement, action or reaction."
+  },
+  {
+    "id": "cover",
+    "name": "Cover",
+    "category": "Rules",
+    "text": "Half cover (a low wall, furniture, another creature): +2 to AC and Dexterity saving throws.\n\nThree-quarters cover (an arrow slit, a thick tree trunk): +5 to AC and Dexterity saving throws.\n\nTotal cover: cannot be targeted directly, although some areas of effect may still reach it.\n\nOnly the best cover counts."
+  },
+  {
+    "id": "death-saving-throws",
+    "name": "Death Saving Throws",
+    "category": "Rules",
+    "text": "At 0 hit points you fall unconscious. If the damage left over equals or exceeds your hit point maximum, you die at once.\n\nStart each of your turns at 0 hit points with a death save: a plain d20. 10 or higher is a success, anything lower a failure. A natural 1 counts as two failures; a natural 20 restores 1 hit point.\n\nThree successes make you stable; three failures kill you. They need not be consecutive and reset once you regain hit points or become stable.\n\nDamage at 0 hit points causes one failure, a critical hit two. Any healing brings you back to consciousness. A DC 10 Wisdom (Medicine) check stabilizes a dying creature. A stable creature regains 1 hit point after 1d4 hours."
+  },
+  {
+    "id": "resting",
+    "name": "Resting",
+    "category": "Rules",
+    "text": "Short rest: at least 1 hour of quiet activity. You can spend Hit Dice; for each one, roll it, add your Constitution modifier and regain that many hit points.\n\nLong rest: at least 8 hours, of which at most 2 are light activity such as standing watch. An hour of walking, fighting or similar strain means starting over. You regain all hit points and half of your total Hit Dice (at least one). You need at least 1 hit point to begin and can benefit from only one long rest in 24 hours."
+  },
+  {
+    "id": "spellcasting",
+    "name": "Spellcasting",
+    "category": "Rules",
+    "text": "Casting a spell of 1st level or higher uses a spell slot of that level or higher. Some spells grow stronger in a higher slot. Cantrips cost no slot and grow at character levels 5, 11 and 17.\n\nSpell save DC: 8 + proficiency bonus + spellcasting ability modifier. Spell attack: d20 + proficiency bonus + spellcasting ability modifier.\n\nComponents are verbal (V), somatic (S) and material (M). A focus or component pouch replaces materials that have no listed price.\n\nIf you cast a spell as a bonus action, the only other spell you can cast that turn is a cantrip with a casting time of 1 action. A ritual spell can be cast without a slot if it takes 10 minutes longer. You need a clear path to the target.\n\nArmor you are not proficient with prevents spellcasting."
+  },
+  {
+    "id": "concentration",
+    "name": "Concentration",
+    "category": "Rules",
+    "text": "Some spells last only while you concentrate. You can concentrate on one spell at a time, and starting another ends the first.\n\nMoving and attacking do not break concentration. Taking damage does unless you succeed on a Constitution saving throw: DC 10 or half the damage, whichever is higher, for each source of damage. Being incapacitated or dying also ends it. You can stop at any time without an action."
+  }
+]
