@@ -5,7 +5,7 @@ using Waygate.Core;
 
 namespace Waygate.Infrastructure.Hosting;
 
-// Runs the cloudflared program if the Dungeon Master installed it. Waygate never downloads it.
+// Runs cloudflared, which gives the table a public address for as long as it runs.
 public sealed partial class QuickTunnel : IAsyncDisposable
 {
     private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(30);
@@ -16,22 +16,15 @@ public sealed partial class QuickTunnel : IAsyncDisposable
     {
         this.process = process;
         this.Address = address;
+        process.Exited += (_, _) => this.Ended?.Invoke(this, EventArgs.Empty);
     }
+
+    public event EventHandler? Ended;
 
     public Uri Address { get; }
 
-    public static string? FindProgram()
+    public static async Task<QuickTunnel> StartAsync(int port, string program, CancellationToken cancellationToken = default)
     {
-        var name = OperatingSystem.IsWindows() ? "cloudflared.exe" : "cloudflared";
-        return (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
-            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Select(f => Path.Combine(f, name))
-            .FirstOrDefault(File.Exists);
-    }
-
-    public static async Task<QuickTunnel> StartAsync(int port, string? program = null, CancellationToken cancellationToken = default)
-    {
-        program ??= FindProgram() ?? throw new RuleException("cloudflared is not installed. Install it or enter your own address.");
         var start = new ProcessStartInfo(program) { RedirectStandardError = true, RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true };
         foreach (var argument in new[] { "tunnel", "--no-autoupdate", "--url", string.Create(CultureInfo.InvariantCulture, $"http://127.0.0.1:{port}") })
         {
@@ -86,6 +79,7 @@ public sealed partial class QuickTunnel : IAsyncDisposable
         }
     }
 
-    [GeneratedRegex(@"https://[a-z0-9\-]+\.trycloudflare\.com")]
+    // Error lines mention api.trycloudflare.com, which is not a tunnel.
+    [GeneratedRegex(@"https://(?!api\.)[a-z0-9\-]+\.trycloudflare\.com")]
     private static partial Regex TunnelAddress();
 }

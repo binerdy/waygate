@@ -1,5 +1,7 @@
 ﻿using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Net;
+using System.Net.Sockets;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
@@ -48,6 +50,36 @@ public sealed class HostingTests
     }
 
     [Fact]
+    public async Task AnAddressThatNeverAnswersDoesNotHoldAnyoneUp()
+    {
+        await using var table = await HostedTable.StartAsync();
+        using var silent = new TcpListener(IPAddress.Loopback, 0);
+        silent.Start();
+        var invitation = table.Invite();
+        invitation = invitation with { Addresses = [$"http://{silent.LocalEndpoint}", .. invitation.Addresses] };
+        await using var anna = new RemoteSession(CampaignStore.Open(table.PathOf("slow.waygate")), HostedTable.Identity("Anna"), invitation);
+
+        var watch = Stopwatch.StartNew();
+        Assert.True(await anna.ConnectAsync());
+
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(6), $"It took {watch.Elapsed}.");
+        Assert.Equal(ConnectionStatus.WaitingForApproval, anna.Status);
+    }
+
+    [Fact]
+    public async Task PlayersReadWhoLeadsTheCampaign()
+    {
+        await using var table = await HostedTable.StartAsync();
+        var anna = await table.JoinAsync("Anna", "anna");
+
+        Assert.Null((await table.Session.SendAsync(new IntroduceDungeonMaster(" Robin "))).Error);
+        await HostedTable.WaitAsync(() => anna.State.Info.DungeonMaster == "Robin", "the name");
+
+        Assert.NotNull((await anna.SendAsync(new IntroduceDungeonMaster("Anna"))).Error);
+        Assert.Equal("Robin", table.Session.State.Info.DungeonMaster);
+    }
+
+    [Fact]
     public async Task StrangersStayOutside()
     {
         await using var table = await HostedTable.StartAsync();
@@ -92,12 +124,7 @@ public sealed class HostingTests
         await table.Session.SendAsync(new SetUnlocks("secret", ["s"], ["ben"]));
         await HostedTable.WaitAsync(() => ben.State.Get<CatalogEntry>("secret") is not null, "the shared secret");
 
-        static string ReadAll(string path) => string.Concat(new[] { path, path + "-wal" }.Where(File.Exists).Select(p =>
-        {
-            using var stream = new FileStream(p, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            using var reader = new StreamReader(stream, Encoding.UTF8);
-            return reader.ReadToEnd();
-        }));
+        static string ReadAll(string path) => string.Concat(Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories).Where(f => !f.EndsWith("open.lock", StringComparison.Ordinal)).Select(File.ReadAllText));
     }
 
     [Fact]
