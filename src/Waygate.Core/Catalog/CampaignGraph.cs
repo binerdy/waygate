@@ -1,4 +1,5 @@
-﻿using Waygate.Core.Characters;
+﻿using Waygate.Core.Battles;
+using Waygate.Core.Characters;
 using Waygate.Core.Table;
 
 namespace Waygate.Core.Catalog;
@@ -6,15 +7,18 @@ namespace Waygate.Core.Catalog;
 public sealed record CampaignGraph(IReadOnlyList<GraphNode> Nodes, IReadOnlyList<GraphEdge> Edges)
 {
     public const string ContainsLabel = "contains";
+    public const string FightsLabel = "fights";
 
     public static CampaignGraph Build(CampaignState state, string? startId = null, int depth = int.MaxValue)
     {
         ArgumentNullException.ThrowIfNull(state);
         var nodes = state.All<CatalogEntry>().Select(e => new GraphNode(e.Id, e.Name, e.Kind, e.PictureIds.Count > 0 ? e.PictureIds[0] : null, 0))
             .Concat(state.All<Character>().Where(c => c.IsActive).Select(c => new GraphNode(c.Id, c.Name, EntryKind.Hero, c.PortraitId, 0)))
+            .Concat(Prepared(state).Select(b => new GraphNode(b.Id, b.Name, EntryKind.Battle, null, 0)))
             .ToDictionary(n => n.Id);
         var edges = state.All<CatalogEntry>().SelectMany(EdgesOf)
             .Concat(state.All<Character>().Where(c => c.IsActive).SelectMany(c => Mentions(c.Id, [c.Backstory])))
+            .Concat(Prepared(state).SelectMany(EdgesOf))
             .Where(e => e.FromId != e.ToId && nodes.ContainsKey(e.FromId) && nodes.ContainsKey(e.ToId))
             .GroupBy(e => (e.FromId, e.ToId))
             .SelectMany(g => g.Any(e => !e.IsMention) ? g.Where(e => !e.IsMention).Distinct() : g.Take(1))
@@ -29,6 +33,11 @@ public sealed record CampaignGraph(IReadOnlyList<GraphNode> Nodes, IReadOnlyList
             [.. distances.OrderBy(d => d.Value).ThenBy(d => d.Key, StringComparer.Ordinal).Select(d => nodes[d.Key] with { Distance = d.Value })],
             [.. edges.Where(e => distances.ContainsKey(e.FromId) && distances.ContainsKey(e.ToId))]);
     }
+
+    private static IEnumerable<Battle> Prepared(CampaignState state) => state.All<Battle>().Where(b => b.Status == BattleStatus.Prepared);
+
+    private static IEnumerable<GraphEdge> EdgesOf(Battle battle) =>
+        battle.Combatants.Select(c => c.EntryId).OfType<string>().Distinct().Select(id => new GraphEdge(battle.Id, id, FightsLabel, false)).Concat(Mentions(battle.Id, [battle.Notes]));
 
     private static IEnumerable<GraphEdge> EdgesOf(CatalogEntry entry)
     {

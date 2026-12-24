@@ -16,5 +16,8 @@ public static class EntryKind
     // Player characters take part in references and the graph without being catalog entries.
     public const string Hero = "Hero";
 
+    // Prepared battles are nodes of the graph as well.
+    public const string Battle = "Battle";
+
     public static IReadOnlyList<string> BuiltIn { get; } = [Person, Location, Faction, Item, Event, Quest, Secret, Creature, Handout, Session];
 }

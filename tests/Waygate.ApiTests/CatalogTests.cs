@@ -110,6 +110,36 @@ public sealed class CatalogTests
         Assert.Equal(battle.Combatants.Count, battle.Combatants.Select(c => c.Cell).Distinct().Count());
     }
 
+    [Fact]
+    public void TheSurroundingsOfAPlaceShowWhatCanHappenThere()
+    {
+        this.PrepareTown();
+        this.table.Dm(new PutDocument(new CatalogEntry { Id = "fire", Kind = EntryKind.Event, Name = "The fire", ParentId = "inn" }));
+        this.table.Dm(new PutDocument(new GameMap { Id = "yard", Name = "Yard", Markers = [new MapMarker { TargetId = "inn" }] }));
+        this.table.Dm(new PutDocument(new Battle { Id = "brawl", Name = "Brawl", MapId = "yard" }));
+        this.table.Dm(new PutDocument(new Battle { Id = "elsewhere", Name = "Elsewhere" }));
+
+        var around = Surroundings.Of(this.table.State, "inn");
+
+        Assert.Equal(["brawl"], around.Battles.Select(b => b.Id));
+        Assert.Equal(["fire"], around.Happenings.Select(e => e.Id));
+        Assert.Equal(["town", "keeper"], around.Others.Select(e => e.Id));
+        Assert.Equal(["yard"], around.Maps.Select(m => m.Id));
+    }
+
+    [Fact]
+    public void ABattleIsPartOfTheGraphOnlyWhileItIsPrepared()
+    {
+        this.PrepareTown();
+        this.table.Dm(new PutDocument(new Battle { Id = "brawl", Name = "Brawl", Notes = "Starts in @[The Inn](inn)." }));
+
+        Assert.Contains(CampaignGraph.Build(this.table.State).Nodes, n => n is { Id: "brawl", Kind: EntryKind.Battle });
+
+        this.table.Dm(new PutDocument(this.table.Battle("brawl") with { Status = BattleStatus.Finished }));
+
+        Assert.DoesNotContain(CampaignGraph.Build(this.table.State).Nodes, n => n.Id == "brawl");
+    }
+
     private void PrepareTown()
     {
         this.table.Dm(new PutDocument(new CatalogEntry { Id = "town", Kind = EntryKind.Location, Name = "Harrowmere" }));
