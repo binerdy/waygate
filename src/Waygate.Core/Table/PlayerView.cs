@@ -1,0 +1,317 @@
+﻿using System.Text.RegularExpressions;
+using Waygate.Core.Battles;
+using Waygate.Core.Campaigns;
+using Waygate.Core.Catalog;
+using Waygate.Core.Characters;
+using Waygate.Core.Rules;
+
+namespace Waygate.Core.Table;
+
+// The single place that decides what leaves the hub. Anything not explicitly allowed here stays there.
+public sealed partial class PlayerView(CampaignState state, string memberId)
+{
+    private readonly HashSet<string> own = [.. state.All<Character>().Where(c => c.MemberId == memberId && c.IsActive).Select(c => c.Id)];
+
+    public IReadOnlyDictionary<string, Document> Documents()
+    {
+        var visible = new Dictionary<string, Document>();
+        foreach (var document in state.Documents.Values)
+        {
+            if (this.Project(document) is { } projected)
+            {
+                visible[document.Id] = projected;
+            }
+        }
+
+        return visible;
+    }
+
+    public bool CanSeePicture(string pictureId) =>
+        this.IsShown(state.Scene, SceneKind.Picture, pictureId) ||
+        state.All<GameMap>().Any(m => m.PictureId == pictureId && this.CanSeeMap(m.Id)) ||
+        state.All<Character>().Any(c => c.IsActive && c.PortraitId == pictureId) ||
+        state.Get<Picture>(pictureId)?.IsFrom(memberId) == true ||
+        state.All<CatalogEntry>().Any(e => e.PictureIds.Contains(pictureId) && e.IsUnlocked(pictureId, this.own)) ||
+        this.VisibleBattle()?.Combatants.Any(c => !c.IsHidden && c.PictureId == pictureId) == true;
+
+    // Knowing an id is not enough: a portrait is public, so only what was shown or uploaded may become one.
+    public bool MayUsePicture(string pictureId) =>
+        state.Get<Picture>(pictureId) is not null &&
+        (this.CanSeePicture(pictureId) || state.All<LogEntry>().Any(l => l.PictureId == pictureId && this.IsAddressed(l.CharacterIds, l.IsForEveryone)));
+
+    public IReadOnlyList<TableSignal> Signals(IReadOnlyList<TableSignal> signals) =>
+        [.. signals.Where(s => !s.IsForDungeonMasterOnly && (s.CharacterIds is null || s.CharacterIds.Any(this.own.Contains))).Select(this.ProjectSignal)];
+
+    public string PlainText(string text) => ReferenceText.ToPlainText(this.Narrate(text));
+
+    public string Restore(string original, string edited) => this.Restore([original], [edited])[0];
+
+    public IReadOnlyList<string> Restore(IReadOnlyList<string> originals, IReadOnlyList<string> edited)
+    {
+        var restorer = new ReferenceRestorer(originals, edited, id => this.Redact(id, string.Empty) == ReferenceText.Unknown);
+        return [.. edited.Select(restorer.Restore)];
+    }
+
+    public Document? Project(Document document) => document switch
+    {
+        CampaignInfo info => info with { Name = this.Rename(info.Name), Summary = this.Rename(info.Summary) },
+        Scene scene => this.IsAddressed(scene.CharacterIds, scene.CharacterIds.Count == 0) ? this.ProjectScene(scene) : new Scene(),
+        Member member => new Member { Id = member.Id, Name = member.Name, IsApproved = member.IsApproved, DiceSkinId = member.DiceSkinId },
+        Character character => this.ProjectCharacter(character),
+        Note note => this.ProjectNote(note),
+        LogEntry entry => this.IsAddressed(entry.CharacterIds, entry.IsForEveryone) ? this.ProjectLog(entry) : null,
+        Check check => this.ProjectCheck(check),
+        CatalogEntry entry => this.ProjectEntry(entry),
+        Picture picture => this.CanSeePicture(picture.Id) ? this.ProjectPicture(picture) : null,
+        GameMap map => this.CanSeeMap(map.Id) ? this.ProjectMap(map) : null,
+        Battle battle => battle.Id == this.VisibleBattle()?.Id ? this.ProjectBattle(battle) : null,
+        _ => null,
+    };
+
+    private static string HealthOf(Combatant combatant)
+    {
+        if (combatant.IsDead)
+        {
+            return "Defeated";
+        }
+
+        return ((double)combatant.HitPoints / Math.Max(1, combatant.MaxHitPoints)) switch
+        {
+            <= 0 => "Down",
+            <= 0.25 => "Barely standing",
+            <= 0.5 => "Bloodied",
+            < 1 => "Hurt",
+            _ => "Unhurt",
+        };
+    }
+
+    private static PendingReaction Outline(PendingReaction pending) => new() { Id = pending.Id, Trigger = pending.Trigger, ReactorId = pending.ReactorId, SourceId = pending.SourceId };
+
+    private static string NumberOf(string name) => TrailingNumber().Match(name).Value;
+
+    [GeneratedRegex(@"\s+\d+$")]
+    private static partial Regex TrailingNumber();
+
+    private Combatant Outline(Combatant combatant) => new()
+    {
+        Id = combatant.Id,
+        Name = this.NameOf(combatant),
+        Side = combatant.Side,
+        CharacterId = combatant.CharacterId,
+        PictureId = combatant.PictureId,
+        Color = combatant.Color,
+        Cell = combatant.Cell,
+        Size = combatant.Size,
+        Initiative = combatant.Initiative,
+        Conditions = combatant.Conditions,
+        IsDead = combatant.IsDead,
+        HitPoints = combatant.IsDown ? 0 : 1,
+        Health = HealthOf(combatant),
+    };
+
+    private List<string> Mine(IReadOnlyList<string> characterIds) => [.. characterIds.Where(this.own.Contains)];
+
+    private bool IsAddressed(IReadOnlyList<string> characterIds, bool isForEveryone) => isForEveryone || characterIds.Any(this.own.Contains);
+
+    private bool IsShown(Scene scene, SceneKind kind, string id) =>
+        scene.Kind == kind && scene.TargetId == id && this.IsAddressed(scene.CharacterIds, scene.CharacterIds.Count == 0);
+
+    private Battle? VisibleBattle()
+    {
+        var scene = state.Scene;
+        return scene.Kind == SceneKind.Battle && this.IsAddressed(scene.CharacterIds, scene.CharacterIds.Count == 0) && state.Get<Battle>(scene.TargetId) is { Status: not BattleStatus.Prepared } battle ? battle : null;
+    }
+
+    private bool CanSeeMap(string mapId) => this.IsShown(state.Scene, SceneKind.Map, mapId) || this.VisibleBattle()?.MapId == mapId;
+
+    private Scene ProjectScene(Scene scene) => scene.Kind == SceneKind.Battle && this.VisibleBattle() is null ? new Scene() : scene with { CharacterIds = [], Caption = this.Rename(scene.Caption) };
+
+    private LogEntry ProjectLog(LogEntry entry) => entry with
+    {
+        Text = entry.Kind == LogKind.Battle ? this.Narrate(entry.Text) : this.Rename(entry.Text),
+        CharacterIds = this.Mine(entry.CharacterIds),
+    };
+
+    private Picture ProjectPicture(Picture picture) => picture with
+    {
+        Name = string.Empty,
+        Tags = [],
+        MemberId = picture.IsFrom(memberId) ? memberId : null,
+        OtherMemberIds = [],
+    };
+
+    private Character? ProjectCharacter(Character character)
+    {
+        if (!character.IsActive)
+        {
+            return null;
+        }
+
+        if (character.MemberId == memberId)
+        {
+            return character with
+            {
+                Appearance = this.Rename(character.Appearance),
+                Backstory = this.Rename(character.Backstory),
+                Personality = this.Rename(character.Personality),
+                Weaknesses = [.. character.Weaknesses.Select(this.Rename)],
+                Inventory = [.. character.Inventory.Select(i => i with { Name = this.Rename(i.Name), Notes = this.Rename(i.Notes) })],
+                Comments = [.. character.Comments.Select(c => c with { Topic = this.Rename(c.Topic), Text = this.Rename(c.Text), Reply = this.Rename(c.Reply) })],
+                ExtraActions = [.. character.ExtraActions.Select(this.Rename)],
+            };
+        }
+
+        return new Character
+        {
+            Id = character.Id,
+            Name = character.Name,
+            MemberId = character.MemberId,
+            Status = character.Status,
+            SpeciesId = character.SpeciesId,
+            ClassId = character.ClassId,
+            Level = character.Level,
+            PortraitId = character.PortraitId,
+            Appearance = this.Rename(character.Appearance),
+        };
+    }
+
+    private Note? ProjectNote(Note note)
+    {
+        var isOwn = note.CharacterId is not null && this.own.Contains(note.CharacterId);
+        return isOwn || note.IsShared ? note with { Text = this.Rename(note.Text), Title = this.Rename(note.Title) } : null;
+    }
+
+    private Check? ProjectCheck(Check check)
+    {
+        // Everyone sees who has to roll what; numbers stay with the people involved unless the target is public.
+        var isInvolved = check.CharacterIds.Any(this.own.Contains);
+        if (!check.IsOpen && !isInvolved)
+        {
+            return null;
+        }
+
+        return check with
+        {
+            Title = this.Rename(check.Title),
+            TargetNumber = check.ShowsTargetNumber ? check.TargetNumber : null,
+            Results = [.. check.Results.Where(r => isInvolved || r.IsSuccess is null || check.ShowsTargetNumber)],
+        };
+    }
+
+    private CatalogEntry? ProjectEntry(CatalogEntry entry)
+    {
+        if (!entry.Unlocks.Any(u => this.own.Contains(u.CharacterId)))
+        {
+            return null;
+        }
+
+        return new CatalogEntry
+        {
+            Id = entry.Id,
+            Kind = entry.Kind,
+            Name = this.KnownName(entry),
+            ParentId = state.Get<CatalogEntry>(entry.ParentId) is { } parent && this.Knows(parent) ? parent.Id : null,
+            Snippets = [.. entry.Snippets.Where(s => entry.IsUnlocked(s.Id, this.own)).Select(s => s with { Title = this.Rename(s.Title), Text = this.Rename(s.Text) })],
+            Relations = [.. entry.Relations.Where(r => entry.IsUnlocked(r.Id, this.own) && this.KnowsTarget(r.TargetId)).Select(r => r with { Label = this.Rename(r.Label) })],
+            PictureIds = [.. entry.PictureIds.Where(p => entry.IsUnlocked(p, this.own))],
+            Unlocks = [.. entry.Unlocks.Where(u => this.own.Contains(u.CharacterId))],
+        };
+    }
+
+    private GameMap ProjectMap(GameMap map) => map with
+    {
+        Name = string.Empty,
+        Markers = [.. map.Markers.Where(m => !m.IsHidden).Select(m => m with { Label = this.Rename(m.Label), TargetId = m.TargetId is not null && this.KnowsTarget(m.TargetId) ? m.TargetId : null })],
+    };
+
+    private Battle ProjectBattle(Battle battle)
+    {
+        var visible = battle.Combatants.Where(c => !c.IsHidden).ToList();
+        var ids = visible.Select(c => c.Id).ToHashSet();
+        return battle with
+        {
+            Name = this.Rename(battle.Name),
+            Notes = string.Empty,
+            Combatants = [.. visible.Select(c => this.IsOwn(c) ? c with { Actions = [.. c.Actions.Select(this.Rename)] } : this.Outline(c))],
+            CurrentId = battle.CurrentId is not null && ids.Contains(battle.CurrentId) ? battle.CurrentId : null,
+            Pending = [.. battle.Pending.Where(p => ids.Contains(p.ReactorId) && ids.Contains(p.SourceId)).Select(p => this.IsOwn(battle.Find(p.ReactorId)!) ? this.ProjectReaction(p, battle) : Outline(p))],
+            Suspended = null,
+        };
+    }
+
+    private bool IsOwn(Combatant combatant) => combatant.CharacterId is not null && this.own.Contains(combatant.CharacterId);
+
+    private PendingReaction ProjectReaction(PendingReaction pending, Battle battle)
+    {
+        var source = battle.Find(pending.SourceId)!;
+        return pending with
+        {
+            Question = source.Name.Length > 0 ? pending.Question.Replace(source.Name, this.NameOf(source), StringComparison.Ordinal) : pending.Question,
+            AttackRoll = battle.HidesFoeRolls && source.Side != Side.Heroes ? null : pending.AttackRoll,
+        };
+    }
+
+    private TableSignal ProjectSignal(TableSignal signal)
+    {
+        var named = signal.WithTexts(t => signal.BattleId is null ? ReferenceText.ToPlainText(this.Rename(t)) : this.PlainText(t)) with { CharacterIds = null, HidesOutcome = false };
+        return signal is { HidesOutcome: true, Throw.CharacterId: var thrower } && (thrower is null || !this.own.Contains(thrower)) ? named with { Throw = named.Throw! with { Outcome = null } } : named;
+    }
+
+    private bool Knows(CatalogEntry entry) => entry.Unlocks.Any(u => this.own.Contains(u.CharacterId));
+
+    private bool KnowsTarget(string id) => state.Get<Character>(id) is { IsActive: true } || (state.Get<CatalogEntry>(id) is { } entry && this.Knows(entry));
+
+    private string KnownName(CatalogEntry entry)
+    {
+        if (entry.IsUnlocked(Unlock.Name, this.own))
+        {
+            return entry.Name;
+        }
+
+        return entry.Alias.Length > 0 ? entry.Alias : $"Unknown {entry.Kind}";
+    }
+
+    // On the field everybody sees a figure, known or not, so it needs a name; a number tells several of a kind apart.
+    private string NameOnTheField(CatalogEntry entry, string shown) => entry.IsUnlocked(Unlock.Name, this.own) ? shown : this.KnownName(entry) + NumberOf(shown);
+
+    private string NameOf(Combatant combatant)
+    {
+        if (combatant.EntryId is null)
+        {
+            return this.Rename(combatant.Name);
+        }
+
+        return state.Get<CatalogEntry>(combatant.EntryId) is { } entry ? this.NameOnTheField(entry, combatant.Name) : ReferenceText.Unknown;
+    }
+
+    private string Rename(string text) => ReferenceText.Replace(text, this.Redact);
+
+    private ActionDefinition Rename(ActionDefinition action) => action with { Name = this.Rename(action.Name), Text = this.Rename(action.Text) };
+
+    private string Narrate(string text) => ReferenceText.Replace(text, (id, shown) =>
+    {
+        if (state.Get<CatalogEntry>(id) is not { } entry)
+        {
+            return this.Redact(id, shown);
+        }
+
+        var name = this.NameOnTheField(entry, shown);
+        return this.Knows(entry) ? ReferenceText.Write(name, id) : name;
+    });
+
+    private string Redact(string id, string shown)
+    {
+        if (state.Get<CatalogEntry>(id) is { } entry)
+        {
+            if (!this.Knows(entry))
+            {
+                return ReferenceText.Unknown;
+            }
+
+            // The Dungeon Master may have written "the baker" instead of the name; that wording is only safe once the name is known.
+            return ReferenceText.Write(entry.IsUnlocked(Unlock.Name, this.own) ? shown : this.KnownName(entry), id);
+        }
+
+        return state.Get<Character>(id) is { IsActive: true } character ? ReferenceText.Write(character.Name, id) : ReferenceText.Unknown;
+    }
+}
