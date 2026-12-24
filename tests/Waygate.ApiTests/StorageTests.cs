@@ -1,5 +1,4 @@
 ﻿using System.Text;
-using Microsoft.Data.Sqlite;
 using Waygate.ApiTests.Support;
 using Waygate.Core;
 using Waygate.Core.Campaigns;
@@ -105,32 +104,27 @@ public sealed class StorageTests : IDisposable
         var bad = await library.CreateAsync(new CampaignInfo { Name = "Bad" }, TestPack.Create());
         var path = bad.Store.Path;
         await bad.DisposeAsync();
-        await RunAsync(path, c => new SqliteCommand("UPDATE documents SET json = '{}'", c));
+        await File.WriteAllTextAsync(Path.Combine(path, "campaign.yaml"), "name: Bad\nsummary: \"no end");
 
-        Assert.Equal(["Good"], library.List().Select(c => c.Name));
+        Assert.Equal(["Bad", "Good"], library.List().Select(c => c.Name).Order(StringComparer.Ordinal));
+        Assert.Contains("line 2", library.List().Single(c => c.Name == "Bad").Problem, StringComparison.Ordinal);
+        Assert.Contains("line 2", Assert.Throws<RuleException>(() => library.Open(path, [TestPack.Create()])).Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task AChangeThatCouldNotBeWrittenIsNotKept()
     {
-        var path = this.folder.Combine("full.waygate");
+        var path = this.folder.Combine("full");
         await using var session = new CampaignSession(CampaignStore.Open(path), TestPack.Create(), TimeProvider.System);
         await session.SendAsync(new PutDocument(new CampaignInfo { Name = "Kept" }));
-        await RunAsync(path, c => new SqliteCommand("CREATE TRIGGER full BEFORE INSERT ON revisions BEGIN SELECT RAISE(ABORT, 'disk full'); END", c));
+        var obstacle = Path.Combine(path, "playthroughs", session.Store.Playthrough, "log.yaml");
+        Directory.CreateDirectory(obstacle);
 
         var outcome = await session.SendAsync(new TellStory("Lost", []));
-        await RunAsync(path, c => new SqliteCommand("DROP TRIGGER full", c));
+        Directory.Delete(obstacle);
 
-        Assert.Contains("disk full", outcome.Error, StringComparison.Ordinal);
+        Assert.Contains("could not be saved", outcome.Error, StringComparison.Ordinal);
         Assert.Empty(session.State.All<LogEntry>());
         Assert.Null((await session.SendAsync(new TellStory("Works again", []))).Error);
-    }
-
-    private static async Task RunAsync(string path, Func<SqliteConnection, SqliteCommand> create)
-    {
-        await using var connection = new SqliteConnection($"Data Source={path};Pooling=False");
-        await connection.OpenAsync();
-        await using var command = create(connection);
-        await command.ExecuteNonQueryAsync();
     }
 }

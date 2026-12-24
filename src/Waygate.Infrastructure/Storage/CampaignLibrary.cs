@@ -6,6 +6,7 @@ using Waygate.Core.Rules;
 using Waygate.Core.Table;
 using Waygate.Infrastructure.Hosting;
 using Waygate.Infrastructure.Sessions;
+using Waygate.Infrastructure.Storage.Disk;
 
 namespace Waygate.Infrastructure.Storage;
 
@@ -19,29 +20,54 @@ public sealed class CampaignLibrary(string dataDirectory)
 
     public string BackupFolder => Path.Combine(dataDirectory, "backups");
 
-    public IReadOnlyList<CampaignFile> List() =>
-        [.. Read(this.own, true).Concat(Read(this.joined, false)).OrderByDescending(c => c.ChangedAt)];
+    public static string NewPlaythrough(string path, string name)
+    {
+        var target = Free(Path.Combine(path, CampaignStore.PlaythroughFolder, FileNames.From(name, "Playthrough")), string.Empty);
+        Directory.CreateDirectory(target);
+        return Path.GetFileName(target);
+    }
+
+    public static void RenamePlaythrough(string path, string playthrough, string name)
+    {
+        var folder = Path.Combine(path, CampaignStore.PlaythroughFolder);
+        var wanted = FileNames.From(name, "Playthrough");
+        if (wanted != playthrough)
+        {
+            Directory.Move(Path.Combine(folder, playthrough), Free(Path.Combine(folder, wanted), string.Empty));
+        }
+    }
+
+    public IReadOnlyList<CampaignFile> List()
+    {
+        this.ConvertOldFiles(this.own);
+        this.ConvertOldFiles(this.joined);
+        return [.. Read(this.own, true).Concat(Read(this.joined, false)).OrderByDescending(c => c.ChangedAt)];
+    }
 
     public async Task<CampaignSession> CreateAsync(CampaignInfo info, RulePack pack)
     {
         ArgumentNullException.ThrowIfNull(info);
-        Directory.CreateDirectory(this.own);
-        var session = new CampaignSession(CampaignStore.Open(Path.Combine(this.own, Ids.New() + CampaignStore.Extension)), pack, TimeProvider.System, backupFolder: this.BackupFolder);
+        var session = new CampaignSession(CampaignStore.Open(FreeFolder(this.own, info.Name)), pack, TimeProvider.System, backupFolder: this.BackupFolder);
         await session.SendAsync(new PutDocument(info, "Create the campaign"));
+        CampaignGuide.PutInto(session.Store.Path);
         return session;
     }
 
-    public CampaignSession Open(string path, IReadOnlyList<RulePack> packs)
+    public CampaignSession Open(string path, IReadOnlyList<RulePack> packs, string? playthrough = null)
     {
-        var store = CampaignStore.Open(path);
-        var packId = store.Load().Info.PackId;
-        if (packs.FirstOrDefault(p => p.Id == packId) is { } pack)
+        string packId;
+        try
         {
-            return new CampaignSession(store, pack, TimeProvider.System, backupFolder: this.BackupFolder);
+            packId = CampaignStore.ReadInfo(path).PackId;
+        }
+        catch (Exception exception) when (IsDamage(exception))
+        {
+            throw new RuleException(Explain(exception), exception);
         }
 
-        store.Dispose();
-        throw new RuleException($"This campaign needs the rule pack \"{packId}\", which is not installed.");
+        var pack = packs.FirstOrDefault(p => p.Id == packId) ?? throw new RuleException($"This campaign needs the rule pack \"{packId}\", which is not installed.");
+        CampaignGuide.PutInto(path);
+        return new CampaignSession(CampaignStore.Open(path, playthrough), pack, TimeProvider.System, backupFolder: this.BackupFolder);
     }
 
     public RemoteSession Join(string invitationText, PlayerIdentity identity)
@@ -51,9 +77,8 @@ public sealed class CampaignLibrary(string dataDirectory)
             throw new RuleException("This is not a valid invitation.");
         }
 
-        Directory.CreateDirectory(this.joined);
-        var known = Read(this.joined, false).Select(c => c.Path).FirstOrDefault(p => InvitationOf(p)?.Secret == invitation.Secret);
-        var cache = CampaignStore.Open(known ?? Path.Combine(this.joined, Ids.New() + CampaignStore.Extension));
+        var known = Folders(this.joined).FirstOrDefault(p => InvitationOf(p)?.Secret == invitation.Secret);
+        var cache = CampaignStore.Open(known ?? FreeFolder(this.joined, invitation.CampaignName));
         cache.SetSetting(InvitationSetting, invitation.ToString());
         return new RemoteSession(cache, identity, invitation);
     }
@@ -65,75 +90,142 @@ public sealed class CampaignLibrary(string dataDirectory)
     public void Remove(string path)
     {
         Directory.CreateDirectory(this.BackupFolder);
-        SqliteConnection.ClearAllPools();
-        File.Move(path, Path.Combine(this.BackupFolder, "removed-" + Path.GetFileName(path)), true);
+        CampaignArchive.Pack(path, Free(Path.Combine(this.BackupFolder, "removed-" + Path.GetFileName(path)), CampaignStore.Extension), true);
+        Directory.Delete(path, true);
     }
 
     public string Import(string path)
     {
-        Directory.CreateDirectory(this.own);
-        var target = Path.Combine(this.own, Ids.New() + CampaignStore.Extension);
-        File.Copy(path, target);
-        if (!IsCampaign(target))
+        var target = FreeFolder(this.own, Path.GetFileNameWithoutExtension(path));
+        try
         {
-            SqliteConnection.ClearAllPools();
-            File.Delete(target);
-            throw new RuleException("This file does not contain a campaign.");
+            if (LegacyCampaign.IsLegacy(path))
+            {
+                LegacyCampaign.Convert(path, target);
+            }
+            else if (CampaignArchive.IsArchive(path))
+            {
+                CampaignArchive.Unpack(path, target);
+            }
+
+            if (CampaignStore.IsCampaign(target) && CampaignStore.ReadInfo(target) is { } info)
+            {
+                return Named(target, info.Name);
+            }
+        }
+        catch (Exception exception) when (IsDamage(exception))
+        {
+            // Told below; nothing of it may stay behind.
         }
 
+        if (Directory.Exists(target))
+        {
+            Directory.Delete(target, true);
+        }
+
+        throw new RuleException("This file does not contain a campaign.");
+    }
+
+    public void RemovePlaythrough(string path, string playthrough)
+    {
+        Directory.CreateDirectory(this.BackupFolder);
+        CampaignArchive.Pack(path, Free(Path.Combine(this.BackupFolder, $"removed-{Path.GetFileName(path)}-{playthrough}"), CampaignStore.Extension), true);
+        Directory.Delete(Path.Combine(path, CampaignStore.PlaythroughFolder, playthrough), true);
+    }
+
+    private static bool IsDamage(Exception exception) =>
+        exception is SqliteException or JsonException or NotSupportedException or IOException or InvalidDataException or UnauthorizedAccessException or UnreadableFileException;
+
+    private static string Explain(Exception exception) => exception is UnreadableFileException { Line: { } line } ? $"campaign.yaml, line {line}: {exception.Message}" : $"campaign.yaml: {exception.Message}";
+
+    private static Invitation? InvitationOf(string path) => Invitation.TryParse(CampaignStore.ReadSetting(path, InvitationSetting), out var invitation) ? invitation : null;
+
+    private static IEnumerable<string> Folders(string parent) => Directory.Exists(parent) ? Directory.EnumerateDirectories(parent) : [];
+
+    private static string FreeFolder(string parent, string name)
+    {
+        Directory.CreateDirectory(parent);
+        return Free(Path.Combine(parent, FileNames.From(name, "Campaign")), string.Empty);
+    }
+
+    private static string Free(string path, string extension)
+    {
+        var free = path + extension;
+        var number = 1;
+        while (Path.Exists(free))
+        {
+            number++;
+            free = $"{path} ({number}){extension}";
+        }
+
+        return free;
+    }
+
+    private static string Named(string folder, string name)
+    {
+        var wanted = FileNames.From(name, "Campaign");
+        if (FileNames.IsNumbered(Path.GetFileName(folder), wanted))
+        {
+            return folder;
+        }
+
+        var target = FreeFolder(Path.GetDirectoryName(folder)!, wanted);
+        Directory.Move(folder, target);
         return target;
     }
 
-    // A document without a type is reported as NotSupportedException.
-    private static bool IsDamage(Exception exception) => exception is SqliteException or JsonException or NotSupportedException or IOException or UnauthorizedAccessException;
-
-    private static bool IsCampaign(string path)
-    {
-        try
-        {
-            using var store = CampaignStore.Open(path);
-            return store.Load().Get<CampaignInfo>(CampaignInfo.FixedId) is not null;
-        }
-        catch (Exception exception) when (IsDamage(exception))
-        {
-            return false;
-        }
-    }
-
-    private static Invitation? InvitationOf(string path)
-    {
-        using var store = CampaignStore.Open(path);
-        return Invitation.TryParse(store.GetSetting(InvitationSetting), out var invitation) ? invitation : null;
-    }
-
-    private static IEnumerable<CampaignFile> Read(string folder, bool isOwn)
-    {
-        if (!Directory.Exists(folder))
-        {
-            yield break;
-        }
-
-        foreach (var path in Directory.EnumerateFiles(folder, "*" + CampaignStore.Extension))
-        {
-            if (Describe(path, isOwn) is { } file)
-            {
-                yield return file;
-            }
-        }
-    }
+    private static IEnumerable<CampaignFile> Read(string parent, bool isOwn) => Folders(parent).Select(f => Describe(f, isOwn)).OfType<CampaignFile>();
 
     private static CampaignFile? Describe(string path, bool isOwn)
     {
+        var playthroughs = CampaignStore.Playthroughs(path);
+        var changedAt = playthroughs.Select(p => p.PlayedAt).DefaultIfEmpty(Directory.GetLastWriteTimeUtc(path)).First();
+        if (!CampaignStore.IsCampaign(path))
+        {
+            // A player who was never let in has the invitation only.
+            return !isOwn && InvitationOf(path) is { } invitation ? new CampaignFile(path, invitation.CampaignName, false, "base", "tavern", changedAt, []) : null;
+        }
+
         try
         {
-            using var store = CampaignStore.Open(path);
-            var info = store.Load().Info;
-            var name = info.Name.Length > 0 || isOwn ? info.Name : InvitationOf(path)?.CampaignName ?? "Campaign";
-            return new CampaignFile(path, name, isOwn, info.PackId, info.Theme, File.GetLastWriteTimeUtc(path));
+            var info = CampaignStore.ReadInfo(path);
+            return new CampaignFile(path, info.Name.Length > 0 ? info.Name : Path.GetFileName(path), isOwn, info.PackId, info.Theme, changedAt, playthroughs);
         }
         catch (Exception exception) when (IsDamage(exception))
         {
-            return null;
+            return new CampaignFile(path, Path.GetFileName(path), isOwn, string.Empty, "tavern", changedAt, playthroughs, Explain(exception));
+        }
+    }
+
+    private void ConvertOldFiles(string parent)
+    {
+        foreach (var file in Directory.Exists(parent) ? Directory.GetFiles(parent, "*" + CampaignStore.Extension) : [])
+        {
+            var target = FreeFolder(parent, Path.GetFileNameWithoutExtension(file));
+            try
+            {
+                if (!LegacyCampaign.IsLegacy(file))
+                {
+                    continue;
+                }
+
+                LegacyCampaign.Convert(file, target);
+                if (CampaignStore.IsCampaign(target))
+                {
+                    Named(target, CampaignStore.ReadInfo(target).Name);
+                }
+
+                Directory.CreateDirectory(this.BackupFolder);
+                File.Move(file, Free(Path.Combine(this.BackupFolder, "old-" + Path.GetFileNameWithoutExtension(file)), CampaignStore.Extension));
+            }
+            catch (Exception exception) when (IsDamage(exception))
+            {
+                // The old file stays where it is, and nothing half converted appears in the list.
+                if (Directory.Exists(target))
+                {
+                    Directory.Delete(target, true);
+                }
+            }
         }
     }
 }

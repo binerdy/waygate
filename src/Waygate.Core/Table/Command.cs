@@ -7,6 +7,7 @@ namespace Waygate.Core.Table;
 [JsonDerivedType(typeof(RemoveDocument), "remove")]
 [JsonDerivedType(typeof(UndoLast), "undo")]
 [JsonDerivedType(typeof(RegisterMember), "register-member")]
+[JsonDerivedType(typeof(IntroduceDungeonMaster), "introduce-dungeon-master")]
 [JsonDerivedType(typeof(ApproveMember), "approve-member")]
 [JsonDerivedType(typeof(ChooseDiceSkin), "choose-dice")]
 [JsonDerivedType(typeof(SetUnlocks), "unlock")]

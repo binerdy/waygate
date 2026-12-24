@@ -12,4 +12,7 @@ public sealed record Note : Document
     public DateTimeOffset UpdatedAt { get; init; }
 
     public bool IsShared { get; init; }
+
+    // A note of the Dungeon Master is part of the campaign unless it is only about this playthrough.
+    public bool IsOnlyThisPlaythrough { get; init; }
 }

@@ -16,7 +16,9 @@ internal static class TableCommands
         {
             case PutDocument put: Put(context, put); break;
             case RemoveDocument remove: Remove(context, remove.DocumentId); break;
+            case EditOnDisk edit: TakeOver(context, edit); break;
             case RegisterMember register: Register(context, register); break;
+            case IntroduceDungeonMaster introduce: Introduce(context, introduce); break;
             case ApproveMember approve: Approve(context, approve); break;
             case ChooseDiceSkin choose: ChooseSkin(context, choose); break;
             case SetUnlocks unlock: Unlock(context, unlock); break;
@@ -36,6 +38,22 @@ internal static class TableCommands
     }
 
     public static string Limit(string text, int length) => text.Length <= length ? text : text[..length];
+
+    private static void TakeOver(CommandContext context, EditOnDisk edit)
+    {
+        context.RequireDungeonMaster();
+        foreach (var document in edit.Changed)
+        {
+            context.Put(document);
+        }
+
+        foreach (var id in edit.Removed)
+        {
+            context.Remove(id);
+        }
+
+        context.Label = "Edit files";
+    }
 
     private static void Put(CommandContext context, PutDocument put)
     {
@@ -84,6 +102,19 @@ internal static class TableCommands
         var member = known ?? new Member { Id = register.MemberId, SecretHash = register.SecretHash };
         context.Put(member with { Name = Limit(register.Name, 60), DiceSkinId = DiceSkin.Find(register.DiceSkinId).Id });
         context.Label = $"{register.Name} joins";
+        context.IsUndoable = false;
+    }
+
+    private static void Introduce(CommandContext context, IntroduceDungeonMaster introduce)
+    {
+        context.RequireDungeonMaster();
+        var info = context.Require<CampaignInfo>(CampaignInfo.FixedId);
+        var name = Limit(introduce.Name.Trim(), 60);
+        if (info.DungeonMaster != name)
+        {
+            context.Put(info with { DungeonMaster = name });
+        }
+
         context.IsUndoable = false;
     }
 

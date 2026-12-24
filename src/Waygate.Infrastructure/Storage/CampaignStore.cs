@@ -1,61 +1,118 @@
 ﻿using System.Globalization;
-using System.Text.Json;
-using Microsoft.Data.Sqlite;
 using Waygate.Core;
 using Waygate.Core.Campaigns;
 using Waygate.Core.Table;
+using Waygate.Infrastructure.Storage.Disk;
 
 namespace Waygate.Infrastructure.Storage;
 
+// One campaign folder with one of its playthroughs. Every document is a text file people can read and change.
 public sealed class CampaignStore : IDisposable
 {
     public const string Extension = ".waygate";
+    public const string PlaythroughFolder = "playthroughs";
+
+    private const string FirstPlaythrough = "Playthrough 1";
+    private const string InfoFile = "campaign.yaml";
+    private const string StartFolder = "start";
+    private const string SystemFolder = "system";
+    private const string RemovedPictures = "system/removed";
     private const int KeptBackups = 10;
 
-    private readonly SqliteConnection connection;
     private readonly Lock gate = new();
+    private readonly DiskFolder disk;
+    private readonly FileStream guard;
+    private readonly DocumentFiles files;
+    private readonly History history;
+    private readonly DiskWatcher watcher;
 
-    private CampaignStore(string path, SqliteConnection connection)
+    private CampaignStore(string path, string playthrough)
     {
         this.Path = path;
-        this.connection = connection;
-    }
+        this.Playthrough = playthrough;
+        var home = $"{PlaythroughFolder}/{playthrough}";
+        this.disk = new DiskFolder(path);
+        if (!Directory.Exists(this.disk.FullPath($"{home}/{SystemFolder}")))
+        {
+            foreach (var (file, _) in this.disk.Files(StartFolder).ToList())
+            {
+                this.disk.Copy(file, home + file[StartFolder.Length..]);
+            }
+        }
 
-    public string Path { get; }
-
-    public static CampaignStore Open(string path)
-    {
-        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(path))!);
-        var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString());
+        Directory.CreateDirectory(this.disk.FullPath($"{home}/{SystemFolder}"));
+        Directory.CreateDirectory(this.disk.FullPath(SystemFolder));
+        this.guard = Reserve(this.disk.FullPath($"{SystemFolder}/open.lock"));
         try
         {
-            connection.Open();
-            using var setup = connection.CreateCommand();
-            setup.CommandText = """
-                PRAGMA journal_mode = WAL;
-                PRAGMA synchronous = NORMAL;
-                CREATE TABLE IF NOT EXISTS documents (id TEXT PRIMARY KEY, json TEXT NOT NULL);
-                CREATE TABLE IF NOT EXISTS revisions (number INTEGER PRIMARY KEY, json TEXT NOT NULL, undoes INTEGER NULL, undone INTEGER NOT NULL DEFAULT 0);
-                CREATE TABLE IF NOT EXISTS pictures (hash TEXT PRIMARY KEY, media_type TEXT NOT NULL, content BLOB NOT NULL);
-                CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY, value TEXT NOT NULL);
-                """;
-            setup.ExecuteNonQuery();
-            return new CampaignStore(path, connection);
+            this.history = new History(this.disk, $"{home}/{SystemFolder}");
+            this.files = new DocumentFiles(this.disk, home, RemovedPictures);
+            this.files.Scan();
+            if (this.history.Interrupted() is { } revision)
+            {
+                this.Write(revision);
+            }
         }
         catch
         {
-            connection.Dispose();
+            this.guard.Dispose();
             throw;
         }
+
+        this.watcher = new DiskWatcher(path);
+        this.watcher.Touched += (_, _) => this.Touched?.Invoke(this, EventArgs.Empty);
+    }
+
+    // Something in the folder changed, maybe by Waygate itself.
+    public event EventHandler? Touched;
+
+    public string Path { get; }
+
+    public string Playthrough { get; }
+
+    public IReadOnlyList<DiskIssue> Issues
+    {
+        get
+        {
+            lock (this.gate)
+            {
+                return this.files.Issues;
+            }
+        }
+    }
+
+    public static CampaignStore Open(string path, string? playthrough = null)
+    {
+        Directory.CreateDirectory(path);
+        return new CampaignStore(path, playthrough ?? Playthroughs(path).Select(p => p.Name).FirstOrDefault() ?? FirstPlaythrough);
+    }
+
+    // The one played last comes first.
+    public static IReadOnlyList<PlaythroughFile> Playthroughs(string path)
+    {
+        var folder = new DirectoryInfo(System.IO.Path.Combine(path, PlaythroughFolder));
+        return !folder.Exists ? [] : [.. folder.EnumerateDirectories().Select(Describe).OrderByDescending(p => p.PlayedAt)];
+    }
+
+    public static CampaignInfo ReadInfo(string path)
+    {
+        var disk = new DiskFolder(path);
+        return (CampaignInfo)WaygateYaml.ToDocument(YamlReader.Read(disk.ReadText(InfoFile)), typeof(CampaignInfo), out _);
+    }
+
+    public static bool IsCampaign(string path) => File.Exists(System.IO.Path.Combine(path, InfoFile));
+
+    public static string? ReadSetting(string path, string name)
+    {
+        var folder = new DiskFolder(path);
+        return Playthroughs(path).Select(p => SettingFile(p.Name, name)).Where(folder.Exists).Select(folder.ReadText).FirstOrDefault();
     }
 
     public CampaignState Load()
     {
         lock (this.gate)
         {
-            var documents = this.Query("SELECT json FROM documents", r => JsonSerializer.Deserialize<Document>(r.GetString(0), WaygateJson.Options) ?? throw new JsonException("An empty document."));
-            var revision = this.Query("SELECT COALESCE(MAX(number), 0) FROM revisions", r => r.GetInt64(0))[0];
-            return CampaignState.From(documents, revision);
+            return CampaignState.From(this.files.Documents.Values, this.history.Last);
         }
     }
 
@@ -64,31 +121,17 @@ public sealed class CampaignStore : IDisposable
         ArgumentNullException.ThrowIfNull(revision);
         lock (this.gate)
         {
-            using var transaction = this.connection.BeginTransaction();
-            foreach (var change in revision.Changes)
-            {
-                if (change.After is null)
-                {
-                    this.Execute("DELETE FROM documents WHERE id = $id", ("$id", change.DocumentId));
-                }
-                else
-                {
-                    this.Execute("INSERT OR REPLACE INTO documents (id, json) VALUES ($id, $json)", ("$id", change.DocumentId), ("$json", JsonSerializer.Serialize(change.After, WaygateJson.Options)));
-                }
-            }
+            this.history.Announce(revision);
+            this.Write(revision);
+        }
+    }
 
-            this.Execute(
-                "INSERT INTO revisions (number, json, undoes, undone) VALUES ($number, $json, $undoes, $undone)",
-                ("$number", revision.Number),
-                ("$json", JsonSerializer.Serialize(revision, WaygateJson.Options)),
-                ("$undoes", revision.Undoes is { } target ? target : DBNull.Value),
-                ("$undone", revision.IsUndoable ? 0 : 1));
-            if (revision.Undoes is { } undone)
-            {
-                this.Execute("UPDATE revisions SET undone = 1 WHERE number = $number", ("$number", undone));
-            }
-
-            transaction.Commit();
+    // What somebody changed in the files since the last look, as documents.
+    public DiskChanges ReadChanges()
+    {
+        lock (this.gate)
+        {
+            return this.files.ReadChanges();
         }
     }
 
@@ -96,7 +139,7 @@ public sealed class CampaignStore : IDisposable
     {
         lock (this.gate)
         {
-            return this.Query("SELECT json FROM revisions WHERE undone = 0 AND undoes IS NULL ORDER BY number DESC LIMIT 1", r => JsonSerializer.Deserialize<Revision>(r.GetString(0), WaygateJson.Options)).FirstOrDefault();
+            return this.history.LastUndoable();
         }
     }
 
@@ -106,14 +149,7 @@ public sealed class CampaignStore : IDisposable
         ArgumentNullException.ThrowIfNull(documents);
         lock (this.gate)
         {
-            using var transaction = this.connection.BeginTransaction();
-            this.Execute("DELETE FROM documents");
-            foreach (var document in documents)
-            {
-                this.Execute("INSERT INTO documents (id, json) VALUES ($id, $json)", ("$id", document.Id), ("$json", JsonSerializer.Serialize(document, WaygateJson.Options)));
-            }
-
-            transaction.Commit();
+            this.files.Replace([.. documents]);
         }
     }
 
@@ -123,18 +159,21 @@ public sealed class CampaignStore : IDisposable
         ArgumentNullException.ThrowIfNull(removed);
         lock (this.gate)
         {
-            using var transaction = this.connection.BeginTransaction();
-            foreach (var document in changed)
+            this.files.Write([.. changed.Select(d => KeyValuePair.Create(d.Id, (Document?)d)), .. removed.Select(id => KeyValuePair.Create(id, (Document?)null))]);
+        }
+    }
+
+    // From now on every new playthrough begins with today's heroes and what they know.
+    public void KeepAsStart()
+    {
+        lock (this.gate)
+        {
+            foreach (var (file, _) in this.disk.Files(StartFolder).ToList())
             {
-                this.Execute("INSERT OR REPLACE INTO documents (id, json) VALUES ($id, $json)", ("$id", document.Id), ("$json", JsonSerializer.Serialize(document, WaygateJson.Options)));
+                this.disk.Delete(file);
             }
 
-            foreach (var id in removed)
-            {
-                this.Execute("DELETE FROM documents WHERE id = $id", ("$id", id));
-            }
-
-            transaction.Commit();
+            this.files.CopyBeginning(StartFolder);
         }
     }
 
@@ -142,7 +181,7 @@ public sealed class CampaignStore : IDisposable
     {
         lock (this.gate)
         {
-            this.Execute("INSERT OR IGNORE INTO pictures (hash, media_type, content) VALUES ($hash, $type, $content)", ("$hash", hash), ("$type", mediaType), ("$content", content));
+            this.files.PutPicture(hash, mediaType, content);
         }
     }
 
@@ -150,7 +189,7 @@ public sealed class CampaignStore : IDisposable
     {
         lock (this.gate)
         {
-            return this.Query("SELECT media_type, content FROM pictures WHERE hash = $hash", r => new PictureContent(r.GetString(0), r.GetFieldValue<byte[]>(1)), ("$hash", hash)).FirstOrDefault();
+            return this.files.GetPicture(hash);
         }
     }
 
@@ -158,7 +197,8 @@ public sealed class CampaignStore : IDisposable
     {
         lock (this.gate)
         {
-            return this.Query("SELECT value FROM settings WHERE name = $name", r => r.GetString(0), ("$name", name)).FirstOrDefault();
+            var file = SettingFile(this.Playthrough, name);
+            return this.disk.Exists(file) ? this.disk.ReadText(file) : null;
         }
     }
 
@@ -166,17 +206,17 @@ public sealed class CampaignStore : IDisposable
     {
         lock (this.gate)
         {
-            this.Execute("INSERT OR REPLACE INTO settings (name, value) VALUES ($name, $value)", ("$name", name), ("$value", value));
+            this.disk.WriteText(SettingFile(this.Playthrough, name), value);
         }
     }
 
     public string BackUp(string folder, DateTimeOffset now)
     {
         Directory.CreateDirectory(folder);
-        var name = System.IO.Path.GetFileNameWithoutExtension(this.Path);
+        var name = System.IO.Path.GetFileName(this.Path);
         var target = System.IO.Path.Combine(folder, string.Create(CultureInfo.InvariantCulture, $"{name}-{now:yyyyMMdd-HHmmss}{Extension}"));
         this.CopyTo(target);
-        foreach (var old in Directory.EnumerateFiles(folder, $"{name}-*{Extension}").OrderDescending(StringComparer.Ordinal).Skip(KeptBackups))
+        foreach (var old in Directory.EnumerateFiles(folder, $"{name}-????????-??????{Extension}").OrderDescending(StringComparer.Ordinal).Skip(KeptBackups))
         {
             File.Delete(old);
         }
@@ -184,47 +224,57 @@ public sealed class CampaignStore : IDisposable
         return target;
     }
 
-    public void CopyTo(string path)
+    public void CopyTo(string path, bool withPlaythroughs = true)
     {
         lock (this.gate)
         {
-            File.Delete(path);
-            this.Execute("VACUUM INTO $path", ("$path", path));
+            CampaignArchive.Pack(this.Path, path, withPlaythroughs);
         }
     }
 
-    public void Dispose() => this.connection.Dispose();
-
-    private void Execute(string sql, params (string Name, object Value)[] parameters)
+    public void Dispose()
     {
-        using var command = this.Prepare(sql, parameters);
-        command.ExecuteNonQuery();
+        this.watcher.Dispose();
+        this.guard.Dispose();
     }
 
-    private List<T> Query<T>(string sql, Func<SqliteDataReader, T> read, params (string Name, object Value)[] parameters)
+    private static string SettingFile(string playthrough, string name) => $"{PlaythroughFolder}/{playthrough}/{SystemFolder}/{name}.txt";
+
+    private static PlaythroughFile Describe(DirectoryInfo folder)
     {
-        using var command = this.Prepare(sql, parameters);
-        using var reader = command.ExecuteReader();
-        var rows = new List<T>();
-        while (reader.Read())
+        var characters = new DirectoryInfo(System.IO.Path.Combine(folder.FullName, "characters"));
+        var history = new FileInfo(System.IO.Path.Combine(folder.FullName, SystemFolder, History.FileName));
+        return new PlaythroughFile(
+            folder.Name,
+            history.Exists ? history.LastWriteTimeUtc : folder.LastWriteTimeUtc,
+            characters.Exists ? [.. characters.EnumerateFiles("*" + DocumentPlace.Extension).Select(f => System.IO.Path.GetFileNameWithoutExtension(f.Name)).Order(StringComparer.CurrentCulture)] : []);
+    }
+
+    private static FileStream Reserve(string file)
+    {
+        try
         {
-            rows.Add(read(reader));
+            return new FileStream(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
         }
-
-        return rows;
+        catch (IOException exception)
+        {
+            throw new RuleException("This campaign is already open in another window.", exception);
+        }
     }
 
-    private SqliteCommand Prepare(string sql, (string Name, object Value)[] parameters)
+    private void Write(Revision revision)
     {
-        var command = this.connection.CreateCommand();
-#pragma warning disable CA2100 // Every statement is a constant in this class; values are always parameters.
-        command.CommandText = sql;
-#pragma warning restore CA2100
-        foreach (var (name, value) in parameters)
+        try
         {
-            command.Parameters.AddWithValue(name, value);
+            this.files.Write([.. revision.Changes.Select(c => KeyValuePair.Create(c.DocumentId, c.After))]);
+            this.history.Append(revision);
         }
-
-        return command;
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // All or nothing: what was written so far goes back.
+            this.files.Write([.. revision.Changes.Select(c => KeyValuePair.Create(c.DocumentId, c.Before))]);
+            this.history.Forget();
+            throw;
+        }
     }
 }

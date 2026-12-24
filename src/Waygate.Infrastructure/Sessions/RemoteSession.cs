@@ -92,7 +92,7 @@ public sealed class RemoteSession : IGameSession
             }
             catch (HubException)
             {
-                return CommandOutcome.Rejected("The table could not process this.");
+                return CommandOutcome.Rejected("The Dungeon Master's Waygate could not process this.");
             }
             catch (Exception exception) when (IsConnectionProblem(exception) && !cancellationToken.IsCancellationRequested)
             {
@@ -189,6 +189,15 @@ public sealed class RemoteSession : IGameSession
     private static bool IsConnectionProblem(Exception exception) =>
         exception is IOException or InvalidOperationException or HttpRequestException or WebSocketException or OperationCanceledException;
 
+    private static async Task GiveUpAsync(Dictionary<Task, (Uri Address, HubConnection Connection)> slower)
+    {
+        foreach (var (start, attempt) in slower)
+        {
+            await start.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            await attempt.Connection.DisposeAsync();
+        }
+    }
+
     private static Document? EditedBy(Command command) => command switch
     {
         SaveNote save => save.Note,
@@ -207,7 +216,7 @@ public sealed class RemoteSession : IGameSession
     {
         if (OfflineResult(this.State, command) is not { } document)
         {
-            return CommandOutcome.Rejected("You are not connected to the table right now.");
+            return CommandOutcome.Rejected("You are not connected to the campaign right now.");
         }
 
         lock (this.gate)
@@ -254,25 +263,30 @@ public sealed class RemoteSession : IGameSession
         }
     }
 
+    // All addresses are tried at once: at home the local one wins, elsewhere it would only cost time.
     private async Task<bool> TryConnectAsync(CancellationToken cancellationToken)
     {
         this.SetStatus(ConnectionStatus.Connecting);
-        foreach (var candidate in this.invitation.Addresses)
+        using var racing = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        racing.CancelAfter(TimeSpan.FromSeconds(12));
+        var attempts = this.invitation.Addresses.Distinct().Select(a => new Uri(a, UriKind.Absolute)).Select(a => (Address: a, Connection: this.Build(a))).ToList();
+        var starting = attempts.ToDictionary(a => a.Connection.StartAsync(racing.Token));
+        while (starting.Count > 0)
         {
-            var target = new Uri(candidate, UriKind.Absolute);
-            var attempt = this.Build(target);
+            var first = await Task.WhenAny(starting.Keys);
+            starting.Remove(first, out var attempt);
             try
             {
-                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                timeout.CancelAfter(TimeSpan.FromSeconds(8));
-                await attempt.StartAsync(timeout.Token);
-                await this.UseAsync(attempt, target);
+                await first;
+                await this.UseAsync(attempt.Connection, attempt.Address);
+                await racing.CancelAsync();
+                await GiveUpAsync(starting);
                 return this.Status is ConnectionStatus.Online or ConnectionStatus.WaitingForApproval;
             }
             catch (Exception exception) when (IsConnectionProblem(exception) || exception is HubException or JsonException)
             {
-                this.LastError = "The table cannot be reached. Is the Dungeon Master hosting?";
-                await attempt.DisposeAsync();
+                this.LastError = "The campaign cannot be reached. Has your Dungeon Master opened it? If you play over the internet, ask for the newest invitation.";
+                await attempt.Connection.DisposeAsync();
             }
         }
 
@@ -295,6 +309,11 @@ public sealed class RemoteSession : IGameSession
         built.On<bool>(nameof(ITableClient.Approval), isApproved => this.ApprovalChangedAsync(built, isApproved));
         built.Closed += _ =>
         {
+            if (!ReferenceEquals(built, this.connection))
+            {
+                return Task.CompletedTask;
+            }
+
             this.OnlineMemberIds = [];
             this.SetStatus(ConnectionStatus.Offline);
             return Task.CompletedTask;
@@ -399,7 +418,7 @@ public sealed class RemoteSession : IGameSession
         }
         catch (HubException) when (live.State == HubConnectionState.Connected)
         {
-            return "The table could not process it.";
+            return "The Dungeon Master's Waygate could not process it.";
         }
     }
 

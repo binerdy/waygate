@@ -75,7 +75,7 @@ internal sealed class CommandContext(CampaignState state, Actor actor, RulePack 
 
     public CharacterSheet Sheet(Character character) => new(character, this.Pack);
 
-    public string SkinFor(string? characterId) => this.Find<Member>(this.Find<Character>(characterId)?.MemberId)?.DiceSkinId ?? DungeonMasterSkin(this.Find<CampaignInfo>(CampaignInfo.FixedId)?.Theme);
+    public string SkinFor(string? characterId) => this.Find<Member>(this.Find<Character>(characterId)?.MemberId)?.DiceSkinId ?? DungeonMasterSkin(this.Find<CampaignInfo>(CampaignInfo.FixedId)?.BaseTheme);
 
     public void Log(LogKind kind, string text, IReadOnlyList<string> characterIds, bool isForEveryone = false, DiceRoll? roll = null, string? entryId = null, string? snippetId = null, string? pictureId = null) =>
         this.Put(new LogEntry { At = this.Now.AddTicks(this.changed.Count), Kind = kind, Text = text, CharacterIds = characterIds, IsForEveryone = isForEveryone, Roll = roll, EntryId = entryId, SnippetId = snippetId, PictureId = pictureId });

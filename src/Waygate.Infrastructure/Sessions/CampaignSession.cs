@@ -1,10 +1,10 @@
-﻿using Microsoft.Data.Sqlite;
-using Waygate.Core;
+﻿using Waygate.Core;
 using Waygate.Core.Catalog;
 using Waygate.Core.Dice;
 using Waygate.Core.Rules;
 using Waygate.Core.Table;
 using Waygate.Infrastructure.Storage;
+using Waygate.Infrastructure.Storage.Disk;
 
 namespace Waygate.Infrastructure.Sessions;
 
@@ -29,6 +29,8 @@ public sealed class CampaignSession : IGameSession
         {
             store.BackUp(this.backupFolder, timeProvider.GetUtcNow());
         }
+
+        store.Touched += this.OnTouched;
     }
 
     public event EventHandler? Changed;
@@ -74,7 +76,7 @@ public sealed class CampaignSession : IGameSession
                 this.Committed?.Invoke(this, new RevisionEventArgs(outcome));
             }
         }
-        catch (SqliteException exception)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             return CommandOutcome.Rejected($"This could not be saved: {exception.Message}");
         }
@@ -119,17 +121,55 @@ public sealed class CampaignSession : IGameSession
         return picture.Id;
     }
 
+    // Takes over what the Dungeon Master changed in the campaign's files with another program.
+    public async Task ReadDiskAsync()
+    {
+        DiskChanges changes;
+        var issues = this.Store.Issues;
+        try
+        {
+            changes = this.Store.ReadChanges();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // Another program still holds the file; its next change brings us back here.
+            return;
+        }
+
+        if (!changes.IsEmpty)
+        {
+            await this.SendAsync(new EditOnDisk(changes.Changed, changes.Removed));
+        }
+        else if (!issues.SequenceEqual(this.Store.Issues))
+        {
+            this.Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
     public void SetOnline(IReadOnlyDictionary<string, string> versions)
     {
         this.OnlineVersions = versions;
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    public ValueTask DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
+        this.Store.Touched -= this.OnTouched;
+        await this.turn.WaitAsync();
         this.Store.Dispose();
         this.turn.Dispose();
-        return ValueTask.CompletedTask;
+    }
+
+    private async void OnTouched(object? sender, EventArgs e)
+    {
+        try
+        {
+            await this.ReadDiskAsync();
+        }
+        catch (ObjectDisposedException)
+        {
+            // The campaign was closed in the meantime.
+        }
     }
 
     private void BackUpWhenDue()
@@ -142,7 +182,7 @@ public sealed class CampaignSession : IGameSession
                 this.Store.BackUp(this.backupFolder, this.timeProvider.GetUtcNow());
                 this.changesSinceBackup = 0;
             }
-            catch (Exception exception) when (exception is SqliteException or IOException or UnauthorizedAccessException)
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
                 // The change itself is saved; the next one tries the backup again.
             }
