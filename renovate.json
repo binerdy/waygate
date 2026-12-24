@@ -1,0 +1,21 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:best-practices",
+    "group:all"
+  ],
+  "baseBranchPatterns": [
+    "develop"
+  ],
+  "packageRules": [
+    {
+      "matchManagers": [
+        "nuget"
+      ],
+      "matchPackageNames": [
+        "Uno.Sdk"
+      ],
+      "groupName": "Uno Platform"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+bin/
+obj/
+.artifacts/
+*.user
+*.rsuser
+*.suo
+/.idea
+/.vs
+/.vscode/*
+!/.vscode/extensions.json
+TestResults/
+Releases/
+
+# Third-party rulebooks and packs derived from them: not ours to publish.
+/gm binders/
+/packs/private/

@@ -1,0 +1,24 @@
+<Solution>
+  <Folder Name="/SolutionItems/">
+    <File Path=".editorconfig" />
+    <File Path=".gitignore" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Build.targets" />
+    <File Path="Directory.Packages.props" />
+    <File Path="external.globalconfig" />
+    <File Path="global.json" />
+    <File Path="README.md" />
+    <File Path="renovate.json" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Waygate.Core/Waygate.Core.csproj" />
+    <Project Path="src/Waygate.Infrastructure/Waygate.Infrastructure.csproj" />
+    <Project Path="src/Waygate.App/Waygate.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Waygate.ApiTests/Waygate.ApiTests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Waygate.PackImport/Waygate.PackImport.csproj" />
+  </Folder>
+</Solution>
