@@ -1,0 +1,76 @@
+﻿using SkiaSharp;
+
+namespace Waygate.App.Controls.Boards;
+
+internal sealed class PictureShelf(Action changed)
+{
+    private const int LargestSide = 4096;
+    private const int PortraitSide = 256;
+
+    private readonly Dictionary<string, (SKImage Full, SKImage Portrait, SKSize Size)?> ready = [];
+
+    public Func<string, Task<byte[]?>>? Loader { get; set; }
+
+    public SKImage? Full(string? id) => this.Get(id)?.Full;
+
+    public SKImage? Portrait(string? id) => this.Get(id)?.Portrait;
+
+    // In pixels of the original, which the grid is measured in, even when a huge picture is kept smaller.
+    public SKSize SizeOf(string? id) => this.Get(id)?.Size ?? SKSize.Empty;
+
+    internal static (SKImage Full, SKImage Portrait, SKSize Size)? Decode(byte[] bytes)
+    {
+        using var encoded = SKImage.FromEncodedData(bytes);
+        if (encoded is null)
+        {
+            return null;
+        }
+
+        var share = Math.Min(1f, LargestSide / (float)Math.Max(encoded.Width, encoded.Height));
+        var full = Draw(encoded, Math.Max(1, (int)(encoded.Width * share)), Math.Max(1, (int)(encoded.Height * share)), SKRect.Create(encoded.Width, encoded.Height));
+        var side = Math.Min(encoded.Width, encoded.Height);
+
+        // Faces are usually near the top of a tall portrait.
+        var top = (encoded.Height - side) * 0.2f;
+        return (full, Draw(encoded, PortraitSide, PortraitSide, SKRect.Create((encoded.Width - side) / 2f, top, side, side)), new SKSize(encoded.Width, encoded.Height));
+    }
+
+    private static SKImage Draw(SKImage image, int width, int height, SKRect source)
+    {
+        using var surface = SKSurface.Create(new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Premul));
+        surface.Canvas.DrawImage(image, source, SKRect.Create(width, height), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
+        return surface.Snapshot();
+    }
+
+    private (SKImage Full, SKImage Portrait, SKSize Size)? Get(string? id)
+    {
+        if (id is null || this.Loader is null)
+        {
+            return null;
+        }
+
+        if (this.ready.TryGetValue(id, out var pictures))
+        {
+            return pictures;
+        }
+
+        this.ready[id] = null;
+        _ = this.LoadAsync(id, this.Loader);
+        return null;
+    }
+
+    private async Task LoadAsync(string id, Func<string, Task<byte[]?>> loader)
+    {
+        if (await loader(id) is not { } bytes)
+        {
+            // It may arrive later, for example after a reconnect.
+            await Task.Delay(TimeSpan.FromSeconds(4));
+            this.ready.Remove(id);
+            changed();
+            return;
+        }
+
+        this.ready[id] = await Task.Run(() => Decode(bytes));
+        changed();
+    }
+}
