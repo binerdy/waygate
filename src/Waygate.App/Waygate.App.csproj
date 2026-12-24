@@ -1,0 +1,33 @@
+<Project Sdk="Uno.Sdk">
+  <PropertyGroup>
+    <TargetFramework />
+    <TargetFrameworks>net11.0-desktop</TargetFrameworks>
+    <OutputType>WinExe</OutputType>
+    <UnoSingleProject>true</UnoSingleProject>
+    <ApplicationTitle>Waygate</ApplicationTitle>
+    <ApplicationId>ch.binerdy.waygate</ApplicationId>
+    <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationPublisher>binerdy</ApplicationPublisher>
+    <Description>Remote tabletop campaigns, hosted by the Dungeon Master.</Description>
+    <DefaultLanguage>en</DefaultLanguage>
+    <GenerateAssemblyVersionAttribute>true</GenerateAssemblyVersionAttribute>
+    <GenerateAssemblyInformationalVersionAttribute>true</GenerateAssemblyInformationalVersionAttribute>
+    <NoWarn>$(NoWarn);NU1510</NoWarn>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <UnoFeatures>SkiaRenderer;</UnoFeatures>
+  </PropertyGroup>
+  <ItemGroup>
+    <UnoIcon Include="Assets\Icons\icon.svg" ForegroundFile="Assets\Icons\icon_foreground.svg" Color="#17120E" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Uno.Fonts.Inter" />
+    <PackageReference Include="Velopack" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Waygate.Infrastructure\Waygate.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="..\..\packs\base\**\*.json" LinkBase="packs\base" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
