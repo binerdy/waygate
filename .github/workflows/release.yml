@@ -57,10 +57,11 @@ jobs:
           dotnet publish src/Waygate.App/Waygate.App.csproj -c Release -f net11.0-desktop
           -r ${{ matrix.runtime }} --self-contained -p:Version=${{ needs.version.outputs.package }} -o publish
 
+      # The package id names the install folder; "Waygate" would be the folder that holds the campaigns.
       - name: Pack
         run: |
           dotnet tool install -g vpk --version 1.2.161
-          vpk pack --packId Waygate --packTitle Waygate --packVersion ${{ needs.version.outputs.package }} --packDir publish --mainExe ${{ matrix.exe }} --icon ${{ matrix.icon }} --runtime ${{ matrix.runtime }} --outputDir releases
+          vpk pack --packId Binerdy.Waygate --packTitle Waygate --packVersion ${{ needs.version.outputs.package }} --packDir publish --mainExe ${{ matrix.exe }} --icon ${{ matrix.icon }} --runtime ${{ matrix.runtime }} --outputDir releases
 
       - uses: actions/upload-artifact@v6
         with:
