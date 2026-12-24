@@ -1,0 +1,173 @@
+﻿using Waygate.App.Controls;
+using Waygate.App.Services;
+using Waygate.App.Toolkit;
+using Waygate.Core.Battles;
+using Waygate.Core.Campaigns;
+using Waygate.Core.Catalog;
+using Waygate.Core.Table;
+
+namespace Waygate.App.Views;
+
+public sealed partial class MapsPage : UserControl
+{
+    private static readonly string[] Icons = ["📍", "🏰", "🏠", "🍺", "⚓", "⛵", "🌲", "⛰", "💀", "💰", "🔥", "❓", "🚪", "⚔"];
+
+    private readonly GameContext game;
+    private readonly Selection selection;
+    private MapTool tool;
+
+    public MapsPage(GameContext game, Selection selection)
+    {
+        this.game = game;
+        this.selection = selection;
+        var list = new Live(game, () => LiveKey.Of(this.Map?.Id, this.Maps().Select(m => (m.Id, m.Name))), this.List);
+        var editor = new Live(game, () => LiveKey.Of(this.Map?.Id), this.Editor);
+        this.Content = Ui.Columns("230,*", 0, new Border { Child = list, Padding = new Thickness(14), BorderBrush = Ui.Brush("LineBrush"), BorderThickness = new Thickness(0, 0, 1, 0) }, editor);
+    }
+
+    private GameMap? Map => this.game.State.Get<GameMap>(this.selection.MapId);
+
+    private static GameMap Paint(GameMap map, IReadOnlyCollection<Cell> cells, MapTool tool) => map with
+    {
+        Walls = tool == MapTool.Walls ? [.. map.Walls.Union(cells)] : [.. map.Walls.Except(cells)],
+        DifficultTerrain = tool == MapTool.DifficultTerrain ? [.. map.DifficultTerrain.Union(cells)] : [.. map.DifficultTerrain.Except(cells)],
+    };
+
+    private static Cell Middle(GameMap map) => new(map.Grid.Columns / 2, map.Grid.Rows / 2);
+
+    private List<GameMap> Maps() => [.. this.game.State.All<GameMap>().OrderBy(m => m.Name, StringComparer.CurrentCulture)];
+
+    private void Select(string id)
+    {
+        this.selection.MapId = id;
+        this.game.Refresh();
+    }
+
+    private StackPanel List() => Ui.Column(8, [
+        Ui.Primary("Map from a picture", async () =>
+        {
+            if (await Files.PickPictureAsync() is { } file)
+            {
+                var pictureId = await this.game.AddPictureAsync(file.Bytes, file.Name);
+                var picture = this.game.Session.State.Get<Picture>(pictureId);
+                await this.AddAsync(new GameMap { Name = file.Name, PictureId = pictureId, Grid = picture is null ? new MapGrid() : PicturesPage.GridFor(picture) });
+            }
+        }, Glyph.Upload),
+        Ui.Button("Empty battleground", () => this.AddAsync(new GameMap { Name = "Battleground" }), Glyph.Add),
+        .. this.Maps().Select(m => Ui.Pick(Ui.Text(m.Name, wraps: false), m.Id == this.Map?.Id, () => this.Select(m.Id), m.Name)),
+    ]);
+
+    private async Task AddAsync(GameMap map)
+    {
+        await this.game.SendAsync(new PutDocument(map, $"Add {map.Name}"));
+        this.Select(map.Id);
+    }
+
+    private UIElement Editor()
+    {
+        if (this.Map is not { } first)
+        {
+            return Ui.Empty(Glyph.Map, "Maps", "Upload a battleground, a town or a world map and lay a grid over it. Without a picture you get an empty field.");
+        }
+
+        var draft = new Draft<GameMap>(this.game, first, m => new PutDocument(m, $"Edit {m.Name}"));
+        var board = new BoardCanvas { PictureLoader = this.game.PictureBytesAsync, CanDragTokens = true };
+        void Show()
+        {
+            board.Map = draft.Value;
+            board.Tokens = [.. draft.Value.Markers.Select(m => MapStage.TokenFor(this.game, m))];
+        }
+
+        void Edit(Func<GameMap, GameMap> edit, bool rebuilds = false)
+        {
+            draft.Edit(edit, rebuilds);
+            Show();
+        }
+
+        board.TokenDropped += (_, e) => Edit(m => m with { Markers = [.. m.Markers.Select(o => o.Id == e.TokenId ? o with { Cell = e.Cell } : o)] });
+        board.CellsPainted += (_, e) =>
+        {
+            var chosen = this.tool;
+            Edit(m => Paint(m, e.Cells, chosen));
+        };
+        this.tool = MapTool.Move;
+        var side = new Live(this.game, () => LiveKey.Of(draft.Sync()), () =>
+        {
+            Show();
+            return this.Panel(draft, board, Edit);
+        });
+        this.Loaded += (_, _) => board.FitToView();
+        return Ui.Columns("*,320", 0, board, new Border { Child = Ui.Scroll(side, 16), Background = Ui.Brush("PanelBrush"), BorderBrush = Ui.Brush("LineBrush"), BorderThickness = new Thickness(1, 0, 0, 0) });
+    }
+
+    private StackPanel Panel(Draft<GameMap> draft, BoardCanvas board, Action<Func<GameMap, GameMap>, bool> edit)
+    {
+        var map = draft.Value;
+        void Grid(Func<MapGrid, MapGrid> change) => edit(m => m with { Grid = change(m.Grid) }, false);
+        var isShown = this.game.State.Scene is { Kind: SceneKind.Map } scene && scene.TargetId == map.Id;
+        var tools = Enum.GetValues<MapTool>().Select(t => Ui.Button(t switch
+        {
+            MapTool.Move => "Move",
+            MapTool.Walls => "Walls",
+            MapTool.DifficultTerrain => "Difficult",
+            _ => "Erase",
+        }, () =>
+        {
+            this.tool = t;
+            board.ShowsGridEditing = t != MapTool.Move;
+            edit(m => m, true);
+        }, ink: this.tool == t ? "AccentBrush" : "TextBrush"));
+        return Ui.Column(16,
+            Ui.Input(map.Name, t => edit(m => m with { Name = t }, false), header: "Name"),
+            Ui.Flow(6, Ui.Primary(isShown ? "Players see it" : "Show to players", async () =>
+            {
+                await draft.FlushAsync();
+                await ShowDialog.OpenAsync(this.game, SceneKind.Map, map.Id, map.Name);
+            }, Glyph.Eye), Ui.Button("Battle here", async () =>
+            {
+                await draft.FlushAsync();
+                var battle = new Battle { Name = $"Battle at {map.Name}", MapId = map.Id };
+                await this.game.SendAsync(new PutDocument(battle, "Prepare a battle"));
+                this.game.Open(battle.Id);
+            }, Glyph.Swords), Ui.IconButton(Glyph.Fit, "Show all of it", board.FitToView), Ui.IconButton(Glyph.Delete, "Remove", async () =>
+            {
+                if (await Ask.ConfirmAsync("Remove this map?", "You can undo this.", "Remove"))
+                {
+                    await this.game.SendAsync(new RemoveDocument(map.Id));
+                }
+            })),
+            Ui.Label("Grid"),
+            Ui.Flow(8,
+                Ui.Number(map.Grid.CellSize, n => Grid(g => g with { CellSize = Math.Clamp(n ?? 64, 8, 1000) }), "Cell size (px)", 110),
+                Ui.Number(map.Grid.FeetPerCell, n => Grid(g => g with { FeetPerCell = Math.Max(1, (int)(n ?? 5)) }), "Feet per cell", 110),
+                Ui.Number(map.Grid.Columns, n => Grid(g => g with { Columns = Math.Clamp((int)(n ?? 24), 1, 200) }), "Columns", 110),
+                Ui.Number(map.Grid.Rows, n => Grid(g => g with { Rows = Math.Clamp((int)(n ?? 16), 1, 200) }), "Rows", 110),
+                Ui.Number(map.Grid.OffsetX, n => Grid(g => g with { OffsetX = Math.Clamp(n ?? 0, -5000, 5000) }), "Shift right", 110),
+                Ui.Number(map.Grid.OffsetY, n => Grid(g => g with { OffsetY = Math.Clamp(n ?? 0, -5000, 5000) }), "Shift down", 110)),
+            Ui.Tick("Show the grid", map.Grid.IsVisible, on => Grid(g => g with { IsVisible = on })),
+            Ui.Label("Draw on the map"),
+            Ui.Flow(6, tools),
+            Ui.Soft("Nobody walks through walls; difficult ground costs double.", 12),
+            Ui.Label("On the map"),
+            Ui.Column(8, map.Markers.Select(k => this.Marker(k, edit))),
+            Ui.Button("Add a marker", () => edit(m => m with { Markers = [.. m.Markers, new MapMarker { Label = "Here", Cell = Middle(m) }] }, true), Glyph.Add),
+            this.PeoplePicker(edit));
+    }
+
+    private ComboBox PeoplePicker(Action<Func<GameMap, GameMap>, bool> edit)
+    {
+        var people = this.game.Heroes.Select(h => (h.Id, h.Name, "#2F6FB0")).Concat(this.game.State.All<CatalogEntry>().OrderBy(e => e.Name, StringComparer.CurrentCulture).Select(e => (e.Id, e.Name, "#A23B2A"))).ToList();
+        return Ui.Choice(people, default, p => p.Name, p => edit(m => m with { Markers = [.. m.Markers, new MapMarker { TargetId = p.Id, Color = p.Item3, Cell = Middle(m) }] }, true), placeholder: "Add a person or place…").At(width: 270);
+    }
+
+    private Border Marker(MapMarker marker, Action<Func<GameMap, GameMap>, bool> edit)
+    {
+        void Change(Func<MapMarker, MapMarker> change, bool rebuilds = false) => edit(m => m with { Markers = [.. m.Markers.Select(o => o.Id == marker.Id ? change(o) : o)] }, rebuilds);
+        return Ui.Card(Ui.Column(6,
+            Ui.Columns("*,Auto,Auto", 4,
+                marker.TargetId is { } target ? Ui.Link(this.game.NameOf(target), () => this.game.Open(target)) : Ui.Input(marker.Label, t => Change(m => m with { Label = t }), "Label"),
+                Ui.IconButton(marker.IsHidden ? Glyph.EyeOff : Glyph.Eye, marker.IsHidden ? "Players do not see it" : "Players see it", () => Change(m => m with { IsHidden = !m.IsHidden }, true)),
+                Ui.IconButton(Glyph.Clear, "Remove", () => edit(m => m with { Markers = [.. m.Markers.Where(o => o.Id != marker.Id)] }, true))),
+            marker.TargetId is null ? Ui.Choice(Icons, marker.Icon, i => i, i => Change(m => m with { Icon = i })) : null), 8, "PanelRaisedBrush");
+    }
+}
