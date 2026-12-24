@@ -1,0 +1,88 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      package: ${{ steps.version.outputs.package }}
+    steps:
+      # Velopack only accepts semantic versions, so the package carries the same date and build id as numbers.
+      - id: version
+        run: |
+          echo "tag=$(date -u +%Y-%m-%d)-${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          echo "package=$(date -u +%Y.%-m%d).${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+
+  pack:
+    needs: version
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            runtime: win-x64
+            exe: Waygate.App.exe
+            icon: src/Waygate.App/Assets/Icons/waygate.ico
+          - os: macos-latest
+            runtime: osx-arm64
+            exe: Waygate.App
+            icon: src/Waygate.App/Assets/Icons/waygate.icns
+          - os: ubuntu-latest
+            runtime: linux-x64
+            exe: Waygate.App
+            icon: src/Waygate.App/Assets/Icons/waygate.png
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Test
+        run: dotnet test --solution Waygate.slnx -c Release
+
+      - name: Publish
+        run: >
+          dotnet publish src/Waygate.App/Waygate.App.csproj -c Release -f net11.0-desktop
+          -r ${{ matrix.runtime }} --self-contained -p:Version=${{ needs.version.outputs.package }} -o publish
+
+      - name: Pack
+        run: |
+          dotnet tool install -g vpk --version 1.2.161
+          vpk pack --packId Waygate --packTitle Waygate --packVersion ${{ needs.version.outputs.package }} --packDir publish --mainExe ${{ matrix.exe }} --icon ${{ matrix.icon }} --runtime ${{ matrix.runtime }} --outputDir releases
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ${{ matrix.runtime }}
+          path: releases
+          if-no-files-found: error
+
+  release:
+    needs: [version, pack]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          path: releases
+          merge-multiple: true
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "${{ needs.version.outputs.tag }}" releases/*
+          --repo "${{ github.repository }}" --target "${{ github.sha }}"
+          --title "${{ needs.version.outputs.tag }}" --generate-notes
