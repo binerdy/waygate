@@ -51,7 +51,8 @@ public sealed class BattleTurn(Battle battle, GameMap? map, IDiceSource dice)
             this.RollInitiative(missing);
         }
 
-        this.Battle = this.Battle with { Status = BattleStatus.Running, Round = 1, Pending = [], Suspended = null };
+        this.Battle = this.Battle with { Status = BattleStatus.Running, Pending = [], Suspended = null };
+        this.StartRound(1);
         this.StartTurn(this.Battle.InOrder.First(c => !c.IsDead));
     }
 
@@ -71,7 +72,7 @@ public sealed class BattleTurn(Battle battle, GameMap? map, IDiceSource dice)
             if (index >= order.Count)
             {
                 index = 0;
-                this.Battle = this.Battle with { Round = this.Battle.Round + 1 };
+                this.StartRound(this.Battle.Round + 1);
             }
         }
         while (order[index].IsDead);
@@ -163,9 +164,11 @@ public sealed class BattleTurn(Battle battle, GameMap? map, IDiceSource dice)
         var level = Math.Max(action.SpellLevel, spellLevel);
         var targets = this.TargetsFor(actor, action, targetIds, areaCell, ignoresRules);
         this.Spend(actor, action);
+        this.ShowUse(actor, action, areaCell, level);
         if (action.NeedsConcentration)
         {
             this.Change(this.Require(actor.Id) with { ConcentratesOn = action.Name });
+            this.Signal(SignalKind.Focus, actor, actor, text: action.Name);
         }
 
         if (action.IsAttack)
@@ -203,6 +206,7 @@ public sealed class BattleTurn(Battle battle, GameMap? map, IDiceSource dice)
         {
             if (action is not null)
             {
+                this.Signal(SignalKind.Reaction, reactor, reactor, text: "Opportunity attack");
                 this.Say(reactor, $"{Called(reactor)} takes an opportunity attack.");
                 this.Attack(this.Require(reactor.Id), action, pending.SourceId, action.SpellLevel);
             }
@@ -237,6 +241,7 @@ public sealed class BattleTurn(Battle battle, GameMap? map, IDiceSource dice)
             _ => combatant with { DeathSaveFailures = combatant.DeathSaveFailures + 1 },
         };
         this.Change(changed with { IsDead = changed.DeathSaveFailures >= 3 });
+        this.ShowDeathSave(combatant, changed);
         this.Say(combatant, DeathSaveText(changed), roll);
     }
 
@@ -253,7 +258,46 @@ public sealed class BattleTurn(Battle battle, GameMap? map, IDiceSource dice)
         var hitPoints = Math.Min(target.MaxHitPoints, target.HitPoints + Math.Max(0, amount));
         this.Change(target.WithHitPoints(hitPoints));
         this.Signal(SignalKind.Heal, target, target, hitPoints - target.HitPoints);
+        if (target.IsDown && hitPoints > 0)
+        {
+            this.Signal(SignalKind.Revived, target, target);
+        }
+
         this.Say(target, $"{Called(target)} regains {Quantity.Of(hitPoints - target.HitPoints, "hit point")}.");
+    }
+
+    // For changes that were not played out, such as an edited sheet: what differs is what happened.
+    public void Replace(Combatant changed)
+    {
+        ArgumentNullException.ThrowIfNull(changed);
+        var known = this.Require(changed.Id);
+        this.Change(changed);
+        var difference = changed.HitPoints - known.HitPoints;
+        if (difference != 0)
+        {
+            this.Signal(difference < 0 ? SignalKind.Damage : SignalKind.Heal, changed, changed, Math.Abs(difference));
+        }
+
+        if (changed.TemporaryHitPoints > known.TemporaryHitPoints)
+        {
+            this.Signal(SignalKind.Shield, changed, changed, changed.TemporaryHitPoints - known.TemporaryHitPoints);
+        }
+
+        if (changed is { IsDead: true } && !known.IsDead)
+        {
+            this.Signal(SignalKind.Death, changed, changed);
+        }
+        else if (changed.IsDown && !known.IsDown)
+        {
+            this.Signal(SignalKind.Down, changed, changed);
+        }
+        else if (!changed.IsDown && !changed.IsDead && (known.IsDown || known.IsDead))
+        {
+            this.Signal(SignalKind.Revived, changed, changed);
+        }
+
+        this.ShowConditions(changed, SignalKind.Condition, changed.Conditions.Except(known.Conditions));
+        this.ShowConditions(changed, SignalKind.ConditionEnded, known.Conditions.Except(changed.Conditions));
     }
 
     private static List<string> Without(IReadOnlyList<string> conditions, string condition) => [.. conditions.Where(c => c != condition)];
@@ -291,6 +335,16 @@ public sealed class BattleTurn(Battle battle, GameMap? map, IDiceSource dice)
         return type.Length > 0 && Matches(target.Vulnerabilities, type) ? result * 2 : result;
     }
 
+    private static string DefenceText(int amount, int rolled)
+    {
+        if (amount > rolled)
+        {
+            return "Vulnerable";
+        }
+
+        return amount == 0 && rolled > 1 ? "Immune" : "Resisted";
+    }
+
     // Entries such as "piercing from nonmagical attacks" stay the Dungeon Master's call.
     private static bool Matches(IReadOnlyList<string> types, string type) => types.Any(t => t.Equals(type, StringComparison.OrdinalIgnoreCase));
 
@@ -325,9 +379,18 @@ public sealed class BattleTurn(Battle battle, GameMap? map, IDiceSource dice)
         var fromTemporary = Math.Min(target.TemporaryHitPoints, total);
         var hitPoints = Math.Max(0, target.HitPoints - (total - fromTemporary));
         var changed = target with { TemporaryHitPoints = target.TemporaryHitPoints - fromTemporary, HitPoints = hitPoints };
-        foreach (var (type, amount) in dealt)
+        if (fromTemporary > 0)
+        {
+            this.Signal(SignalKind.Shield, target, target, -fromTemporary);
+        }
+
+        foreach (var ((type, amount), (_, rolled)) in dealt.Zip(parts))
         {
             this.Signal(SignalKind.Damage, target, target, amount, type);
+            if (rolled > 0 && amount != rolled)
+            {
+                this.Signal(SignalKind.Defence, target, target, text: DefenceText(amount, rolled), style: type);
+            }
         }
 
         var list = string.Join(" and ", dealt.Where(d => d.Amount > 0).Select(d => string.Create(CultureInfo.InvariantCulture, $"{d.Amount} {d.Type}").TrimEnd()));
@@ -341,6 +404,60 @@ public sealed class BattleTurn(Battle battle, GameMap? map, IDiceSource dice)
         if (hitPoints > 0 && total > 0 && changed.ConcentratesOn is not null)
         {
             this.KeepConcentration(changed, total);
+        }
+    }
+
+    private void StartRound(int round)
+    {
+        this.Battle = this.Battle with { Round = round };
+        this.animated.Add(new TableSignal { Kind = SignalKind.RoundStarted, BattleId = this.Battle.Id, Amount = round });
+    }
+
+    private void ShowUse(Combatant actor, ActionDefinition action, Cell? areaCell, int level)
+    {
+        if (action.IsSpell || !action.IsAttack)
+        {
+            this.Signal(SignalKind.Cast, actor, actor, level, action.Name, look: action);
+        }
+
+        if (action.Area is { } area && areaCell is { } cell)
+        {
+            this.Signal(SignalKind.Area, actor, actor, text: action.Name, path: [.. this.Board.AreaCells(area, actor, cell)], look: action);
+        }
+    }
+
+    private void ShowDeathSave(Combatant before, Combatant after)
+    {
+        if (!after.IsDown)
+        {
+            this.Signal(SignalKind.Revived, before, before);
+            return;
+        }
+
+        if (after.DeathSaveSuccesses > before.DeathSaveSuccesses)
+        {
+            this.Signal(SignalKind.DeathSaveSucceeded, before, before, after.DeathSaveSuccesses);
+            if (after.IsStable)
+            {
+                this.Signal(SignalKind.Stable, before, before);
+            }
+
+            return;
+        }
+
+        this.Signal(SignalKind.DeathSaveFailed, before, before, Math.Min(3, after.DeathSaveFailures));
+        if (after.DeathSaveFailures >= 3)
+        {
+            this.Signal(SignalKind.Death, before, before);
+        }
+    }
+
+    private void ShowConditions(Combatant combatant, SignalKind kind, IEnumerable<string> conditions)
+    {
+        var list = string.Join(", ", conditions);
+        if (list.Length > 0)
+        {
+            this.Signal(kind, combatant, combatant, text: list);
         }
     }
 
@@ -386,7 +503,7 @@ public sealed class BattleTurn(Battle battle, GameMap? map, IDiceSource dice)
         });
     }
 
-    private void Signal(SignalKind kind, Combatant source, Combatant target, int amount = 0, string text = "", IReadOnlyList<Cell>? path = null) =>
+    private void Signal(SignalKind kind, Combatant source, Combatant target, int amount = 0, string text = "", IReadOnlyList<Cell>? path = null, ActionDefinition? look = null, string style = "", bool isCritical = false, bool isSecret = false) =>
         this.animated.Add(new TableSignal
         {
             Kind = kind,
@@ -396,7 +513,10 @@ public sealed class BattleTurn(Battle battle, GameMap? map, IDiceSource dice)
             Amount = amount,
             Text = text,
             Path = path ?? [],
-            IsForDungeonMasterOnly = source.IsHidden || target.IsHidden,
+            Style = look is { Damage: [var first, ..] } ? first.Type : style,
+            IsSpell = look?.IsSpell == true,
+            IsCritical = isCritical,
+            IsForDungeonMasterOnly = isSecret || source.IsHidden || target.IsHidden,
         });
 
     private void Walk(string combatantId, IReadOnlyList<Cell> path, IReadOnlyList<string> passedIds)
@@ -481,6 +601,7 @@ public sealed class BattleTurn(Battle battle, GameMap? map, IDiceSource dice)
             }
 
             this.Change(actor with { Conditions = Without(actor.Conditions, "prone"), Turn = actor.Turn with { FeetLeft = Math.Max(0, actor.Turn.FeetLeft - cost) } });
+            this.Signal(SignalKind.Maneuver, actor, actor, text: action.Name, style: id);
             this.Say(actor, $"{Called(actor)} stands up.");
             return;
         }
@@ -495,7 +616,7 @@ public sealed class BattleTurn(Battle battle, GameMap? map, IDiceSource dice)
             _ => spent,
         });
         this.Say(actor, $"{Called(actor)}: {action.Name}.");
-        this.Signal(SignalKind.Condition, actor, actor, text: action.Name);
+        this.Signal(SignalKind.Maneuver, actor, actor, text: action.Name, style: id);
     }
 
     private void Spend(Combatant actor, ActionDefinition action)
@@ -577,7 +698,7 @@ public sealed class BattleTurn(Battle battle, GameMap? map, IDiceSource dice)
         this.Say(actor, $"{Called(actor)} attacks {Called(target)} with {action.Name}: {roll.Total}, {(isHit ? "hit" : "miss")}.", roll, target);
         if (!isHit)
         {
-            this.Signal(SignalKind.Miss, actor, target, text: action.Name);
+            this.Signal(SignalKind.Miss, actor, target, text: action.Name, look: action);
             return;
         }
 
@@ -610,6 +731,12 @@ public sealed class BattleTurn(Battle battle, GameMap? map, IDiceSource dice)
         var roll = pending.AttackRoll!;
         if (reaction is not null)
         {
+            this.Signal(SignalKind.Reaction, target, target, text: reaction.Name);
+            if (reaction.ArmorClassBonus > 0 || reaction.HalvesDamage)
+            {
+                this.Signal(SignalKind.Shield, target, target);
+            }
+
             this.Say(target, $"{Called(target)} reacts with {reaction.Name}.");
             target = target with { ArmorClassBonusUntilTurn = target.ArmorClassBonusUntilTurn + reaction.ArmorClassBonus };
             this.Change(target);
@@ -617,14 +744,14 @@ public sealed class BattleTurn(Battle battle, GameMap? map, IDiceSource dice)
 
         if (roll.Natural != 20 && roll.Total < target.ArmorClass + target.ArmorClassBonusUntilTurn)
         {
-            this.Signal(SignalKind.Miss, actor, target, text: action.Name);
+            this.Signal(SignalKind.Miss, actor, target, text: action.Name, look: action);
             this.Say(target, $"The attack misses {Called(target)} after all.");
             return;
         }
 
         var isHelpless = (target.Has("paralyzed") || target.Has("unconscious")) && this.Board.DistanceFeet(actor, target) <= 5;
         var isCritical = roll.Natural == 20 || isHelpless;
-        this.Signal(SignalKind.Strike, actor, target, text: action.Name);
+        this.Signal(SignalKind.Strike, actor, target, text: action.Name, look: action, isCritical: isCritical && !this.KeepsRolls(actor));
         var damage = action.Damage.Select((part, i) => (part.Type, Roll: this.RollDamage(actor, action, part, pending.SpellLevel, i == 0, isCritical, target))).ToList();
         this.Hurt(target.Id, [.. damage.Select(d => (d.Type, reaction?.HalvesDamage == true ? d.Roll / 2 : d.Roll))], isCritical);
 
@@ -659,7 +786,7 @@ public sealed class BattleTurn(Battle battle, GameMap? map, IDiceSource dice)
             var isSaved = action.Save is { } save && this.SaveAgainst(actor, action, save, target);
             if (damage.Count > 0 && (!isSaved || action.Save!.HalvesDamage))
             {
-                this.Signal(SignalKind.Strike, actor, target, text: action.Name);
+                this.Signal(SignalKind.Strike, actor, target, text: action.Name, look: action);
                 this.Hurt(target.Id, [.. damage.Select(d => (d.Type, isSaved ? d.Amount / 2 : d.Amount))], false);
             }
 
@@ -688,6 +815,7 @@ public sealed class BattleTurn(Battle battle, GameMap? map, IDiceSource dice)
         var isSaved = !IsAutomaticFailure(target, save.Ability) && roll.Total >= (save.Dc ?? 10);
         this.Throw(target, roll, $"{save.Ability} save", isSaved ? "Saved" : "Failed");
         var against = source.IsHidden || this.KeepsRolls(source) ? string.Empty : string.Create(CultureInfo.InvariantCulture, $" against {save.Dc ?? 10}");
+        this.Signal(isSaved ? SignalKind.Saved : SignalKind.NotSaved, target, target, isSecret: source.IsHidden || this.KeepsRolls(target));
         this.Say(target, $"{Called(target)} {(isSaved ? "resists" : "fails to resist")} {action.Name} ({save.Ability} {roll.Total}{against}).", roll);
         if (!isSaved)
         {
@@ -725,7 +853,16 @@ public sealed class BattleTurn(Battle battle, GameMap? map, IDiceSource dice)
 
     private Combatant GoDown(Combatant target, bool wasDown, int excess, bool isCritical)
     {
-        this.Signal(SignalKind.Down, target, target);
+        if (!wasDown)
+        {
+            this.Signal(SignalKind.Down, target, target);
+        }
+
+        if (target.ConcentratesOn is { } lost)
+        {
+            this.Signal(SignalKind.FocusLost, target, target, text: lost);
+        }
+
         if (target.Side != Side.Heroes || target.CharacterId is null)
         {
             this.Say(target, $"{Called(target)} is defeated.");
@@ -740,6 +877,15 @@ public sealed class BattleTurn(Battle battle, GameMap? map, IDiceSource dice)
         }
 
         var isDead = failures >= 3 || excess >= target.MaxHitPoints;
+        if (isDead)
+        {
+            this.Signal(SignalKind.Death, target, target);
+        }
+        else if (failures > 0)
+        {
+            this.Signal(SignalKind.DeathSaveFailed, target, target, failures);
+        }
+
         this.Say(target, isDead ? $"{Called(target)} dies." : $"{Called(target)} falls unconscious.");
         return target with
         {
@@ -757,6 +903,7 @@ public sealed class BattleTurn(Battle battle, GameMap? map, IDiceSource dice)
         var roll = DiceExpression.D20(bonus).Roll(dice);
         var isKept = roll.Total >= Math.Max(10, damage / 2);
         this.Throw(target, roll, "Concentration", isKept ? "Kept" : "Lost");
+        this.Signal(isKept ? SignalKind.Focus : SignalKind.FocusLost, target, target, text: target.ConcentratesOn ?? string.Empty);
         this.Say(target, $"{Called(target)} {(isKept ? "keeps" : "loses")} concentration on {target.ConcentratesOn}.", roll);
         if (!isKept)
         {

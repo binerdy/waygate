@@ -32,7 +32,8 @@ public sealed partial class PlayerView(CampaignState state, string memberId)
         state.All<Character>().Any(c => c.IsActive && c.PortraitId == pictureId) ||
         state.Get<Picture>(pictureId)?.IsFrom(memberId) == true ||
         state.All<CatalogEntry>().Any(e => e.PictureIds.Contains(pictureId) && e.IsUnlocked(pictureId, this.own)) ||
-        this.VisibleBattle()?.Combatants.Any(c => !c.IsHidden && c.PictureId == pictureId) == true;
+        this.VisibleBattle()?.Combatants.Any(c => !c.IsHidden && c.PictureId == pictureId) == true ||
+        (state.Info is { Theme: CampaignInfo.OwnTheme, Look.PictureId: { } background } && background == pictureId);
 
     // Knowing an id is not enough: a portrait is public, so only what was shown or uploaded may become one.
     public bool MayUsePicture(string pictureId) =>
@@ -54,7 +55,7 @@ public sealed partial class PlayerView(CampaignState state, string memberId)
 
     public Document? Project(Document document) => document switch
     {
-        CampaignInfo info => info with { Name = this.Rename(info.Name), Summary = this.Rename(info.Summary) },
+        CampaignInfo info => info with { Name = this.Rename(info.Name), Summary = this.Rename(info.Summary), Look = info.Theme == CampaignInfo.OwnTheme ? info.Look : null },
         Scene scene => this.IsAddressed(scene.CharacterIds, scene.CharacterIds.Count == 0) ? this.ProjectScene(scene) : new Scene(),
         Member member => new Member { Id = member.Id, Name = member.Name, IsApproved = member.IsApproved, DiceSkinId = member.DiceSkinId },
         Character character => this.ProjectCharacter(character),
@@ -105,6 +106,8 @@ public sealed partial class PlayerView(CampaignState state, string memberId)
         Initiative = combatant.Initiative,
         Conditions = combatant.Conditions,
         IsDead = combatant.IsDead,
+        DeathSaveSuccesses = combatant.DeathSaveSuccesses,
+        DeathSaveFailures = combatant.DeathSaveFailures,
         HitPoints = combatant.IsDown ? 0 : 1,
         Health = HealthOf(combatant),
     };

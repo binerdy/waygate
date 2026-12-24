@@ -22,6 +22,13 @@ public sealed record TableSignal
 
     public string Text { get; init; } = string.Empty;
 
+    // What decides about the look: a type of damage or the id of a basic action.
+    public string Style { get; init; } = string.Empty;
+
+    public bool IsSpell { get; init; }
+
+    public bool IsCritical { get; init; }
+
     public bool IsForDungeonMasterOnly { get; init; }
 
     // Null means everyone at the table.

@@ -177,6 +177,7 @@ internal static class CharacterCommands
         foreach (var character in characterIds.Select(context.Require<Character>).Where(c => c.Level < 20))
         {
             context.Put(character with { Level = character.Level + 1, Status = CharacterStatus.ChangesRequested });
+            context.Signal(new TableSignal { Kind = SignalKind.LevelUp, Text = character.Name, Amount = character.Level + 1, CharacterIds = [character.Id] });
             context.Log(LogKind.Character, string.Create(CultureInfo.InvariantCulture, $"{character.Name} reaches level {character.Level + 1}!"), [character.Id]);
         }
 
@@ -244,6 +245,7 @@ internal static class CharacterCommands
             context.Log(LogKind.Character, $"{character.Name} finishes a {(isLong ? "long" : "short")} rest.", [character.Id]);
         }
 
+        context.Signal(new TableSignal { Kind = SignalKind.Rest, Amount = rest.Kind == RestKind.LongRest ? 1 : 0, CharacterIds = rest.CharacterIds });
         context.Label = "Rest";
     }
 

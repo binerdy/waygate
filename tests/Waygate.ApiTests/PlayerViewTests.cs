@@ -55,6 +55,22 @@ public sealed class PlayerViewTests
     }
 
     [Fact]
+    public void PlayersSeeTheLookOfTheCampaignOnlyWhileItIsUsed()
+    {
+        this.table.Dm(new PutDocument(new Picture { Id = "sky", Name = "Betrayal at dawn" }));
+        this.table.Dm(new PutDocument(this.table.State.Info with { Theme = CampaignInfo.OwnTheme, Look = new CampaignLook { PictureId = "sky", Animations = [LookAnimation.Snow] } }));
+
+        Assert.True(new PlayerView(this.table.State, TestTable.AnnaMember).CanSeePicture("sky"));
+        Assert.Equal([LookAnimation.Snow], ((CampaignInfo)this.table.ViewOf(TestTable.AnnaMember)[CampaignInfo.FixedId]).Look!.Animations);
+        Assert.DoesNotContain("Betrayal", this.table.SentTo(TestTable.AnnaMember), StringComparison.Ordinal);
+
+        this.table.Dm(new PutDocument(this.table.State.Info with { Theme = "pirate" }));
+
+        Assert.False(new PlayerView(this.table.State, TestTable.AnnaMember).CanSeePicture("sky"));
+        Assert.Null(((CampaignInfo)this.table.ViewOf(TestTable.AnnaMember)[CampaignInfo.FixedId]).Look);
+    }
+
+    [Fact]
     public void HiddenCombatantsAndFoeNumbersStaySecret()
     {
         var battle = this.table.StartBattle();

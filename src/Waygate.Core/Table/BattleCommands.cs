@@ -47,7 +47,8 @@ internal static class BattleCommands
         {
             if (battle.Combatants.FirstOrDefault(c => c.CharacterId == character.Id) is { } token)
             {
-                context.Put(battle.With(token.WithHitPoints(character.HitPoints) with { TemporaryHitPoints = character.TemporaryHitPoints, Conditions = character.Conditions }));
+                var changed = token.WithHitPoints(character.HitPoints) with { TemporaryHitPoints = character.TemporaryHitPoints, Conditions = character.Conditions };
+                Play(context, battle, turn => turn.Replace(changed));
             }
         }
     }
@@ -68,6 +69,7 @@ internal static class BattleCommands
         context.Put(running);
         context.Put(new Scene { Kind = SceneKind.Battle, TargetId = running.Id, Caption = running.Name });
         context.Log(LogKind.Battle, $"A battle begins: {running.Name}. Roll initiative!", [], true);
+        context.Signal(new TableSignal { Kind = SignalKind.BattleStarted, BattleId = running.Id, Text = running.Name });
         context.CreatedId = running.Id;
         context.Label = $"Start {running.Name}";
     }
@@ -273,7 +275,7 @@ internal static class BattleCommands
         var current = context.Require<Battle>(battle.Id);
         var known = current.Find(combatant.Id)!;
         var changed = known.WithHitPoints(change.HitPoints ?? known.HitPoints);
-        current = current.With(changed with
+        var edited = changed with
         {
             Name = change.Name ?? changed.Name,
             MaxHitPoints = change.MaxHitPoints ?? changed.MaxHitPoints,
@@ -284,11 +286,11 @@ internal static class BattleCommands
             Conditions = change.Conditions ?? changed.Conditions,
             Turn = change.RestoresTurn ? new TurnResources { FeetLeft = changed.Speed } : changed.Turn,
             HasReaction = change.RestoresTurn || changed.HasReaction,
-        });
-        Store(context, current);
+        };
+        Run(context, current, turn => turn.Replace(edited));
         if (change.LeavesBattle)
         {
-            Run(context, current, turn => turn.Remove(combatant.Id));
+            Run(context, context.Require<Battle>(battle.Id), turn => turn.Remove(combatant.Id));
         }
 
         context.Label = $"Edit {combatant.Name}";
@@ -305,11 +307,26 @@ internal static class BattleCommands
             context.Put(new Scene());
         }
 
+        context.Signal(new TableSignal { Kind = SignalKind.BattleEnded, BattleId = battle.Id, Text = battle.Name, Amount = OutcomeOf(battle), CharacterIds = isForEveryone ? null : characterIds });
         context.Log(LogKind.Battle, $"The battle is over: {battle.Name}.", characterIds, isForEveryone);
         context.Label = $"End {battle.Name}";
     }
 
-    private static void Run(CommandContext context, Battle battle, Action<BattleTurn> play)
+    // 1 won, -1 lost, 0 neither. Somebody still hiding is not counted, or the result would give them away.
+    private static int OutcomeOf(Battle battle)
+    {
+        var seen = battle.Combatants.Where(c => !c.IsHidden).ToList();
+        if (seen.Exists(c => c.Side == Side.Heroes) && seen.TrueForAll(c => c.Side != Side.Heroes || c.IsDown || c.IsDead))
+        {
+            return -1;
+        }
+
+        return seen.Exists(c => c.Side == Side.Foes) && seen.TrueForAll(c => c.Side != Side.Foes || c.IsDown || c.IsDead) ? 1 : 0;
+    }
+
+    private static void Run(CommandContext context, Battle battle, Action<BattleTurn> play) => Store(context, Play(context, battle, play));
+
+    private static Battle Play(CommandContext context, Battle battle, Action<BattleTurn> play)
     {
         var turn = new BattleTurn(battle, context.Find<GameMap>(battle.MapId), context.Dice) { SkinOf = c => context.SkinFor(c.CharacterId), IsForPlayer = !context.Actor.IsDungeonMaster };
         play(turn);
@@ -324,7 +341,8 @@ internal static class BattleCommands
             context.Log(LogKind.Battle, line.Text, line.IsSecret ? [] : characterIds, isForEveryone && !line.IsSecret, line.Roll);
         }
 
-        Store(context, turn.Battle);
+        context.Put(turn.Battle);
+        return turn.Battle;
     }
 
     // Whoever is shown the battle follows it; while something else is on the table, those who fight do.
