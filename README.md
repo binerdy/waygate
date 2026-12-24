@@ -1,6 +1,6 @@
 # Waygate
 
-A free, open source table for remote D&D-style campaigns. The Dungeon Master runs the table on their own
+A free, open source home for remote D&D-style campaigns. The Dungeon Master hosts the campaign on their own
 computer, players join with an invitation. Voice stays where it already is, for example on Discord.
 
 - **For the Dungeon Master** – people, places, items, quests and secrets that link to each other (`@name`), a graph
@@ -8,6 +8,9 @@ computer, players join with an invitation. Voice stays where it already is, for 
   assistant that only ever suggests. You can change every number, any time.
 - **For players** – build a character, get it reviewed, throw your own dice, see on the map what you can do on your
   turn, and keep notes about everything you have discovered.
+- **A look for every campaign** – Tavern, Pirate, Wizard, or your own picture, colours, moving air, dice and sounds. What
+  happens in the rules can be seen and heard. Players always see the look the Dungeon Master chose.
+- **English, German, French and Italian** – the app follows your computer or your choice. Rule texts stay in English.
 - **Hidden means not sent** – what players do not know yet never leaves the Dungeon Master's computer.
 
 ## Install
@@ -17,16 +20,36 @@ Windows (x64), macOS (Apple silicon) or Linux (x64). The packages are not signed
 for confirmation the first time.
 
 Waygate updates itself when it starts. If a new release appears while it is open, a button offers it, so nobody is
-interrupted in the middle of a session. Waygate says so when someone at the table uses a different version.
+interrupted in the middle of a session. Waygate says so when someone in the campaign uses a different version.
 
 ## Play together
 
-1. The Dungeon Master creates a campaign and sends the invitation from the **Players** page.
-2. Players paste it on the start page. The Dungeon Master lets every new player in once.
-3. In the same network this just works. Otherwise Waygate needs one of these:
-   - [cloudflared](https://github.com/cloudflare/cloudflared) installed on the Dungeon Master's computer; Waygate then offers a tunnel,
-   - port 5230 forwarded in the router and the public address added to the invitation,
-   - a shared VPN such as Tailscale.
+1. The Dungeon Master creates a campaign and chooses on the **Players** page who can join: players in the same
+   network, or players anywhere.
+2. The Dungeon Master sends the invitation. Players choose **Join with an invitation** and paste it. The Dungeon
+   Master lets every new player in once.
+
+For players anywhere, Waygate opens a free tunnel with [cloudflared](https://github.com/cloudflare/cloudflared). If it is
+not installed, Waygate asks and then downloads one exact version, which it checks before it runs. The traffic passes
+through Cloudflare, and the address changes every time the campaign is opened, so players need the new invitation.
+Without Cloudflare it works too: forward port 5230 in the router and add the public address to the invitation, or use a
+shared VPN such as Tailscale.
+
+## Your files
+
+A campaign is a folder of text files, one for each person, place, map, hero or note, and any text editor can change
+them. Waygate notices a saved file while the campaign is open. It writes the file anew when something in it changes in
+the app, so your own remarks in it do not last. An exported campaign (`.waygate`) is the same folder as a zip file.
+
+One campaign can have several playthroughs, each with its own heroes, notes, battles and log. The world is shared.
+
+Players get readable copies of what they know. The Dungeon Master's computer decides: changes to those copies are
+overwritten.
+
+## Try it
+
+[The Thirteenth Stroke](demos/the-thirteenth-stroke.waygate) is a complete mystery at a school of magic for 3 to 5
+heroes. Download it and choose **Import a campaign file**.
 
 ## AI is optional
 
