@@ -50,6 +50,30 @@ public sealed partial class HeroBuilder : UserControl
         }, ink: count > 0 ? "AccentBrush" : "TextBrush");
     }));
 
+    private static string AboutClass(ClassDefinition choice) => choice.MainAbilities.Count == 0 ? choice.Text : $"{choice.Text}\n\n{Tr("Most important")}: {Names(choice)}";
+
+    private static string Names(ClassDefinition choice) => string.Join(", ", choice.MainAbilities.Select(a => Tr(a)));
+
+    private static IReadOnlyList<RuleFeature> Matters(ClassDefinition choice) => choice.MainAbilities.Count == 0 ? [] : [new RuleFeature { Id = "main", Name = Tr("Most important"), Text = Names(choice) }];
+
+    private static AbilityScores FixedScores(ClassDefinition? choice)
+    {
+        Ability[] order = [.. choice?.MainAbilities ?? [], Ability.Constitution, Ability.Dexterity, Ability.Wisdom, Ability.Charisma, Ability.Strength, Ability.Intelligence];
+        return order.Distinct().Zip(StandardArray).Aggregate(new AbilityScores(), (scores, pair) => scores.With(pair.First, pair.Second));
+    }
+
+    // With a single choice, the new one takes the place of the old one.
+    private static IReadOnlyList<string> Toggled(IReadOnlyList<string> known, string id, ChoiceLine choice)
+    {
+        if (known.Contains(id))
+        {
+            return [.. known.Where(x => x != id)];
+        }
+
+        var kept = choice.Count == 1 ? known.Where(x => !choice.ChosenIds.Contains(x)) : known;
+        return choice.Count > 1 && choice.ChosenIds.Count >= choice.Count ? known : [.. kept, id];
+    }
+
     private static UIElement Cards<T>(IReadOnlyList<T> items, string? selected, Func<T, string> id, Func<T, string> name, Func<T, string> text, Action<string> choose)
         where T : class
     {
@@ -82,7 +106,7 @@ public sealed partial class HeroBuilder : UserControl
 
     private static Grid Extra(string name, string text, Action remove) => Ui.Columns("*,Auto", 8, Ui.Column(2, Ui.Text(name, isBold: true), Prose.Folded(text, 12)), Ui.IconButton(Glyph.Clear, Tr($"Remove {name}"), remove).Align(HorizontalAlignment.Right, VerticalAlignment.Top));
 
-    private static Border Stat(string name, int value) => Ui.Card(Ui.Column(0, Ui.Soft(name, 11).Align(HorizontalAlignment.Center), Ui.Text($"{value}", 18, isBold: true).Align(HorizontalAlignment.Center)), 8, "PanelRaisedBrush").At(width: 58);
+    private static Border Stat(string name, int value) => Ui.Card(Ui.Column(0, Ui.Soft(name, 11).Align(HorizontalAlignment.Center), Ui.Text($"{value}", 18, isBold: true).Align(HorizontalAlignment.Center)), 8, "PanelRaisedBrush").At(width: 116);
 
     private void Edit(Func<Character, Character> edit, bool rebuilds = false)
     {
@@ -97,21 +121,107 @@ public sealed partial class HeroBuilder : UserControl
     {
         var sheet = new CharacterSheet(this.Hero, this.Pack);
         this.sidebar.Content = this.Summary();
-        var column = Ui.Column(16,
+        var column = this.Hero.IsSettled && !this.game.IsDungeonMaster ? this.Rise(sheet) : this.Everything(sheet);
+        column.MaxWidth = 820;
+        return Ui.Scroll(column, 24);
+    }
+
+    // Only what a new level brings; the rest was decided before.
+    private StackPanel Rise(CharacterSheet sheet)
+    {
+        var level = this.Hero.Level;
+        var added = (sheet.Class?.Features ?? []).Concat(sheet.Subclass?.Features ?? []).Where(f => f.Level == level).ToList();
+        return Ui.Column(16,
+            Ui.Title(Tr($"{this.Hero.Name} is now level {level}")),
+            this.Comments(),
+            this.HitPoints(sheet) is { } points ? Ui.Section(Tr("Hit points"), points) : null,
+            sheet.Class is { } chosen && sheet.Class.Subclasses.Count > 0 && level >= chosen.SubclassLevel && (sheet.Subclass is null || level == chosen.SubclassLevel) ? Ui.Section(chosen.SubclassTerm, this.Subclasses(sheet, chosen)) : null,
+            added.Count > 0 ? Ui.Section(Tr("New for you"), Features(string.Empty, added)) : null,
+            this.Choices(sheet),
+            sheet.ImprovementPoints > 0 || this.Hero.FeatIds.Count > 0 ? Ui.Section(Tr("Abilities"), Ui.Column(10, this.Improvements(sheet))) : null,
+            sheet.ImprovementPoints > 0 || this.Hero.FeatIds.Count > 0 ? this.Extras() : null,
+            this.Hero.SkillIds.Count != sheet.SkillChoices ? this.Skills(sheet) : null,
+            this.Expertise(sheet),
+            this.Spells(sheet));
+    }
+
+    private StackPanel Everything(CharacterSheet sheet) => Ui.Column(16,
             this.Comments(),
             this.Person(sheet),
             this.Origin(sheet),
             this.Calling(sheet),
             this.Past(sheet),
             this.Scores(sheet),
+            this.Choices(sheet),
             this.Skills(sheet),
+            this.Expertise(sheet),
             this.Spells(sheet),
             this.Extras(),
-            Ui.Section(Tr("Equipment"), Ui.Column(8, Hint(sheet.Class?.EquipmentText), Hint(sheet.Background?.EquipmentText), new InventoryEditor(this.game, this.Hero.Inventory, i => this.Edit(c => c with { Inventory = i })), Ui.Number(this.Hero.Gold, n => this.Edit(c => c with { Gold = Math.Max(0, (int)(n ?? 0)) }), Tr("Gold")))),
+            Ui.Section(Tr("Equipment"), Ui.Column(8, Hint(sheet.Class?.EquipmentText), Hint(sheet.Background?.EquipmentText), this.Packages(sheet), new InventoryEditor(this.game, this.Hero.Inventory, i => this.Edit(c => c with { Inventory = i })), Ui.Number(this.Hero.Gold, n => this.Edit(c => c with { Gold = Math.Max(0, (int)(n ?? 0)) }), Tr("Gold")))),
             this.Story());
-        column.MaxWidth = 820;
-        return Ui.Scroll(column, 24);
+
+    private StackPanel? Packages(CharacterSheet sheet)
+    {
+        if (sheet.Class is not { Packages.Count: > 0 } chosen)
+        {
+            return null;
+        }
+
+        var buttons = chosen.Packages.Select(p =>
+        {
+            var items = p.ItemIds.GroupBy(id => id).Select(g => (Item: this.Pack.FindItem(g.Key), Count: g.Count())).Where(i => i.Item is not null).Select(i => InventoryEditor.Carried(i.Item!, i.Count)).ToList();
+            return Ui.Button(p.Name, () => this.Edit(c => c with { Inventory = [.. c.Inventory.Where(i => i.ItemId is null || items.TrueForAll(n => n.ItemId != i.ItemId)), .. items] }, true), Glyph.Add)
+                .Tip(string.Join(", ", items.Select(i => i.Quantity > 1 ? $"{i.Quantity} × {i.Name}" : i.Name)));
+        });
+        return Ui.Column(6, Ui.Text(Tr("Take one of these to begin with, then change what you like:")), Ui.Flow(8, buttons));
     }
+
+    private Border? Choices(CharacterSheet sheet)
+    {
+        var lines = sheet.Choices.Select(choice =>
+        {
+            var options = choice.Options.Select(option =>
+            {
+                var isOn = choice.ChosenIds.Contains(option.Id);
+                var content = Ui.Columns("18,*", 8, isOn ? Ui.Icon(Glyph.Check, 14, "AccentBrush") : new Grid(), Ui.Column(1, Ui.Text(option.Name, 14, isBold: true), Ui.Soft(option.Text, 12)));
+                return (UIElement)Ui.Pick(content, isOn, () => this.Edit(c => c with { ChoiceIds = Toggled(c.ChoiceIds, option.Id, choice) }, true), option.Name);
+            });
+            return (UIElement)Ui.Column(6, Ui.Text(Tr($"{choice.Name}: {choice.ChosenIds.Count} of {choice.Count}"), 15, isBold: true), Ui.Soft(choice.Text, 12), Ui.Column(2, options));
+        }).ToList();
+        return lines.Count == 0 ? null : Ui.Section(Tr("Your choices"), Ui.Column(16, lines));
+    }
+
+    private Border? Expertise(CharacterSheet sheet)
+    {
+        var limit = sheet.ExpertiseChoices;
+        if (limit == 0)
+        {
+            return null;
+        }
+
+        var ticks = sheet.Skills.Where(s => s.IsProficient).Select(s =>
+        {
+            var isOn = this.Hero.ExpertiseIds.Contains(s.Id);
+            var tick = Ui.Tick(Tr(s.Name), isOn, on => this.Edit(c => c with { ExpertiseIds = on ? [.. c.ExpertiseIds, s.Id] : [.. c.ExpertiseIds.Where(x => x != s.Id)] }, true));
+            tick.IsEnabled = isOn || this.Hero.ExpertiseIds.Count < limit;
+            return tick.At(width: 210);
+        });
+        return Ui.Section(Tr($"Expertise · {this.Hero.ExpertiseIds.Count} of {limit}"), Ui.Column(8, Ui.Soft(Tr("Skills you know so well that your proficiency counts double.")), Ui.Flow(4, ticks)));
+    }
+
+    private IEnumerable<UIElement?> Improvements(CharacterSheet sheet)
+    {
+        var points = sheet.ImprovementPoints;
+        if (points > 0)
+        {
+            yield return Ui.Text(Tr($"You have {points} improvement points. An ability can take two:"));
+            yield return AbilityPicks(this.Hero.Improvements, points, list => this.Edit(c => c with { Improvements = list }, true), true);
+        }
+    }
+
+    private StackPanel Subclasses(CharacterSheet sheet, ClassDefinition chosen) => Ui.Column(10,
+        Cards(chosen.Subclasses, this.Hero.SubclassId, x => x.Id, x => x.Name, x => x.Text, id => this.Edit(c => c with { SubclassId = id }, true)),
+        sheet.Subclass is { } sub ? Features(sub.Text, [.. sub.Features.Where(f => f.Level <= this.Hero.Level)]) : null);
 
     private Border? Comments()
     {
@@ -178,11 +288,10 @@ public sealed partial class HeroBuilder : UserControl
         var needsSubclass = chosen is { Subclasses.Count: > 0 } && this.Hero.Level >= chosen.SubclassLevel;
         return Ui.Section(Tr($"{term} · level {this.Hero.Level}"), Ui.Column(12,
             this.game.IsDungeonMaster ? Ui.Choice(Levels, this.Hero.Level, l => $"{l}", l => this.Edit(c => c with { Level = l }, true), Tr("Level")) : null,
-            Cards(this.Pack.Classes, this.Hero.ClassId, x => x.Id, x => x.Name, x => x.Text, id => this.Edit(c => c with { ClassId = id, SubclassId = null, SkillIds = [], SpellIds = [] }, true)),
-            chosen is null ? null : Features(chosen.Text, [new RuleFeature { Id = "basics", Name = Tr("Basics"), Text = Tr($"Hit die d{chosen.HitDie}. {chosen.ProficiencyText}") }, .. chosen.Features.Where(f => f.Level <= this.Hero.Level)]),
+            Cards(this.Pack.Classes, this.Hero.ClassId, x => x.Id, x => x.Name, AboutClass, id => this.Edit(c => c with { ClassId = id, SubclassId = null, SkillIds = [], ExpertiseIds = [], SpellIds = [], ChoiceIds = [] }, true)),
+            chosen is null ? null : Features(chosen.Text, [new RuleFeature { Id = "basics", Name = Tr("Basics"), Text = Tr($"Hit die d{chosen.HitDie}. {chosen.ProficiencyText}") }, .. Matters(chosen), .. chosen.Features.Where(f => f.Level <= this.Hero.Level)]),
             needsSubclass ? Ui.Label(chosen!.SubclassTerm) : null,
-            needsSubclass ? Cards(chosen!.Subclasses, this.Hero.SubclassId, x => x.Id, x => x.Name, x => x.Text, id => this.Edit(c => c with { SubclassId = id }, true)) : null,
-            sheet.Subclass is { } sub ? Features(sub.Text, [.. sub.Features.Where(f => f.Level <= this.Hero.Level)]) : null,
+            needsSubclass ? this.Subclasses(sheet, chosen!) : null,
             this.HitPoints(sheet)));
     }
 
@@ -192,7 +301,10 @@ public sealed partial class HeroBuilder : UserControl
         var left = missing == 1 ? Tr("For your new level") : Tr($"{missing} rolls left");
         return missing <= 0 || sheet.Class is null
             ? null
-            : Ui.Row(10, Ui.Primary(Tr($"Roll hit points (d{sheet.Class.HitDie})"), () => this.ThenAsync(new RollHitPoints(this.Hero.Id)), Glyph.Star), Ui.Soft(left));
+            : Ui.Row(10,
+                Ui.Primary(Tr($"Roll hit points (d{sheet.Class.HitDie})"), () => this.ThenAsync(new RollHitPoints(this.Hero.Id)), Glyph.Star),
+                Ui.Button(Tr($"Take the average ({(sheet.Class.HitDie / 2) + 1})"), () => this.ThenAsync(new RollHitPoints(this.Hero.Id, true))),
+                Ui.Soft(left));
     }
 
     private Border? Past(CharacterSheet sheet)
@@ -223,11 +335,8 @@ public sealed partial class HeroBuilder : UserControl
             : Ui.Soft(Tr("Roll four dice per ability and drop the lowest, or take the fixed scores 15, 14, 13, 12, 10, 8."));
         var buttons = Ui.Row(8,
             isRolled && !this.game.IsDungeonMaster ? null : Ui.Primary(Tr("Roll the dice"), () => this.ThenAsync(new RollAbilityScores(hero.Id)), Glyph.Star),
-            isRolled || isAssigned ? null : Ui.Button(Tr("Take the fixed scores"), () => this.Edit(c => c with { BaseAbilities = new AbilityScores(15, 14, 13, 12, 10, 8) }, true)));
-        var points = sheet.ImprovementPoints;
-        return Ui.Section(Tr("Abilities"), Ui.Column(12, start, buttons, Ui.Flow(8, tiles),
-            points > 0 ? Ui.Text(Tr($"You have {points} improvement points. An ability can take two:")) : null,
-            points > 0 ? AbilityPicks(hero.Improvements, points, list => this.Edit(c => c with { Improvements = list }, true), true) : null));
+            isRolled || isAssigned ? null : Ui.Button(Tr("Take the fixed scores"), () => this.Edit(c => c with { BaseAbilities = FixedScores(sheet.Class) }, true)));
+        return Ui.Section(Tr("Abilities"), Ui.Column(12, [sheet.Class is { MainAbilities.Count: > 0 } known ? Ui.Text(Tr($"Most important for a {known.Name}: {Names(known)}")) : null, start, buttons, Ui.Flow(8, tiles), .. this.Improvements(sheet)]));
     }
 
     private UIElement? ScoreEditor(Ability ability, bool isAssigned, IReadOnlyList<int> pool)
@@ -259,16 +368,20 @@ public sealed partial class HeroBuilder : UserControl
             return null;
         }
 
-        var offered = this.Pack.Skills.Where(s => chosen.SkillChoices.Count == 0 || chosen.SkillChoices.Contains(s.Id) || this.game.IsDungeonMaster).ToList();
-        var ticks = offered.Select(s =>
+        var limit = sheet.SkillChoices;
+        var isFree = this.game.IsDungeonMaster || limit > chosen.SkillChoiceCount || chosen.SkillChoices.Count == 0;
+        var ticks = this.Pack.Skills.Where(s => isFree || chosen.SkillChoices.Contains(s.Id)).Select(s =>
         {
-            var isKnown = sheet.Background?.Skills.Contains(s.Id) == true;
+            var isKnown = sheet.GrantedSkills.Contains(s.Id);
             var isOn = this.Hero.SkillIds.Contains(s.Id);
-            var tick = Ui.Tick(isKnown ? Tr($"{s.Name} (background)") : s.Name, isOn || isKnown, on => this.Edit(c => c with { SkillIds = on ? [.. c.SkillIds, s.Id] : [.. c.SkillIds.Where(x => x != s.Id)] }, true));
-            tick.IsEnabled = !isKnown && (isOn || this.Hero.SkillIds.Count < chosen.SkillChoiceCount || this.game.IsDungeonMaster);
-            return tick.At(width: 210);
+            var tick = Ui.Tick(isKnown ? Tr($"{Tr(s.Name)} (already known)") : Tr(s.Name), isOn || isKnown, on => this.Edit(c => c with { SkillIds = on ? [.. c.SkillIds, s.Id] : [.. c.SkillIds.Where(x => x != s.Id)] }, true));
+            tick.IsEnabled = !isKnown && (isOn || this.Hero.SkillIds.Count < limit || this.game.IsDungeonMaster);
+            return tick.At(width: 240);
         });
-        return Ui.Section(Tr($"Skills · {this.Hero.SkillIds.Count} of {chosen.SkillChoiceCount}"), Ui.Flow(4, ticks));
+        var own = string.Join(", ", chosen.SkillChoices.Select(s => Tr(this.Pack.FindSkill(s)?.Name ?? s)));
+        return Ui.Section(Tr($"Skills · {this.Hero.SkillIds.Count} of {limit}"), Ui.Column(8,
+            limit > chosen.SkillChoiceCount && own.Length > 0 ? Ui.Soft(Tr($"{chosen.SkillChoiceCount} from your class ({own}), the others as you like.")) : null,
+            Ui.Flow(4, ticks)));
     }
 
     private Border? Spells(CharacterSheet sheet)
@@ -279,18 +392,19 @@ public sealed partial class HeroBuilder : UserControl
         }
 
         var level = this.Hero.Level;
-        var cantrips = chosen.CantripsKnown.Count >= level ? chosen.CantripsKnown[level - 1] : 0;
-        var known = chosen.SpellsKnown.Count >= level ? chosen.SpellsKnown[level - 1] : (int?)null;
+        var cantrips = (chosen.CantripsKnown.Count >= level ? chosen.CantripsKnown[level - 1] : 0) + sheet.FeatureEffects.Sum(e => e.CantripChoices);
+        var known = chosen.SpellsKnown.Count >= level ? chosen.SpellsKnown[level - 1] + sheet.FeatureEffects.Sum(e => e.SpellChoices) : (int?)null;
         var highest = sheet.Slots.Select(s => s.Level).DefaultIfEmpty(0).Max();
         var mine = this.Hero.SpellIds.Select(this.Pack.FindSpell).OfType<Spell>().OrderBy(s => s.Level).ThenBy(s => s.Name, StringComparer.CurrentCulture).ToList();
-        var lines = mine.Select(s => (UIElement)Ui.Columns("70,*,Auto", 8, Ui.Soft(s.Level == 0 ? Tr("Cantrip") : Tr($"Level {s.Level}"), 12), Ui.Text(s.Name).Tip(s.Text), Ui.IconButton(Glyph.Clear, Tr($"Forget {s.Name}"), () => this.Edit(c => c with { SpellIds = [.. c.SpellIds.Where(x => x != s.Id)] }, true))));
+        var lines = mine.Select(s => (UIElement)Ui.Columns("70,*,Auto", 8, Ui.Soft(s.Level == 0 ? Tr("Cantrip") : Tr($"Level {s.Level}"), 12), Ui.Column(0, Ui.Text(s.Name), Prose.Folded(s.Text, 12)), Ui.IconButton(Glyph.Clear, Tr($"Forget {s.Name}"), () => this.Edit(c => c with { SpellIds = [.. c.SpellIds.Where(x => x != s.Id)] }, true))));
         var limit = known is { } number ? Tr($"{mine.Count(s => s.Level > 0)} of {number} spells") : Tr($"{mine.Count(s => s.Level > 0)} spells");
-        return Ui.Section(Tr($"Spells · {mine.Count(s => s.Level == 0)} of {cantrips} cantrips, {limit}"), Ui.Column(6, lines), Ui.Button(Tr("Learn a spell"), async () =>
+        return Ui.Section(Tr($"Spells · {mine.Count(s => s.Level == 0)} of {cantrips} cantrips, {limit}"), Ui.Column(6, [.. lines, .. sheet.GrantedSpells.Select(s => Ui.Columns("70,*", 8, Ui.Soft(Tr("Always"), 12), Ui.Column(0, Ui.Text(s.Name), Prose.Folded(s.Text, 12))))]), Ui.Button(Tr("Learn spells"), async () =>
         {
-            var offered = this.Pack.Spells.Where(s => !this.Hero.SpellIds.Contains(s.Id) && (this.game.IsDungeonMaster || (s.Level <= highest && (s.Classes.Count == 0 || s.Classes.Contains(chosen.Id) || s.Classes.Contains(chosen.Name))))).OrderBy(s => s.Level).ThenBy(s => s.Name, StringComparer.CurrentCulture).ToList();
-            if (await SearchDialog.ChooseAsync(Tr("Learn a spell"), offered, s => s.Name, s => s.Level == 0 ? Tr("Cantrip") : Tr($"Level {s.Level}"), s => $"{s.CastingTime} · {s.Range} · {s.Duration}\n\n{s.Text}") is { } spell)
+            var offered = this.Pack.Spells.Where(s => !this.Hero.SpellIds.Contains(s.Id) && (this.game.IsDungeonMaster || (s.Level <= highest && (s.Classes.Count == 0 || sheet.FeatureEffects.Any(e => e.LearnsFromAnyClass) || s.Classes.Contains(chosen.Id) || s.Classes.Contains(chosen.Name))))).OrderBy(s => s.Level).ThenBy(s => s.Name, StringComparer.CurrentCulture).ToList();
+            var learned = await SearchDialog.ChooseManyAsync(Tr("Learn spells"), offered, s => s.Name, s => s.Level == 0 ? Tr("Cantrip") : Tr($"Level {s.Level}"), s => $"{s.CastingTime} · {s.Range} · {s.Duration}\n\n{s.Text}");
+            if (learned.Count > 0)
             {
-                this.Edit(c => c with { SpellIds = [.. c.SpellIds, spell.Id] }, true);
+                this.Edit(c => c with { SpellIds = [.. c.SpellIds.Union(learned.Select(l => l.Id))] }, true);
             }
         }, Glyph.Add));
     }
@@ -359,12 +473,21 @@ public sealed partial class HeroBuilder : UserControl
             Ui.Flow(8, Stat(Tr("AC"), sheet.ArmorClass), Stat(Tr("HP"), sheet.MaxHitPoints), Stat(Tr("Speed"), sheet.Speed), Stat(Tr("Init"), sheet.Initiative)),
             Ui.Line(),
             Ui.Label(issues.Count == 0 ? Tr("Complete") : Tr("Still open")),
-            .. issues.Select(i => Ui.Columns("16,*", 6, Ui.Text("•", brush: "AccentBrush"), Ui.Soft(i, 12))),
+            .. issues.Select(i => Ui.Columns("16,*", 6, Ui.Text("•", brush: "AccentBrush"), Ui.Soft(Read(i), 12))),
             this.game.IsDungeonMaster ? null : this.Submission(),
+            this.game.IsDungeonMaster || this.Hero.Status != CharacterStatus.Draft ? null : Ui.Link(Tr("Choose another character"), () => _ = Ui.RunAsync(null, this.LeaveAsync)),
         ]);
     }
 
-    private StackPanel Submission() => Ui.Column(6, Ui.Primary(Tr("Save and send for review"), async () =>
+    private async Task LeaveAsync()
+    {
+        if (await Ask.ConfirmAsync(Tr("Choose another character?"), Tr("What you wrote stays with this one. Anybody without a character can then take it."), Tr("Leave it")))
+        {
+            await this.ThenAsync(new LeaveCharacter(this.Hero.Id));
+        }
+    }
+
+    private StackPanel Submission() => Ui.Column(6, Ui.Primary(Tr("Send for review"), async () =>
     {
         await this.draft.FlushAsync();
         if ((await this.game.SendAsync(new SubmitCharacter(this.Hero.Id))).IsAccepted)

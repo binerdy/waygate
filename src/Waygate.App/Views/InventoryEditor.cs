@@ -9,15 +9,19 @@ public sealed partial class InventoryEditor : UserControl
 {
     private readonly GameContext game;
     private readonly Action<IReadOnlyList<InventoryItem>> changed;
+    private readonly Func<InventoryItem, Task>? give;
     private IReadOnlyList<InventoryItem> items;
 
-    public InventoryEditor(GameContext game, IReadOnlyList<InventoryItem> items, Action<IReadOnlyList<InventoryItem>> changed)
+    public InventoryEditor(GameContext game, IReadOnlyList<InventoryItem> items, Action<IReadOnlyList<InventoryItem>> changed, Func<InventoryItem, Task>? give = null)
     {
         this.game = game;
         this.items = items;
         this.changed = changed;
+        this.give = give;
         this.Render();
     }
+
+    public static InventoryItem Carried(Item item, int quantity = 1) => new() { ItemId = item.Id, Name = item.Name, Quantity = quantity, IsEquipped = item.Weapon is not null || item.Armor is not null };
 
     private void Set(IReadOnlyList<InventoryItem> next, bool rebuilds = true)
     {
@@ -58,20 +62,27 @@ public sealed partial class InventoryEditor : UserControl
             name.Tip(known.Text);
         }
 
-        return Ui.Columns("56,*,Auto,Auto,Auto", 8,
-            Ui.Number(item.Quantity, n => Change(i => i with { Quantity = Math.Max(0, (int)(n ?? 1)) }), width: 56),
+        return Ui.Columns("72,*,Auto,Auto,Auto,Auto", 8,
+            Ui.Number(item.Quantity, n => Change(i => i with { Quantity = Math.Max(0, (int)(n ?? 1)) }), width: 72),
             Ui.Column(0, name, Ui.Soft(details, 11)),
             Ui.Input(item.Notes, t => Change(i => i with { Notes = t }), Tr("Note")).At(width: 130),
             known?.Weapon is not null || known?.Armor is not null ? Ui.Tick(Tr("Equipped"), item.IsEquipped, on => Change(i => i with { IsEquipped = on }, true)) : null,
-            Ui.IconButton(Glyph.Clear, Tr($"Remove {item.Name}"), () => this.Set([.. this.items.Where(i => i.Id != item.Id)])));
+            this.give is { } hand ? Ui.IconButton(Glyph.Send, Tr($"Give {item.Name} to somebody"), () => hand(item)) : null,
+            Ui.IconButton(Glyph.Clear, Tr($"Remove {item.Name}"), async () =>
+            {
+                if (await Ask.ConfirmAsync(Tr($"Remove {item.Name}?"), Tr("It is gone for good."), Tr("Remove")))
+                {
+                    this.Set([.. this.items.Where(i => i.Id != item.Id)]);
+                }
+            }));
     }
 
     private async Task PickAsync()
     {
-        var item = await SearchDialog.ChooseAsync<Item>(Tr("Add an item"), this.game.Pack.Items, i => i.Name, i => $"{i.Category} {i.Cost}".Trim(), i => i.Text);
-        if (item is not null)
+        var added = await SearchDialog.ChooseManyAsync<Item>(Tr("Add items"), this.game.Pack.Items, i => i.Name, i => $"{i.Category} {i.Cost}".Trim(), i => i.Text);
+        if (added.Count > 0)
         {
-            this.Set([.. this.items, new InventoryItem { ItemId = item.Id, Name = item.Name, IsEquipped = item.Weapon is not null || item.Armor is not null }]);
+            this.Set([.. this.items, .. added.Select(i => Carried(i))]);
         }
     }
 }

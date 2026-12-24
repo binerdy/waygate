@@ -30,8 +30,7 @@ public sealed partial class WordingTests
     {
         var texts = Wording.For(CultureInfo.GetCultureInfo(language)).Texts;
         var wanted = SourceWords.OfTheApp().Concat(Terms).Distinct().ToList();
-        Assert.Equal([], wanted.Where(t => t.Any(char.IsLetter)).Except(texts.Keys).Order(StringComparer.Ordinal));
-        Assert.Equal([], texts.Keys.Except(wanted).Order(StringComparer.Ordinal));
+        NoneOf("Missing", wanted.Where(t => t.Any(char.IsLetter)).Except(texts.Keys).Concat(texts.Keys.Except(wanted).Select(t => $"(unused) {t}")));
     }
 
     [Theory]
@@ -39,7 +38,7 @@ public sealed partial class WordingTests
     public void EverySentenceOfTheTableIsTranslated(string language)
     {
         var wording = Wording.For(CultureInfo.GetCultureInfo(language));
-        Assert.Equal([], SourceWords.OfTheTable().Where(s => !wording.Sentences.ContainsKey(s) && wording.Read(s) == s));
+        NoneOf("Missing", SourceWords.OfTheTable().Where(s => !wording.Sentences.ContainsKey(s) && wording.Read(s) == s));
     }
 
     [Theory]
@@ -72,6 +71,13 @@ public sealed partial class WordingTests
     }
 
     private static HashSet<string> Holes(string text) => [.. Hole().Matches(text).Select(m => m.Groups[1].Value)];
+
+    // The runner shortens the items of a collection, and these have to be read in full.
+    private static void NoneOf(string problem, IEnumerable<string> texts)
+    {
+        var found = texts.Order(StringComparer.Ordinal).ToList();
+        Assert.True(found.Count == 0, $"{problem}:\n{string.Join('\n', found)}");
+    }
 
     [GeneratedRegex(@"\{(\d)(?::0)?\}")]
     private static partial Regex Hole();

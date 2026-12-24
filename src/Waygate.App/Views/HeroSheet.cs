@@ -1,6 +1,8 @@
 ﻿using Waygate.App.Services;
 using Waygate.App.Toolkit;
+using Waygate.Core.Battles;
 using Waygate.Core.Characters;
+using Waygate.Core.Dice;
 using Waygate.Core.Rules;
 using Waygate.Core.Table;
 
@@ -10,11 +12,14 @@ public sealed partial class HeroSheet : UserControl
 {
     private readonly GameContext game;
     private readonly string id;
+    private readonly ContentControl modes = new() { IsTabStop = false };
+    private RollMode mode;
 
     public HeroSheet(GameContext game, string id)
     {
         this.game = game;
         this.id = id;
+        this.ShowModes();
         this.Content = new Live(game, () => LiveKey.Of(this.Hero is null, this.Hero?.Name, this.Hero?.PortraitId, this.Hero?.Level, this.Hero?.Status, this.Hero?.ClassId), this.Render);
     }
 
@@ -32,6 +37,15 @@ public sealed partial class HeroSheet : UserControl
     })));
 
     private static Border Features(Character hero, CharacterSheet sheet) => Ui.Section(Tr("Features"), Ui.Column(10, sheet.Features.Select(f => Ui.Column(1, Ui.Text(f.Name, 14, isBold: true), f.Text.Length > 0 ? Prose.Folded(f.Text, 14) : null))));
+
+    private static StackPanel Describe(ActionDefinition action)
+    {
+        var summary = ActionListEditor.Summarize(action);
+        return Ui.Column(0,
+            Ui.Text(action.Name, 14, isBold: true),
+            summary.Length > 0 ? Ui.Soft(summary, 12) : null,
+            action.Text.Length > 0 ? Prose.Folded(action.Text, 12) : null);
+    }
 
     private Live Part(Func<Character, CharacterSheet, UIElement?> render) => new(this.game, () => LiveKey.Of(this.Hero), () => this.Hero is { } hero ? render(hero, this.game.SheetOf(hero)) : null);
 
@@ -55,10 +69,26 @@ public sealed partial class HeroSheet : UserControl
 
     private Task<CommandOutcome> Track(TrackCharacter track) => this.game.SendAsync(track);
 
-    private Task<CommandOutcome> RollAsync(string name, int bonus) => this.game.SendAsync(new RollDice($"1d20{(bonus == 0 ? string.Empty : Ui.WithSign(bonus))}", name, this.id));
+    private async Task RollAsync(string name, int bonus)
+    {
+        await this.game.SendAsync(new RollDice($"1d20{(bonus == 0 ? string.Empty : Ui.WithSign(bonus))}", name, this.id, Mode: this.mode));
+        this.mode = RollMode.Normal;
+        this.ShowModes();
+    }
+
+    private void ShowModes() => this.modes.Content = Ui.Row(4, new[] { RollMode.Advantage, RollMode.Disadvantage }.Select(m => Ui.Button(Tr(m), () =>
+    {
+        this.mode = this.mode == m ? RollMode.Normal : m;
+        this.ShowModes();
+    }, this.mode == m ? Glyph.Check : null, this.mode == m ? "AccentBrush" : "TextSoftBrush").Tip(Tr("For your next roll on this sheet."))));
 
     private StackPanel Health(Character hero, CharacterSheet sheet)
     {
+        if (hero is { Status: CharacterStatus.Submitted, IsSettled: false })
+        {
+            return Ui.Column(4, Ui.Display($"{sheet.MaxHitPoints}", 30), Ui.Soft(Tr("hit points, as soon as your Dungeon Master approves")));
+        }
+
         var amount = 1;
         var box = Ui.Number(1, n => amount = Math.Max(0, (int)(n ?? 0)), width: 60);
         Task Change(int by)
@@ -92,9 +122,20 @@ public sealed partial class HeroSheet : UserControl
             var content = Ui.Column(0, Ui.Label(Tr(a)[..3]).Align(HorizontalAlignment.Center), Ui.Display(Ui.WithSign(sheet.Abilities.Modifier(a)), 24, "AccentBrush").Align(HorizontalAlignment.Center), Ui.Soft($"{sheet.Abilities[a]}", 11).Align(HorizontalAlignment.Center), Ui.Soft(Tr($"save {Ui.WithSign(sheet.SaveBonus(a))}"), 11).Align(HorizontalAlignment.Center));
             return Ui.Ghost(Ui.Card(content, 8, "PanelRaisedBrush").At(width: 74), () => this.RollAsync($"{a} check", sheet.Abilities.Modifier(a)), Tr($"Roll {a}"));
         });
+        UIElement?[] facts =
+        [
+            Ui.Chip(Tr($"AC {sheet.ArmorClass}")).Tip(Tr("Armor class: an attack has to reach this number to hit you.")),
+            Ui.Chip(Tr($"Initiative {Ui.WithSign(sheet.Initiative)}")).Tip(Tr("Added to the roll that decides who acts first in a battle.")),
+            Ui.Chip(Tr($"Speed {sheet.Speed}")).Tip(Tr("How many feet you can move in one turn.")),
+            Ui.Chip(Tr($"Proficiency {Ui.WithSign(sheet.Proficiency)}")).Tip(Tr("Added to everything your hero has learned.")),
+            Ui.Chip(Tr($"Passive perception {sheet.PassivePerception}")).Tip(Tr("What you notice without looking for it.")),
+            sheet.Resistances.Count > 0 ? Ui.Chip(Tr($"Resists {string.Join(", ", sheet.Resistances.Select(Tr))}")).Tip(Tr("You take only half of this damage.")) : null,
+            .. hero.Effects.Select(e => Ui.Chip(e.Name, "AccentBrush", "OnAccentBrush")),
+        ];
         return Ui.Card(Ui.Column(12,
-            Ui.Flow(8, Ui.Chip(Tr($"AC {sheet.ArmorClass}")), Ui.Chip(Tr($"Initiative {Ui.WithSign(sheet.Initiative)}")), Ui.Chip(Tr($"Speed {sheet.Speed}")), Ui.Chip(Tr($"Proficiency {Ui.WithSign(sheet.Proficiency)}")), Ui.Chip(Tr($"Passive perception {sheet.PassivePerception}"))),
-            Ui.Flow(0, tiles)), 12);
+            Ui.Flow(8, facts),
+            Ui.Flow(0, tiles),
+            this.modes), 12);
     }
 
     private Border Skills(Character hero, CharacterSheet sheet) => Ui.Section(Tr("Skills"), Ui.Column(0, sheet.Skills.OrderBy(s => s.Name, StringComparer.CurrentCulture).Select(s => Ui.Ghost(
@@ -129,10 +170,17 @@ public sealed partial class HeroSheet : UserControl
         }
 
         return Ui.Section(Tr("What you can do"), Ui.Column(2, sheet.Actions.Select(a => Ui.Columns("*,Auto", 8,
-            Ui.Column(0, Ui.Text(a.Name, 14, isBold: true), Ui.Soft(ActionListEditor.Summarize(a), 12)).Tip(a.Text.Length > 0 ? a.Text : a.Name),
+            Describe(a),
             Ui.Row(2,
+                UseDialog.IsOffered(a) ? this.UseButton(sheet, a) : null,
                 a.AttackBonus is { } bonus ? Ui.Button(Tr("Attack"), () => this.RollAsync(a.Name, bonus)) : null,
                 a.Damage.Count > 0 ? Ui.Button(Tr("Damage"), () => this.game.SendAsync(new RollDice(string.Join('+', a.Damage.Select(d => d.Dice)), $"{a.Name} damage", hero.Id))) : null)).Margin(0, 3, 0, 3))));
+    }
+
+    private Button UseButton(CharacterSheet sheet, ActionDefinition action)
+    {
+        var text = action.IsSpell ? Tr("Cast") : Tr("Use");
+        return Ui.Button(text, () => UseDialog.UseAsync(this.game, sheet, action)).Enabled(ActionMenu.Exhausted(sheet, action) is null);
     }
 
     private Border Conditions(Character hero, CharacterSheet sheet) => Ui.Section(Tr("Conditions"), Ui.Flow(6, sheet.Pack.Conditions.Select(c =>
@@ -145,7 +193,14 @@ public sealed partial class HeroSheet : UserControl
     {
         var draft = new Draft<Character>(this.game, hero, c => new SaveCharacter(c));
         return Ui.Section(Tr("Belongings"), new Live(this.game, () => LiveKey.Of(draft.Sync()), () => Ui.Column(10,
-            new InventoryEditor(this.game, draft.Value.Inventory, items => draft.Edit(c => c with { Inventory = items })),
+            new InventoryEditor(this.game, draft.Value.Inventory, items => draft.Edit(c => c with { Inventory = items }), async item =>
+            {
+                if (await GiveDialog.AskAsync(this.game, item, draft.Value) is { } gift)
+                {
+                    await draft.FlushAsync();
+                    await this.game.SendAsync(gift);
+                }
+            }),
             Ui.Number(draft.Value.Gold, n => draft.Edit(c => c with { Gold = Math.Max(0, (int)(n ?? 0)) }), Tr("Gold")))));
     }
 

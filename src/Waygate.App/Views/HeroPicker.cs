@@ -8,12 +8,14 @@ public sealed partial class HeroPicker : UserControl
     private readonly GameContext game;
     private readonly HashSet<string> chosen;
     private readonly Action? changed;
+    private readonly int limit;
 
-    public HeroPicker(GameContext game, HashSet<string> chosen, Action? changed = null)
+    public HeroPicker(GameContext game, HashSet<string> chosen, Action? changed = null, int limit = int.MaxValue)
     {
         this.game = game;
         this.chosen = chosen;
         this.changed = changed;
+        this.limit = limit;
         this.Render();
     }
 
@@ -26,6 +28,11 @@ public sealed partial class HeroPicker : UserControl
             {
                 if (!this.chosen.Remove(h.Id))
                 {
+                    if (this.chosen.Count >= this.limit)
+                    {
+                        this.chosen.Remove(this.chosen.First());
+                    }
+
                     this.chosen.Add(h.Id);
                 }
 

@@ -126,7 +126,7 @@ public sealed partial class HeroesPage : UserControl
 
         Add(hero.IsActive ? Tr("Deactivate") : Tr("Activate"), () => this.game.SendAsync(new SaveCharacter(hero with { IsActive = !hero.IsActive })));
         Add(Tr("Level up"), () => this.game.SendAsync(new GrantLevel([hero.Id])));
-        Add(Tr("Give back to the player"), () => this.game.SendAsync(new SaveCharacter(hero with { Status = CharacterStatus.ChangesRequested })));
+        Add(Tr("Give back to the player"), () => this.game.SendAsync(new SaveCharacter(hero with { Status = CharacterStatus.ChangesRequested, IsSettled = false })));
         Add(Tr("Short rest"), () => this.game.SendAsync(new TakeRest(RestKind.ShortRest, [hero.Id])));
         Add(Tr("Long rest"), () => this.game.SendAsync(new TakeRest(RestKind.LongRest, [hero.Id])));
         Add(Tr("Remove"), async () =>
