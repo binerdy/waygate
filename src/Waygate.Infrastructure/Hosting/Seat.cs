@@ -6,7 +6,7 @@ using Waygate.Core.Table;
 namespace Waygate.Infrastructure.Hosting;
 
 // Sends to one player. While a send is running only the newest state is kept, so a slow line costs neither the others nor memory.
-internal sealed class Seat(ITableClient client, string memberId)
+internal sealed class Seat(ITableClient client, string memberId, string version)
 {
     private const int MaxWaitingSignals = 200;
 
@@ -24,6 +24,8 @@ internal sealed class Seat(ITableClient client, string memberId)
     private bool isSending;
 
     public string MemberId { get; } = memberId;
+
+    public string Version { get; } = version;
 
     public string PictureToken { get; } = Guid.NewGuid().ToString("N");
 

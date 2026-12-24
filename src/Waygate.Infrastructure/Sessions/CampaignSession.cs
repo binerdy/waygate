@@ -16,7 +16,6 @@ public sealed class CampaignSession : IGameSession
     private readonly TimeProvider timeProvider;
     private readonly string backupFolder;
     private readonly SemaphoreSlim turn = new(1, 1);
-    private HashSet<string> online = [];
     private int changesSinceBackup;
 
     public CampaignSession(CampaignStore store, RulePack pack, TimeProvider timeProvider, IDiceSource? dice = null, string? backupFolder = null)
@@ -47,7 +46,9 @@ public sealed class CampaignSession : IGameSession
 
     public bool IsDungeonMaster => true;
 
-    public IReadOnlyCollection<string> OnlineMemberIds => this.online;
+    public IReadOnlyCollection<string> OnlineMemberIds => [.. this.OnlineVersions.Keys];
+
+    public IReadOnlyDictionary<string, string> OnlineVersions { get; private set; } = new Dictionary<string, string>();
 
     public ConnectionStatus Status => ConnectionStatus.Online;
 
@@ -118,9 +119,9 @@ public sealed class CampaignSession : IGameSession
         return picture.Id;
     }
 
-    public void SetOnline(IEnumerable<string> memberIds)
+    public void SetOnline(IReadOnlyDictionary<string, string> versions)
     {
-        this.online = [.. memberIds];
+        this.OnlineVersions = versions;
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
 

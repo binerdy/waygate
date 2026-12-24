@@ -62,7 +62,7 @@ public sealed class TableService : IDisposable
         }
 
         var member = this.Session.State.Get<Member>(request.MemberId)!;
-        var seat = this.seats.GetOrAdd(connectionId, id => new Seat(this.hub.Clients.Client(id), member.Id));
+        var seat = this.seats.GetOrAdd(connectionId, id => new Seat(this.hub.Clients.Client(id), member.Id, AppVersion.Clean(request.AppVersion)));
         if (seat.MemberId != member.Id)
         {
             return Refused("This connection already belongs to another player.");
@@ -82,7 +82,7 @@ public sealed class TableService : IDisposable
         }
 
         var info = this.Session.State.Info;
-        return new JoinResponse(true, member.IsApproved, null, info.Name, this.Options.CampaignId, this.Options.PackVersion);
+        return new JoinResponse(true, member.IsApproved, null, info.Name, this.Options.CampaignId, this.Options.PackVersion, AppVersion.Current);
 
         static JoinResponse Refused(string error) => new(false, false, error, string.Empty, string.Empty, string.Empty);
     }
@@ -145,8 +145,9 @@ public sealed class TableService : IDisposable
 
     private void AnnouncePresence()
     {
-        var online = this.seats.Values.Select(s => s.MemberId).Distinct().ToList();
-        this.Session.SetOnline(online);
+        var versions = this.seats.Values.GroupBy(s => s.MemberId).ToDictionary(g => g.Key, g => g.Last().Version);
+        IReadOnlyList<string> online = [.. versions.Keys];
+        this.Session.SetOnline(versions);
         foreach (var seat in this.seats.Values.Where(s => this.Session.State.Get<Member>(s.MemberId) is { IsApproved: true }))
         {
             seat.Presence(online);

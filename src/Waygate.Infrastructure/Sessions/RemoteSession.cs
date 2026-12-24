@@ -64,6 +64,10 @@ public sealed class RemoteSession : IGameSession
 
     public ConnectionStatus Status { get; private set; } = ConnectionStatus.Offline;
 
+    public string Version { get; init; } = AppVersion.Current;
+
+    public string? HostVersion { get; private set; }
+
     public string? LastError { get; private set; }
 
     public string CampaignName => this.State.Info.Name.Length > 0 ? this.State.Info.Name : this.invitation.CampaignName;
@@ -313,7 +317,7 @@ public sealed class RemoteSession : IGameSession
 
     private async Task JoinAsync(HubConnection live)
     {
-        var request = new JoinRequest(this.invitation.Secret, this.identity.MemberId, this.identity.Secret, this.identity.Name, this.identity.DiceSkinId);
+        var request = new JoinRequest(this.invitation.Secret, this.identity.MemberId, this.identity.Secret, this.identity.Name, this.identity.DiceSkinId, this.Version);
         var response = await live.InvokeAsync<JoinResponse>("Join", request, this.stopping.Token);
         this.LastError = response.Error;
         if (!response.IsAccepted)
@@ -322,6 +326,7 @@ public sealed class RemoteSession : IGameSession
             return;
         }
 
+        this.HostVersion = AppVersion.Clean(response.AppVersion);
         if (!response.IsApproved)
         {
             this.SetStatus(ConnectionStatus.WaitingForApproval);
