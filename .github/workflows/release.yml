@@ -33,10 +33,6 @@ jobs:
             runtime: win-x64
             exe: Waygate.App.exe
             icon: src/Waygate.App/Assets/Icons/waygate.ico
-          - os: macos-latest
-            runtime: osx-arm64
-            exe: Waygate.App
-            icon: src/Waygate.App/Assets/Icons/waygate.icns
           - os: ubuntu-latest
             runtime: linux-x64
             exe: Waygate.App
@@ -45,23 +41,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v6
+      - uses: ./.github/actions/pack
         with:
-          global-json-file: global.json
-
-      - name: Test
-        run: dotnet test --solution Waygate.slnx -c Release
-
-      - name: Publish
-        run: >
-          dotnet publish src/Waygate.App/Waygate.App.csproj -c Release -f net11.0-desktop
-          -r ${{ matrix.runtime }} --self-contained -p:Version=${{ needs.version.outputs.package }} -o publish
-
-      # The package id names the install folder; "Waygate" would be the folder that holds the campaigns.
-      - name: Pack
-        run: |
-          dotnet tool install -g vpk --version 1.2.161
-          vpk pack --packId Binerdy.Waygate --packTitle Waygate --packVersion ${{ needs.version.outputs.package }} --packDir publish --mainExe ${{ matrix.exe }} --icon ${{ matrix.icon }} --runtime ${{ matrix.runtime }} --outputDir releases
+          version: ${{ needs.version.outputs.package }}
+          runtime: ${{ matrix.runtime }}
+          exe: ${{ matrix.exe }}
+          icon: ${{ matrix.icon }}
 
       - uses: actions/upload-artifact@v6
         with:
@@ -87,3 +72,24 @@ jobs:
           gh release create "${{ needs.version.outputs.tag }}" releases/*
           --repo "${{ github.repository }}" --target "${{ github.sha }}"
           --title "${{ needs.version.outputs.tag }}" --generate-notes
+
+  # GitHub sometimes has no macOS machine for hours, so its package joins the finished release.
+  macos:
+    needs: [version, release]
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/pack
+        with:
+          version: ${{ needs.version.outputs.package }}
+          runtime: osx-arm64
+          exe: Waygate.App
+          icon: src/Waygate.App/Assets/Icons/waygate.icns
+
+      - name: Add to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ needs.version.outputs.tag }}" releases/* --repo "${{ github.repository }}"

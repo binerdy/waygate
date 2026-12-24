@@ -1,0 +1,40 @@
+name: Pack
+description: Tests, publishes and packs Waygate for the system of the runner.
+
+inputs:
+  version:
+    description: Semantic version of the package
+    required: true
+  runtime:
+    description: Runtime identifier of the package
+    required: true
+  exe:
+    description: Name of the program inside the package
+    required: true
+  icon:
+    description: Path of the icon
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-dotnet@v6
+      with:
+        global-json-file: global.json
+
+    - name: Test
+      shell: bash
+      run: dotnet test --solution Waygate.slnx -c Release
+
+    - name: Publish
+      shell: bash
+      run: >
+        dotnet publish src/Waygate.App/Waygate.App.csproj -c Release -f net11.0-desktop
+        -r ${{ inputs.runtime }} --self-contained -p:Version=${{ inputs.version }} -o publish
+
+    # The package id names the install folder; "Waygate" would be the folder that holds the campaigns.
+    - name: Pack
+      shell: bash
+      run: |
+        dotnet tool install -g vpk --version 1.2.161
+        vpk pack --packId Binerdy.Waygate --packTitle Waygate --packVersion ${{ inputs.version }} --packDir publish --mainExe ${{ inputs.exe }} --icon ${{ inputs.icon }} --runtime ${{ inputs.runtime }} --outputDir releases
