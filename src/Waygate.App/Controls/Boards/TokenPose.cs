@@ -1,4 +1,5 @@
 ﻿using Waygate.App.Controls.Shaping;
+using Waygate.Core.Battles;
 using Waygate.Core.Table;
 
 namespace Waygate.App.Controls.Boards;
@@ -8,7 +9,7 @@ internal readonly record struct TokenPose(double X, double Y, double Scale, doub
     public static TokenPose Of(BoardScene scene, TokenView view)
     {
         var id = view.Token.Id;
-        var pose = new TokenPose(0, 0, 1, 0);
+        var pose = new TokenPose(view.Token.Conditions.Contains("frightened") ? 0.018 * Math.Sin(scene.Now * 34) : 0, 0, 1, 0);
         foreach (var effect in scene.Timeline.Effects.Where(e => e.IsActive(scene.Now)))
         {
             var time = scene.Now - effect.Start;
@@ -21,6 +22,12 @@ internal readonly record struct TokenPose(double X, double Y, double Scale, doub
                 SignalKind.Heal when effect.TargetId == id => pose with { Scale = pose.Scale + (0.1 * Ease.Bump(time, 0, 0.45)) },
                 SignalKind.Move when effect.SourceId == id => pose.Hop(effect.ShareAt(scene.Now) * (effect.Path.Count - 1)),
                 SignalKind.TurnStarted when effect.SourceId == id => pose with { Scale = pose.Scale + (0.14 * Ease.Bump(time, 0, 0.4)) },
+                SignalKind.Cast when effect.SourceId == id => pose with { Y = pose.Y - (0.1 * Ease.Bump(time, 0, 0.7)), Scale = pose.Scale + (0.08 * Ease.Bump(time, 0, 0.7)) },
+                SignalKind.Reaction or SignalKind.Saved or SignalKind.Stable when effect.TargetId == id => pose with { Scale = pose.Scale + (0.1 * Ease.Bump(time, 0, 0.35)) },
+                SignalKind.NotSaved or SignalKind.DeathSaveFailed or SignalKind.FocusLost when effect.TargetId == id => pose.Shake(time, 0.06),
+                SignalKind.Death when effect.TargetId == id => pose.Shake(time, 0.16),
+                SignalKind.Revived when effect.TargetId == id => pose with { Y = pose.Y - (0.22 * Ease.Bump(time, 0, 0.55)), Scale = pose.Scale + (0.15 * Ease.Bump(time, 0, 0.55)) },
+                SignalKind.Maneuver when effect.SourceId == id => pose.Maneuver(effect.Style, time),
                 _ => pose,
             };
         }
@@ -63,6 +70,16 @@ internal readonly record struct TokenPose(double X, double Y, double Scale, doub
         var rest = 1 - (time / 0.32);
         return this with { X = this.X + (reach * rest * Math.Sin(time * 62)), Y = this.Y + (reach * 0.5 * rest * Math.Sin((time * 47) + 1)), Flash = Math.Max(this.Flash, rest) };
     }
+
+    private TokenPose Maneuver(string id, double time) => id switch
+    {
+        BasicActions.Dash => this with { X = this.X + (0.16 * Math.Sin(time * 26) * (1 - Ease.Share(time, 0, 0.5))) },
+        BasicActions.Dodge => this with { X = this.X + (0.24 * Math.Sin(Ease.Share(time, 0, 0.6) * Math.Tau)) },
+        BasicActions.Disengage => this with { Y = this.Y + (0.2 * Ease.Bump(time, 0, 0.45)) },
+        BasicActions.Hide => this with { Scale = this.Scale - (0.22 * Ease.Bump(time, 0, 0.9)) },
+        BasicActions.StandUp => this with { Y = this.Y - (0.2 * Ease.Bump(time, 0, 0.45)) },
+        _ => this with { Scale = this.Scale + (0.1 * Ease.Bump(time, 0, 0.4)) },
+    };
 
     private TokenPose Hop(double steps)
     {

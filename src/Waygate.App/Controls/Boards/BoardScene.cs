@@ -57,7 +57,7 @@ internal sealed class BoardScene
     public bool IsMoving => this.Timeline.IsBusy || this.View.IsMoving || this.ordered.Exists(v => !IsAtRest(v));
 
     // Something on the board pulses, so it has to be redrawn even when nothing moves.
-    public bool IsBreathing => !this.Area.IsEmpty || !this.Reachable.IsEmpty || this.ordered.Exists(v => v.Token.IsCurrent || v.Token.IsTargetable);
+    public bool IsBreathing => !this.Area.IsEmpty || !this.Reachable.IsEmpty || this.ordered.Exists(v => v.Token.IsCurrent || v.Token.IsTargetable || AuraPainter.Has(v.Token));
 
     public void Show(IReadOnlyList<BoardToken> tokens)
     {

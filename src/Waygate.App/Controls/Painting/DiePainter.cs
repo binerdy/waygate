@@ -49,14 +49,14 @@ internal sealed class DiePainter(SKCanvas canvas, Lens lens, StageLight light)
         var pixels = lens.PixelsPerUnit(pose.Position);
         var slide = light.Key * (1 / light.Key.Z);
         using var cast = Outline([.. points.Select(p => lens.Project((p - (slide * (p.Z * 0.75))) with { Z = 0 }))]);
-        using var blur = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, (float)(pixels * (0.1 + (height * 0.12))));
-        using var paint = new SKPaint { IsAntialias = true, MaskFilter = blur, Color = SKColors.Black.WithAlpha((byte)(150 * strength / (1 + (height * 0.45)))) };
+        using var blur = Blur.Of(pixels * (0.1 + (height * 0.12)));
+        using var paint = new SKPaint { IsAntialias = true, ImageFilter = blur, Color = SKColors.Black.WithAlpha((byte)(150 * strength / (1 + (height * 0.45)))) };
         canvas.DrawPath(cast, paint);
         if (height < 1.4)
         {
             using var contact = Outline([.. points.Select(p => lens.Project(Vec.Lerp(pose.Position, p, 0.86) with { Z = 0 }))]);
-            using var tight = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, (float)(pixels * 0.07));
-            paint.MaskFilter = tight;
+            using var tight = Blur.Of(pixels * 0.07);
+            paint.ImageFilter = tight;
             paint.Color = SKColors.Black.WithAlpha((byte)(170 * strength * (1 - (height / 1.4))));
             canvas.DrawPath(contact, paint);
         }
@@ -224,11 +224,11 @@ internal sealed class DiePainter(SKCanvas canvas, Lens lens, StageLight light)
         this.DrawGlyph(glyph, shift, -0.045f, paint, Tone.Mix(look.Material.Body, Tone.White, 0.55).ToColor(bodyLight * (1 - mood.Dim)));
         if (mood.Glow > 0.01)
         {
-            using var blur = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 0.16f);
-            paint.MaskFilter = blur;
+            using var blur = Blur.Of(0.16);
+            paint.ImageFilter = blur;
             paint.BlendMode = SKBlendMode.Plus;
             this.DrawGlyph(glyph, default, 0, paint, look.Material.Edge.ToColor(mood.Glow));
-            paint.MaskFilter = null;
+            paint.ImageFilter = null;
             paint.BlendMode = SKBlendMode.SrcOver;
         }
 

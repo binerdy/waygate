@@ -1,4 +1,5 @@
-﻿using System.ComponentModel;
+﻿using System.Collections.Concurrent;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
@@ -10,25 +11,15 @@ public sealed partial class SoundBoard(string folder)
     private const uint NoDefault = 0x2;
     private const uint FromFile = 0x20000;
 
-    private readonly HashSet<SoundKind> written = [];
+    private readonly ConcurrentDictionary<(SoundKind Kind, string ThemeId), Lazy<string>> written = new();
 
     public bool IsOn { get; set; } = true;
 
-    public void Play(SoundKind kind)
+    public void Play(SoundKind kind, string themeId)
     {
-        if (!this.IsOn)
+        if (this.IsOn)
         {
-            return;
-        }
-
-        try
-        {
-            Start(this.FileFor(kind));
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or Win32Exception)
-        {
-            // A computer without a player stays silent instead of failing on every throw.
-            this.IsOn = false;
+            _ = Task.Run(() => this.PlayNow(kind, themeId));
         }
     }
 
@@ -48,15 +39,24 @@ public sealed partial class SoundBoard(string folder)
         using var player = Process.Start(new ProcessStartInfo(OperatingSystem.IsMacOS() ? "/usr/bin/afplay" : "paplay", [path]) { UseShellExecute = false });
     }
 
-    private string FileFor(SoundKind kind)
+    private void PlayNow(SoundKind kind, string themeId)
     {
-        var path = Path.Combine(folder, $"{kind}.wav");
-        if (this.written.Add(kind))
+        try
         {
-            Directory.CreateDirectory(folder);
-            File.WriteAllBytes(path, SoundSynth.Create(kind));
+            Start(this.written.GetOrAdd((kind, themeId), k => new Lazy<string>(() => this.Write(k.Kind, k.ThemeId))).Value);
         }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or Win32Exception)
+        {
+            // A computer without a player stays silent instead of failing on every throw.
+            this.IsOn = false;
+        }
+    }
 
+    private string Write(SoundKind kind, string themeId)
+    {
+        var path = Path.Combine(folder, $"{themeId}-{kind}.wav");
+        Directory.CreateDirectory(folder);
+        File.WriteAllBytes(path, SoundSynth.Create(kind, themeId));
         return path;
     }
 }

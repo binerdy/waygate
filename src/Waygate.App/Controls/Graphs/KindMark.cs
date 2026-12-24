@@ -9,6 +9,7 @@ internal sealed class KindMark
     private static readonly Dictionary<string, KindMark> Known = new(StringComparer.OrdinalIgnoreCase)
     {
         [EntryKind.Hero] = new("#FFD166", "M12,2 L20,5 V11 C20,16.5 16.5,20 12,22 C7.5,20 4,16.5 4,11 V5 Z M12,6.6 L10.6,9.9 L7,10.2 L9.8,12.5 L8.9,16 L12,14.1 L15.1,16 L14.2,12.5 L17,10.2 L13.4,9.9 Z"),
+        [EntryKind.Battle] = new("#F2554A", "M3,2.5 L7,3 L21,17 L19.4,18.6 L21.5,20.7 L20.7,21.5 L18.6,19.4 L17,21 L3,7 Z M21,2.5 L17,3 L13.4,6.6 L17.4,10.6 L21,7 Z M10.6,13.4 L7,17 L4.6,19.4 L2.5,20.7 L3.3,21.5 L5.4,19.4 L7,21 L9,19 L6.6,16.6 L11.8,14.6 Z"),
         [EntryKind.Person] = new("#F0A56B", "M12,3 A4.4,4.4 0 1 1 11.99,3 Z M3.8,21 C3.8,15.6 7.4,13.4 12,13.4 C16.6,13.4 20.2,15.6 20.2,21 Z"),
         [EntryKind.Creature] = new("#E0685A", "M4,3 C6,7 6.4,10 5.4,15 C3.4,11 2.8,7 4,3 Z M10,2 C12.4,8 12.6,14 10.6,21 C8.4,15 8,8 10,2 Z M17,2.6 C19.6,8 19.6,14 16.8,20.4 C15,14.6 14.8,8 17,2.6 Z"),
         [EntryKind.Faction] = new("#B98AE8", "M4,2 H6 V22 H4 Z M7,3.5 H20 L16.6,8.5 L20,13.5 H7 Z"),

@@ -6,4 +6,13 @@ internal enum Sprite
     Star,
     Puff,
     Drop,
+    Bubble,
+    Heart,
+    Flame,
+    Shard,
+    Bolt,
+    Rune,
+    Zed,
+    Link,
+    Coin,
 }

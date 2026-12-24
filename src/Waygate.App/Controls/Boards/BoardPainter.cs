@@ -2,6 +2,7 @@
 using Waygate.App.Controls.Painting;
 using Waygate.App.Controls.Shaping;
 using Waygate.App.Theming;
+using Waygate.Core.Table;
 
 namespace Waygate.App.Controls.Boards;
 
@@ -30,6 +31,9 @@ internal sealed class BoardPainter(SKCanvas canvas, SKSize size, BoardScene scen
             return;
         }
 
+        canvas.Save();
+        var (joltX, joltY) = this.JoltOf();
+        canvas.Translate((float)joltX, (float)joltY);
         var picture = shelf.Full(map.PictureId);
         if (picture is null)
         {
@@ -57,6 +61,19 @@ internal sealed class BoardPainter(SKCanvas canvas, SKSize size, BoardScene scen
         effects.DrawBelow();
         tokens.Draw();
         effects.DrawAbove();
+        canvas.Restore();
+    }
+
+    private (double X, double Y) JoltOf()
+    {
+        var reach = scene.Timeline.Effects
+            .Where(e => (e.Kind == SignalKind.Strike && e.IsCritical) || e.Kind == SignalKind.Area)
+            .Select(e => scene.Now - e.Start - BoardTimeline.Contact)
+            .Where(t => t is > 0 and < 0.35)
+            .Select(t => 0.09 * this.unit * (1 - (t / 0.35)))
+            .DefaultIfEmpty(0)
+            .Max();
+        return (reach * Math.Sin(scene.Now * 71), reach * Math.Cos(scene.Now * 57));
     }
 
     private void DrawGround()

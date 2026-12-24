@@ -1,4 +1,5 @@
-﻿using Windows.UI;
+﻿using Waygate.App.Controls.Painting;
+using Windows.UI;
 
 namespace Waygate.App.Theming;
 
@@ -48,6 +49,8 @@ public static class ThemeService
 
     public static ThemePalette Current { get; private set; } = ThemePalette.All[0];
 
+    private static bool IsApplied { get; set; }
+
     public static void Prepare(ResourceDictionary resources)
     {
         foreach (var key in new[] { "StageBrush", "StageDeepBrush", "PanelBrush", "PanelRaisedBrush", "LineBrush", "TextBrush", "TextSoftBrush", "AccentBrush", "AccentSoftBrush", "OnAccentBrush", "DangerBrush", "SuccessBrush" })
@@ -63,9 +66,15 @@ public static class ThemeService
     }
 
     // The brushes are shared instances, so changing their color restyles every open screen at once.
-    public static void Apply(string? themeId)
+    public static void Apply(ThemePalette palette)
     {
-        var palette = ThemePalette.Find(themeId);
+        ArgumentNullException.ThrowIfNull(palette);
+        if (palette == Current && IsApplied)
+        {
+            return;
+        }
+
+        IsApplied = true;
         Current = palette;
         Paint("StageBrush", palette.Stage);
         Paint("StageDeepBrush", palette.StageDeep);
@@ -85,8 +94,8 @@ public static class ThemeService
     public static Color ToColor(string hex)
     {
         ArgumentNullException.ThrowIfNull(hex);
-        var value = Convert.ToUInt32(hex.TrimStart('#'), 16);
-        return Color.FromArgb(255, (byte)(value >> 16), (byte)(value >> 8), (byte)value);
+        var color = Tone.Of(hex).ToColor();
+        return Color.FromArgb(255, color.Red, color.Green, color.Blue);
     }
 
     public static SolidColorBrush Brush(string key) => Brushes[key];

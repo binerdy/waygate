@@ -12,6 +12,7 @@ internal sealed class TokenPainter(SKCanvas canvas, SKSize size, BoardScene scen
 
     private static readonly Tone Blood = new(0.62, 0.08, 0.07);
 
+    private readonly AuraPainter auras = new(canvas, scene, EffectStyle.Of(palette));
     private readonly Tone deep = Tone.Of(palette.StageDeep);
     private readonly Tone accent = Tone.Of(palette.Accent);
     private readonly Tone danger = Tone.Of(palette.Danger);
@@ -49,6 +50,18 @@ internal sealed class TokenPainter(SKCanvas canvas, SKSize size, BoardScene scen
         return string.Concat(first[..1].ToUpperInvariant(), isNumbered ? last : last[..1].ToUpperInvariant());
     }
 
+    private static double VisibilityOf(BoardToken token, double now)
+    {
+        if (token.IsHidden)
+        {
+            return 0.48;
+        }
+
+        return token.Conditions.Contains("invisible") ? 0.55 + (0.15 * Math.Sin(now * 1.8)) : 1;
+    }
+
+    private static double PallorOf(TokenView view) => view.Token.Conditions.Contains("petrified") ? 1 : view.Fall;
+
     private static float[] Faded(float share)
     {
         float Mix(float own, float grey) => (own * (1 - share)) + (grey * share * 0.75f);
@@ -74,22 +87,37 @@ internal sealed class TokenPainter(SKCanvas canvas, SKSize size, BoardScene scen
             return;
         }
 
-        var visible = view.Token.IsHidden ? 0.48 : 1;
+        var visible = VisibilityOf(view.Token, scene.Now);
         this.DrawShadow(at, radius, isDragged ? 0.34f : 0.1f, visible);
         this.DrawMarks(view.Token, at, radius);
+        this.auras.DrawBelow(view.Token, at, radius);
         if (visible < 1)
         {
             using var faded = new SKPaint { Color = SKColors.White.WithAlpha((byte)(255 * visible)) };
             canvas.SaveLayer(SKRect.Create(at.X - (radius * 1.6f), at.Y - (radius * 1.6f), radius * 3.2f, radius * 3.2f), faded);
         }
 
+        var isProne = view.Token.Conditions.Contains("prone");
+        if (isProne)
+        {
+            canvas.Save();
+            canvas.RotateDegrees(-14, at.X, at.Y);
+            canvas.Scale(1.06f, 0.66f, at.X, at.Y);
+        }
+
         this.DrawFace(view, at, radius);
         this.DrawRim(view, at, radius, pose.Flash);
+        if (isProne)
+        {
+            canvas.Restore();
+        }
+
         if (visible < 1)
         {
             canvas.Restore();
         }
 
+        this.auras.DrawAbove(view.Token, at, radius);
         this.DrawBadges(view.Token, at, radius);
         this.DrawName(view.Token, at, radius, isHovered);
     }
@@ -145,7 +173,8 @@ internal sealed class TokenPainter(SKCanvas canvas, SKSize size, BoardScene scen
     private void DrawFace(TokenView view, SKPoint at, float radius)
     {
         var token = view.Token;
-        var tone = Tone.Of(token.Color).Grey(0.75 * view.Fall) * (1 - (0.35 * view.Fall));
+        var pallor = PallorOf(view);
+        var tone = Tone.Of(token.Color).Grey(0.75 * pallor) * (1 - (0.35 * view.Fall));
         using var paint = new SKPaint { IsAntialias = true };
         using var fill = SKShader.CreateRadialGradient(new SKPoint(at.X - (radius * 0.3f), at.Y - (radius * 0.45f)), radius * 1.7f, [Tone.Mix(tone, Tone.White, 0.3).ToColor(), tone.ToColor(), (tone * 0.5).ToColor()], [0, 0.42f, 1], SKShaderTileMode.Clamp);
         paint.Shader = fill;
@@ -153,7 +182,7 @@ internal sealed class TokenPainter(SKCanvas canvas, SKSize size, BoardScene scen
         paint.Shader = null;
         if (shelf.Portrait(token.PictureId) is { } portrait)
         {
-            using var grey = view.Fall > 0 ? SKColorFilter.CreateColorMatrix(Faded((float)view.Fall)) : null;
+            using var grey = pallor > 0 ? SKColorFilter.CreateColorMatrix(Faded((float)pallor)) : null;
             paint.ColorFilter = grey;
             canvas.Save();
             using var builder = new SKPathBuilder();

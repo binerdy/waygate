@@ -1,5 +1,4 @@
-﻿using System.Globalization;
-using SkiaSharp;
+﻿using SkiaSharp;
 using Waygate.App.Controls.Painting;
 using Waygate.App.Controls.Shaping;
 using Waygate.App.Theming;
@@ -15,21 +14,34 @@ internal sealed class EffectPainter(SKCanvas canvas, BoardScene scene, ThemePale
     private static readonly Tone Dust = new(0.62, 0.55, 0.47);
 
     private readonly SpriteBatch sprites = new();
+    private readonly EffectStyle style = EffectStyle.Of(palette);
     private readonly Tone deep = Tone.Of(palette.StageDeep);
     private readonly Tone accent = Tone.Of(palette.Accent);
     private readonly float unit = (float)(scene.Grid.CellSize * scene.View.Scale);
 
     public void DrawBelow()
     {
+        var sigils = new SigilPainter(canvas, this.sprites, this.style);
+        var areas = new AreaPainter(canvas, this.sprites, scene, this.style);
         foreach (var effect in scene.Timeline.Effects.Where(e => e.IsActive(scene.Now)))
         {
             if (effect.Kind == SignalKind.Move)
             {
                 this.DrawTrail(effect);
             }
+            else if (effect.Kind == SignalKind.Area)
+            {
+                areas.DrawGround(effect);
+            }
             else if (scene.Find(effect.TargetId) is { } view)
             {
-                this.DrawRing(effect, view);
+                var look = EffectLook.Of(effect);
+                if (effect.Kind == SignalKind.Cast)
+                {
+                    sigils.Draw(this.CenterOf(view), this.unit * view.Token.Size * 0.4, look.Tone, effect.ShareAt(scene.Now), scene.Now);
+                }
+
+                this.DrawRing(effect, look, view);
             }
         }
 
@@ -39,31 +51,26 @@ internal sealed class EffectPainter(SKCanvas canvas, BoardScene scene, ThemePale
     public void DrawAbove()
     {
         var active = scene.Timeline.Effects.Where(e => e.IsActive(scene.Now)).ToList();
+        var areas = new AreaPainter(canvas, this.sprites, scene, this.style);
         foreach (var effect in active)
         {
-            if (scene.Find(effect.TargetId) is not { } target)
+            if (effect.Kind == SignalKind.Area)
             {
-                continue;
+                areas.DrawAbove(effect);
             }
+            else if (scene.Find(effect.TargetId) is { } target)
+            {
+                if (effect.Kind is SignalKind.Strike or SignalKind.Miss)
+                {
+                    this.DrawStrike(effect, target);
+                }
 
-            if (effect.Kind is SignalKind.Strike or SignalKind.Miss)
-            {
-                this.DrawStrike(effect, target);
-            }
-            else if (effect.Kind is SignalKind.Damage or SignalKind.Heal or SignalKind.Down)
-            {
-                this.AddBurst(effect, target);
+                this.AddBurst(effect, EffectLook.Of(effect), target);
             }
         }
 
         this.sprites.Draw(canvas);
-        foreach (var effect in active)
-        {
-            if (scene.Find(effect.TargetId) is { } target)
-            {
-                this.DrawWords(effect, target);
-            }
-        }
+        this.DrawWords(active);
     }
 
     private static SKPath Crescent(double size, double from, double to)
@@ -86,6 +93,23 @@ internal sealed class EffectPainter(SKCanvas canvas, BoardScene scene, ThemePale
         return builder.Detach();
 
         SKPoint Spot(double radius, double angle) => new((float)(((Math.Cos(angle) * radius) - 0.35) * size), (float)(Math.Sin(angle) * radius * size));
+    }
+
+    private static SKPath Thrust(double size, double tail, double head)
+    {
+        var from = (float)(Ease.Lerp(-1.7, 0.7, tail) * size);
+        var tip = (float)(Ease.Lerp(-1.7, 0.9, head) * size);
+        var half = (float)(size * 0.13);
+        using var builder = new SKPathBuilder();
+        builder.AddPoly([new SKPoint(from, 0), new SKPoint(tip - (half * 3), -half), new SKPoint(tip, 0), new SKPoint(tip - (half * 3), half)]);
+        return builder.Detach();
+    }
+
+    private static SKPath Crash(double size, double head)
+    {
+        using var builder = new SKPathBuilder();
+        builder.AddPoly([.. Enumerable.Range(0, 18).Select(i => (Angle: i * Math.Tau / 18, Reach: size * head * (i % 2 == 0 ? 1.15 + (0.25 * Math.Sin(i * 5)) : 0.45))).Select(p => new SKPoint((float)(Math.Cos(p.Angle) * p.Reach), (float)(Math.Sin(p.Angle) * p.Reach)))]);
+        return builder.Detach();
     }
 
     private SKPoint CenterOf(TokenView view) => scene.CellToScreen(view.CenterX, view.CenterY);
@@ -127,26 +151,14 @@ internal sealed class EffectPainter(SKCanvas canvas, BoardScene scene, ThemePale
         }
     }
 
-    private void DrawRing(BoardEffect effect, TokenView view)
+    private void DrawRing(BoardEffect effect, EffectLook look, TokenView view)
     {
-        (Tone Tone, double Reach, double Strength) ring = effect.Kind switch
+        var share = Ease.Share(scene.Now, effect.Start + look.Delay, 0.6);
+        if (look.Ring > 0 && share is > 0 and < 1)
         {
-            SignalKind.Damage => (DamageTone.Of(effect.Text), 0.55, 0.8),
-            SignalKind.Heal => (DamageTone.Heal, 0.5, 0.9),
-            SignalKind.Down => (this.deep, 0.9, 0.9),
-            SignalKind.Condition => (new Tone(0.75, 0.55, 1), 0.45, 0.8),
-            SignalKind.TurnStarted => (this.accent, 0.85, 1),
-            _ => (default, 0, 0),
-        };
-        var share = Ease.Share(scene.Now, effect.Start, 0.6);
-        if (ring.Strength <= 0 || share >= 1)
-        {
-            return;
+            var radius = this.unit * view.Token.Size * 0.4 * (1 + (0.9 * Ease.Out(share)));
+            RingPainter.Draw(canvas, this.CenterOf(view), radius, this.unit * 0.16 * (1 - share), effect.Kind == SignalKind.TurnStarted ? this.accent : look.Tone, look.Ring * (1 - share), this.style.Ring, scene.Now);
         }
-
-        var radius = this.unit * view.Token.Size * 0.4 * (1 + (ring.Reach * 1.4 * Ease.Out(share)));
-        using var paint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = (float)(this.unit * 0.16 * (1 - share)), Color = ring.Tone.ToColor(ring.Strength * (1 - share)) };
-        canvas.DrawCircle(this.CenterOf(view), (float)radius, paint);
     }
 
     private void DrawStrike(BoardEffect effect, TokenView target)
@@ -173,7 +185,8 @@ internal sealed class EffectPainter(SKCanvas canvas, BoardScene scene, ThemePale
         var isMiss = effect.Kind == SignalKind.Miss;
         var flown = Ease.Share(time, 0.06, BoardTimeline.Contact - 0.06);
         var past = isMiss ? Ease.Share(time, BoardTimeline.Contact, 0.12) : 0;
-        var tone = Tone.Mix(Tone.Of(pair.Source.Token.Color), Steel, 0.45);
+        var paleness = effect.IsSpell ? 0.1 : 0.4;
+        var tone = effect.IsSpell || effect.Style.Length > 0 ? Tone.Mix(DamageTone.Of(effect.Style), Tone.White, paleness) : Tone.Mix(Tone.Of(pair.Source.Token.Color), Steel, 0.45);
         if (time > 0.06 && (flown < 1 || past is > 0 and < 1))
         {
             var side = isMiss ? 0.42 * pair.Target.Token.Size * flown : 0;
@@ -185,7 +198,11 @@ internal sealed class EffectPainter(SKCanvas canvas, BoardScene scene, ThemePale
                 this.sprites.Add(Sprite.Glow, scene.CellToScreen(x, y), this.unit * (0.62 - (i * 0.035)), 0, tone.ToColor((1 - past) * (0.9 - (i * 0.06))), true);
                 if (i == 0)
                 {
-                    this.sprites.Add(Sprite.Star, scene.CellToScreen(x, y), this.unit * 0.75, time * 9, Tone.White.ToColor(1 - past), true);
+                    this.AddHead(effect, scene.CellToScreen(x, y), Math.Atan2(way.Y, way.X), time, 1 - past);
+                }
+                else if (i % 4 == 0)
+                {
+                    this.sprites.Add(effect.IsSpell ? this.style.Ornament : Sprite.Puff, scene.CellToScreen(x, y), this.unit * 0.3, i, Tone.Mix(tone, this.style.Tint, 0.5).ToColor(0.6 * (1 - past)), false);
                 }
             }
         }
@@ -196,6 +213,29 @@ internal sealed class EffectPainter(SKCanvas canvas, BoardScene scene, ThemePale
             var at = this.CenterOf(pair.Target);
             this.sprites.Add(Sprite.Glow, at, this.unit * pair.Target.Token.Size * (1 + hit), 0, tone.ToColor(0.9 * (1 - hit)), true);
             this.sprites.Add(Sprite.Star, at, this.unit * pair.Target.Token.Size * (1.1 + hit), 0.5, Tone.White.ToColor(1 - hit), true);
+        }
+    }
+
+    private void AddHead(BoardEffect effect, SKPoint at, double angle, double time, double strength)
+    {
+        if (effect.IsSpell)
+        {
+            var sprite = EffectLook.SpriteOf(effect.Style);
+            this.sprites.Add(sprite == Sprite.Drop ? Sprite.Star : sprite, at, this.unit * 0.8, sprite is Sprite.Shard or Sprite.Bolt ? angle + (Math.PI / 2) : time * 9, Tone.White.ToColor(strength), true);
+            return;
+        }
+
+        switch (this.style.Ring)
+        {
+            case RingShape.Wave:
+                this.sprites.Add(Sprite.Drop, at, this.unit * 0.45, 0, new Tone(0.2, 0.2, 0.22).ToColor(strength), false);
+                break;
+            case RingShape.Sigil:
+                this.sprites.Add(Sprite.Star, at, this.unit * 0.75, time * 9, Tone.White.ToColor(strength), true);
+                break;
+            default:
+                this.sprites.Add(Sprite.Shard, at, this.unit * 0.6, angle + (Math.PI / 2), new Tone(0.9, 0.86, 0.78).ToColor(strength), false);
+                break;
         }
     }
 
@@ -220,13 +260,19 @@ internal sealed class EffectPainter(SKCanvas canvas, BoardScene scene, ThemePale
             canvas.Translate((float)(-size * 0.9), 0);
         }
 
-        using var blade = Crescent(size, Ease.Lerp(-1.25, 1.25, tail), Ease.Lerp(-1.25, 1.25, head));
-        using var paint = new SKPaint { IsAntialias = true, BlendMode = SKBlendMode.Plus, Color = this.accent.ToColor(isMiss ? 0.2 : 0.55) };
-        using (var blur = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, (float)(size * 0.12)))
+        var kind = effect.Style.ToUpperInvariant();
+        using var blade = kind switch
         {
-            paint.MaskFilter = blur;
+            "PIERCING" => Thrust(size, tail, head),
+            "BLUDGEONING" => Crash(size, head),
+            _ => Crescent(size, Ease.Lerp(-1.25, 1.25, tail), Ease.Lerp(-1.25, 1.25, head)),
+        };
+        using var paint = new SKPaint { IsAntialias = true, BlendMode = SKBlendMode.Plus, Color = (effect.IsSpell ? DamageTone.Of(effect.Style) : this.accent).ToColor(isMiss ? 0.2 : 0.55) };
+        using (var blur = Blur.Of(size * 0.12))
+        {
+            paint.ImageFilter = blur;
             canvas.DrawPath(blade, paint);
-            paint.MaskFilter = null;
+            paint.ImageFilter = null;
         }
 
         paint.BlendMode = SKBlendMode.SrcOver;
@@ -235,75 +281,68 @@ internal sealed class EffectPainter(SKCanvas canvas, BoardScene scene, ThemePale
         canvas.Restore();
     }
 
-    private void AddBurst(BoardEffect effect, TokenView view)
+    private void AddBurst(BoardEffect effect, EffectLook look, TokenView view)
     {
-        var time = scene.Now - effect.Start;
-        var chance = new Chance(Chance.SeedOf(effect.TargetId ?? string.Empty) + effect.Amount);
-        var size = view.Token.Size;
-        var count = effect.Kind == SignalKind.Damage ? 28 : 18;
-        for (var i = 0; i < count; i++)
+        var time = scene.Now - effect.Start - look.Delay;
+        if (look.Pattern == BurstPattern.None || time <= 0)
         {
-            var angle = (i + chance.Next()) / count * Math.Tau;
-            var speed = chance.Between(0.5, 1);
-            var life = chance.Between(0.45, 0.95);
-            var share = time / life;
+            return;
+        }
+
+        var chance = new Chance(Chance.SeedOf(effect.TargetId ?? string.Empty) + effect.Amount);
+        var length = Math.Min(1.4, effect.Length - look.Delay);
+        for (var i = 0; i < look.Count; i++)
+        {
+            var angle = (i + chance.Next()) / look.Count * Math.Tau;
+            var pace = chance.Between(0.5, 1);
+            var share = time / (length * chance.Between(0.5, 0.95));
+            var grain = chance.Between(0.7, 1.25);
             if (share >= 1)
             {
                 continue;
             }
 
-            var way = Ease.Out(share) * speed * size;
-            if (effect.Kind == SignalKind.Heal)
-            {
-                var rising = scene.CellToScreen(view.CenterX + (Math.Cos(angle) * 0.42 * size), view.CenterY + (0.35 * size) - (way * 0.95));
-                this.sprites.Add(i % 3 == 0 ? Sprite.Star : Sprite.Glow, rising, this.unit * (i % 3 == 0 ? 0.34 : 0.2), 0, DamageTone.Heal.ToColor(1 - share), true);
-            }
-            else if (effect.Kind == SignalKind.Down)
-            {
-                var dust = scene.CellToScreen(view.CenterX + (Math.Cos(angle) * (0.3 + (way * 0.55))), view.CenterY + (Math.Sin(angle) * (0.3 + (way * 0.55))));
-                this.sprites.Add(Sprite.Puff, dust, this.unit * size * (0.4 + (0.4 * share)), angle, Dust.ToColor(0.7 * (1 - share)), false);
-            }
-            else
-            {
-                var tone = DamageTone.Of(effect.Text);
-                var spark = scene.CellToScreen(view.CenterX + (Math.Cos(angle) * (0.2 + (way * 1.05))), view.CenterY + (Math.Sin(angle) * (0.2 + (way * 1.05))) + (share * share * 0.35));
-                this.sprites.Add(Sprite.Drop, spark, this.unit * chance.Between(0.2, 0.42) * (1 - (share * 0.7)), 0, tone.ToColor(Math.Min(1, 2 * (1 - share))), false);
-                this.sprites.Add(Sprite.Glow, spark, this.unit * 0.42, 0, tone.ToColor(0.7 * (1 - share)), true);
-            }
+            var (x, y) = BurstPath.At(look.Pattern, this.style, angle, pace, share);
+            var isOrnament = look.Pattern != BurstPattern.Dust && i % 4 == 3;
+            var sprite = look.Sprite == Sprite.Drop ? this.style.Spark : look.Sprite;
+            this.AddGrain(isOrnament ? this.style.Ornament : sprite, scene.CellToScreen(view.CenterX + (x * view.Token.Size), view.CenterY + (y * view.Token.Size)), (look, isOrnament, angle, share, grain * Math.Sqrt(view.Token.Size)));
         }
     }
 
-    private void DrawWords(BoardEffect effect, TokenView view)
+    private void AddGrain(Sprite sprite, SKPoint at, (EffectLook Look, bool IsOrnament, double Angle, double Share, double Size) grain)
     {
-        var time = scene.Now - effect.Start;
-        var (text, tone, share) = effect.Kind switch
+        var fade = Math.Min(1, 2 * (1 - grain.Share));
+        var tone = grain.IsOrnament ? Tone.Mix(grain.Look.Tone, this.style.Tint, 0.55) : grain.Look.Tone;
+        if (sprite == Sprite.Puff)
         {
-            SignalKind.Damage => (effect.Amount.ToString(CultureInfo.CurrentCulture), Tone.Mix(DamageTone.Of(effect.Text), Tone.White, 0.12), effect.ShareAt(scene.Now)),
-            SignalKind.Heal => (string.Create(CultureInfo.CurrentCulture, $"+{effect.Amount}"), DamageTone.Heal, effect.ShareAt(scene.Now)),
-            SignalKind.Miss => ("Miss", new Tone(0.86, 0.88, 0.92), Ease.Share(time, BoardTimeline.Contact, effect.Length - BoardTimeline.Contact)),
-            SignalKind.Condition => (effect.Text, new Tone(0.86, 0.74, 1), effect.ShareAt(scene.Now)),
-            _ => (string.Empty, default, 0),
-        };
-        if (text.Length == 0 || share <= 0)
-        {
+            this.sprites.Add(sprite, at, this.unit * grain.Size * (0.4 + (0.45 * grain.Share)), grain.Angle, tone.ToColor(0.7 * (1 - grain.Share)), false);
             return;
         }
 
-        var isNumber = effect.Kind is SignalKind.Damage or SignalKind.Heal;
-        var full = isNumber ? Math.Clamp(this.unit * 0.78, 24, 76) : Math.Clamp(this.unit * 0.32, 14, 26);
-        var grown = Math.Max(0.05, Ease.Overshoot(Ease.Share(share, 0, 0.16)));
-        using var font = Fonts.For(text, isNumber ? "Cambria" : Fonts.Reading, full, true);
-        var from = scene.CellToScreen(view.CenterX, view.CenterY - (view.Token.Size * 0.32));
-        var rise = (Ease.Out(share) * this.unit * 0.62) + (full * 0.2);
-        var fade = 1 - Ease.Smooth(Ease.Share(share, 0.68, 0.32));
-        canvas.Save();
-        canvas.Translate(from.X, (float)(from.Y - rise));
-        canvas.Scale((float)grown);
-        using var paint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeJoin = SKStrokeJoin.Round, StrokeWidth = (float)(full * 0.2), Color = SKColors.Black.WithAlpha((byte)(215 * fade)) };
-        canvas.DrawText(text, 0, 0, SKTextAlign.Center, font, paint);
-        paint.Style = SKPaintStyle.Fill;
-        paint.Color = tone.ToColor(fade);
-        canvas.DrawText(text, 0, 0, SKTextAlign.Center, font, paint);
-        canvas.Restore();
+        var isTurned = sprite is Sprite.Shard or Sprite.Bolt;
+        this.sprites.Add(sprite, at, this.unit * (sprite == Sprite.Drop ? 0.3 : 0.44) * grain.Size * (1 - (0.6 * grain.Share)), isTurned ? grain.Angle + (Math.PI / 2) : 0, tone.ToColor(fade), sprite is Sprite.Star or Sprite.Glow);
+        this.sprites.Add(Sprite.Glow, at, this.unit * 0.42 * grain.Size, 0, tone.ToColor(0.55 * (1 - grain.Share)), true);
+    }
+
+    private void DrawWords(List<BoardEffect> active)
+    {
+        var painter = new WordPainter(canvas, this.sprites, this.style, palette.DisplayFont);
+        var lanes = active.Where(e => e.Kind is SignalKind.Damage or SignalKind.Heal && e.TargetId is not null).Select(e => e.TargetId!).Distinct().ToDictionary(id => id, _ => 1);
+        foreach (var effect in active)
+        {
+            var look = EffectLook.Of(effect);
+            var share = Ease.Share(scene.Now, effect.Start + look.Delay, effect.Length - look.Delay);
+            if (look.Word.Length == 0 || share <= 0 || scene.Find(effect.TargetId) is not { } view)
+            {
+                continue;
+            }
+
+            var size = WordPainter.SizeOf(look.IsNumber, this.unit);
+            var lane = look.IsNumber ? 0 : lanes.GetValueOrDefault(view.Token.Id);
+            lanes[view.Token.Id] = Math.Max(1, look.IsNumber ? lanes.GetValueOrDefault(view.Token.Id) : lane + 1);
+            var from = scene.CellToScreen(view.CenterX, view.CenterY - (view.Token.Size * 0.32));
+            var rise = (Ease.Out(share) * this.unit * 0.62) + (size * 0.2) - (lane * size * 1.15);
+            painter.Draw(look.Word, new SKPoint(from.X, (float)(from.Y - rise)), size, Tone.Mix(look.Tone, Tone.White, look.Tone.Brightness < 0.6 ? 0.45 : 0.18), share, look.IsStruckOut);
+        }
     }
 }

@@ -12,7 +12,8 @@ public sealed partial class Backdrop : AnimatedCanvas
 
     private Landscape? landscape;
     private Landscape? former;
-    private string? shownId;
+    private ThemePalette? shown;
+    private bool isWaiting;
     private double changedAt;
 
     public Backdrop()
@@ -21,22 +22,42 @@ public sealed partial class Backdrop : AnimatedCanvas
         this.Pace = Pace.Calm;
     }
 
+    public Func<string, Task<byte[]?>>? PictureLoader { get; set; }
+
+    // The picture can arrive later than the look that names it.
+    public void Retry()
+    {
+        if (this.isWaiting)
+        {
+            this.isWaiting = false;
+            this.shown = null;
+            this.OnThemeChanged();
+        }
+    }
+
     protected override async void OnThemeChanged()
     {
         var palette = ThemeService.Current;
-        if (this.shownId == palette.Id)
+        if (this.shown is { } last && IsSameScene(last, palette))
         {
             return;
         }
 
-        this.shownId = palette.Id;
-        var next = await Task.Run(() => Landscape.Create(palette));
-        if (this.shownId == palette.Id)
+        this.shown = palette;
+        var content = palette.PictureId is { } id && this.PictureLoader is { } load ? await load(id) : null;
+        var next = await Task.Run(() => Landscape.Create(palette, content));
+        if (this.shown != palette)
         {
-            this.former = this.landscape;
-            this.landscape = next;
-            this.changedAt = this.Seconds;
+            next.Dispose();
+            return;
         }
+
+        this.isWaiting = palette.PictureId is not null && content is null;
+        this.former?.Dispose();
+        this.former = this.landscape;
+        this.landscape = next;
+        this.changedAt = this.Seconds;
+        this.Invalidate();
     }
 
     protected override void Paint(SKCanvas canvas, SKSize size)
@@ -66,4 +87,7 @@ public sealed partial class Backdrop : AnimatedCanvas
             canvas.Restore();
         }
     }
+
+    private static bool IsSameScene(ThemePalette a, ThemePalette b) =>
+        (a.Id, a.Stage, a.StageDeep, a.Accent, a.PictureId, a.Darkness, a.Animations) == (b.Id, b.Stage, b.StageDeep, b.Accent, b.PictureId, b.Darkness, b.Animations);
 }

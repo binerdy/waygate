@@ -41,14 +41,14 @@ internal sealed class RuneSet(Arena arena, int seed) : StageSet(arena)
         var waking = Ease.Smooth(Ease.Share(moment.Time, 0.05, 0.6));
         var power = moment.Opacity * waking * Math.Min(1.5, 0.72 + (0.1 * Math.Sin(moment.Time * 3)) + pulse);
         DrawPool(moment, Vec.Zero, this.ring * 1.7, Glow, 0.36 * power);
+        var plane = moment.Lens.Plane(Vec.Zero, Vec.AxisX, -Vec.AxisY);
+        Blur.SaveLight(moment.Canvas, 0.16 * moment.Lens.PixelsPerUnit(Vec.Zero));
+        moment.Canvas.Concat(plane);
+        this.DrawCircles(moment, waking, Glow.ToColor(Math.Min(1, 0.8 * power)), 0.13f);
+        moment.Canvas.Restore();
         moment.Canvas.Save();
-        moment.Canvas.Concat(moment.Lens.Plane(Vec.Zero, Vec.AxisX, -Vec.AxisY));
-        using (var blur = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 0.16f))
-        {
-            this.DrawCircles(moment, waking, Glow.ToColor(Math.Min(1, 0.8 * power)), 0.13f, blur);
-        }
-
-        this.DrawCircles(moment, waking, Tone.Mix(Glow, Tone.White, 0.55).ToColor(Math.Min(1, 0.9 * power)), 0.045f, null);
+        moment.Canvas.Concat(plane);
+        this.DrawCircles(moment, waking, Tone.Mix(Glow, Tone.White, 0.55).ToColor(Math.Min(1, 0.9 * power)), 0.045f);
         moment.Canvas.Restore();
     }
 
@@ -70,9 +70,9 @@ internal sealed class RuneSet(Arena arena, int seed) : StageSet(arena)
         sprites.Draw(moment.Canvas);
     }
 
-    private void DrawCircles(StageMoment moment, double waking, SKColor color, float width, SKMaskFilter? blur)
+    private void DrawCircles(StageMoment moment, double waking, SKColor color, float width)
     {
-        using var paint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = width, Color = color, BlendMode = SKBlendMode.Plus, MaskFilter = blur, StrokeCap = SKStrokeCap.Round };
+        using var paint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = width, Color = color, BlendMode = SKBlendMode.Plus, StrokeCap = SKStrokeCap.Round };
         var r = (float)this.ring;
         var canvas = moment.Canvas;
         var sweep = (float)(360 * waking);

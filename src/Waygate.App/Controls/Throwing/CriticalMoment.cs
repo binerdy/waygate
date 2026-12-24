@@ -59,9 +59,8 @@ internal sealed class CriticalMoment(int natural, Vec spot, int seed)
 
     private void DrawWaves(StageMoment moment, double age)
     {
-        using var blur = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 0.14f);
-        using var paint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, BlendMode = SKBlendMode.Plus, MaskFilter = blur };
-        moment.Canvas.Save();
+        using var paint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, BlendMode = SKBlendMode.Plus };
+        Blur.SaveLight(moment.Canvas, 0.14 * moment.Lens.PixelsPerUnit(spot));
         moment.Canvas.Concat(moment.Lens.Plane(spot with { Z = 0 }, Vec.AxisX, Vec.AxisY));
         for (var i = 0; i < 3; i++)
         {
@@ -90,10 +89,10 @@ internal sealed class CriticalMoment(int natural, Vec spot, int seed)
         }
 
         var strength = 0.6 * Ease.Clamp(age / 0.2) * (0.72 + (0.28 * Math.Exp(-age * 2)));
-        using var soft = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, (float)(unit * 0.07));
         using var shader = SKShader.CreateRadialGradient(center, reach, [Tone.Mix(Gold, Tone.White, 0.5).ToColor(strength), Gold.ToColor(strength * 0.42), Gold.ToColor(0)], [0.1f, 0.4f, 1], SKShaderTileMode.Clamp);
-        using var paint = new SKPaint { IsAntialias = true, Shader = shader, BlendMode = SKBlendMode.Plus, MaskFilter = soft };
+        using var paint = new SKPaint { IsAntialias = true, Shader = shader, BlendMode = SKBlendMode.Plus };
         var chance = new Chance(seed);
+        Blur.SaveLight(moment.Canvas, unit * 0.07);
         for (var i = 0; i < Rays; i++)
         {
             var angle = (i * Math.Tau / Rays) + (age * (i % 2 == 0 ? 0.35 : -0.22)) + chance.Between(-0.1, 0.1);
@@ -104,6 +103,7 @@ internal sealed class CriticalMoment(int natural, Vec spot, int seed)
             moment.Canvas.DrawPath(path, paint);
         }
 
+        moment.Canvas.Restore();
         var batch = new SpriteBatch();
         batch.Add(Sprite.Glow, center, unit * 7.5, 0, Gold.ToColor(strength), true);
         batch.Draw(moment.Canvas);
@@ -136,17 +136,20 @@ internal sealed class CriticalMoment(int natural, Vec spot, int seed)
 
         using var path = builder.Detach();
         using var paint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeJoin = SKStrokeJoin.Round };
-        moment.Canvas.Save();
-        moment.Canvas.Concat(moment.Lens.Plane(spot with { Z = 0 }, Vec.AxisX, Vec.AxisY));
-        using (var blur = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 0.16f))
+        var plane = moment.Lens.Plane(spot with { Z = 0 }, Vec.AxisX, Vec.AxisY);
+        using (var blur = Blur.Of(0.16 * moment.Lens.PixelsPerUnit(spot)))
+        using (var layer = new SKPaint { ImageFilter = blur })
         {
-            paint.MaskFilter = blur;
+            moment.Canvas.SaveLayer(layer);
+            moment.Canvas.Concat(plane);
             paint.StrokeWidth = 0.32f;
             paint.Color = Blood.ToColor(0.55 + (0.35 * Math.Sin(age * 7)));
             moment.Canvas.DrawPath(path, paint);
+            moment.Canvas.Restore();
         }
 
-        paint.MaskFilter = null;
+        moment.Canvas.Save();
+        moment.Canvas.Concat(plane);
         paint.StrokeWidth = 0.1f;
         paint.Color = SKColors.Black;
         moment.Canvas.DrawPath(path, paint);

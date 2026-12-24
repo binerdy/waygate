@@ -24,10 +24,26 @@ internal static class Textures
         }
         """;
 
-    private static readonly ConcurrentDictionary<string, Lazy<SKImage>> Known = new();
+    private const int Kept = 160;
 
-    public static SKImage Get(string name, string program, int width, int height, Tone a, Tone b, Tone c) =>
-        Known.GetOrAdd($"{name}|{width}x{height}|{a.ToColor()}|{b.ToColor()}|{c.ToColor()}", _ => new Lazy<SKImage>(() => Render(program, width, height, Shaping.Chance.SeedOf(name), [a, b, c]))).Value;
+    private static readonly ConcurrentDictionary<string, Lazy<SKImage>> Known = new();
+    private static readonly ConcurrentQueue<string> Order = new();
+
+    public static SKImage Get(string name, string program, int width, int height, Tone a, Tone b, Tone c)
+    {
+        var key = $"{name}|{width}x{height}|{a.ToColor()}|{b.ToColor()}|{c.ToColor()}";
+        return Known.GetOrAdd(key, added =>
+        {
+            // Trying out colors creates many pictures nobody needs again. One may still be on screen, so it is not disposed here.
+            Order.Enqueue(added);
+            while (Order.Count > Kept && Order.TryDequeue(out var oldest))
+            {
+                Known.TryRemove(oldest, out var _);
+            }
+
+            return new Lazy<SKImage>(() => Render(program, width, height, Shaping.Chance.SeedOf(name), [a, b, c]));
+        }).Value;
+    }
 
     private static SKImage Render(string program, int width, int height, long seed, Tone[] tones)
     {

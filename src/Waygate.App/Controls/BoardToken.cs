@@ -32,5 +32,14 @@ public sealed record BoardToken
 
     public bool IsDown { get; init; }
 
+    // Down, but neither dead nor stable.
+    public bool IsDying { get; init; }
+
+    public int DeathSaveSuccesses { get; init; }
+
+    public int DeathSaveFailures { get; init; }
+
+    public bool IsConcentrating { get; init; }
+
     public IReadOnlyList<string> Conditions { get; init; } = [];
 }

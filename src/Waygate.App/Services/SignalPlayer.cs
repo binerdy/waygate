@@ -1,5 +1,6 @@
 ﻿using Waygate.App.Controls;
 using Waygate.App.Sounds;
+using Waygate.App.Theming;
 using Waygate.Core.Battles;
 using Waygate.Core.Dice;
 using Waygate.Core.Table;
@@ -14,15 +15,17 @@ public sealed class SignalPlayer
 
     private readonly GameContext game;
     private readonly DiceStage stage;
+    private readonly MomentStage moments;
     private readonly Queue<IReadOnlyList<TableSignal>> waiting = [];
     private readonly HashSet<string> flying = [];
     private TaskCompletionSource landed = new();
     private bool isPlaying;
 
-    public SignalPlayer(GameContext game, DiceStage stage)
+    public SignalPlayer(GameContext game, DiceStage stage, MomentStage moments)
     {
         this.game = game;
         this.stage = stage;
+        this.moments = moments;
         game.Signalled += this.OnSignalled;
         stage.Settled += this.OnSettled;
     }
@@ -39,9 +42,15 @@ public sealed class SignalPlayer
     private static TimeSpan DurationOf(TableSignal signal) => TimeSpan.FromMilliseconds(signal.Kind switch
     {
         SignalKind.Move => 120 + (110 * Math.Min(12, signal.Path.Count)),
-        SignalKind.Strike or SignalKind.Miss => 420,
-        SignalKind.Damage or SignalKind.Heal or SignalKind.Down => 350,
-        _ => 60,
+        SignalKind.Strike or SignalKind.Miss or SignalKind.Cast or SignalKind.Area => 420,
+        SignalKind.Damage or SignalKind.Heal or SignalKind.Down or SignalKind.Condition => 350,
+        SignalKind.DeathSaveSucceeded or SignalKind.DeathSaveFailed => 900,
+        SignalKind.Death or SignalKind.Revived or SignalKind.Stable => 1200,
+        SignalKind.BattleStarted or SignalKind.BattleEnded => 1900,
+        SignalKind.LevelUp or SignalKind.Rest => 2600,
+        SignalKind.RoundStarted => 500,
+        SignalKind.TurnStarted => 60,
+        _ => 260,
     });
 
     private static SoundKind? VerdictOf(IEnumerable<DiceThrow> thrown) => thrown.Select(t => t.Roll.Natural).FirstOrDefault(n => n is 1 or 20) switch
@@ -87,7 +96,9 @@ public sealed class SignalPlayer
         {
             if (signals[i].Throw is null)
             {
-                this.Sound(this.SoundOf(signals[i]));
+                var isOwn = this.IsOwn(signals[i]);
+                this.Sound(SignalSounds.Of(signals[i], isOwn));
+                this.moments.Play(signals[i], isOwn);
                 this.Animated?.Invoke(this, new AnimatedEventArgs(signals[i]));
                 await Task.Delay(DurationOf(signals[i]));
                 i++;
@@ -123,16 +134,6 @@ public sealed class SignalPlayer
         this.Sound(VerdictOf(thrown));
     }
 
-    private SoundKind? SoundOf(TableSignal signal) => signal.Kind switch
-    {
-        SignalKind.Damage => SoundKind.Hit,
-        SignalKind.Miss => SoundKind.Miss,
-        SignalKind.Heal => SoundKind.Heal,
-        SignalKind.Down => SoundKind.Disaster,
-        SignalKind.TurnStarted when this.IsOwn(signal) => SoundKind.Turn,
-        _ => null,
-    };
-
     private bool IsOwn(TableSignal signal)
     {
         var battle = this.game.Session.State.Get<Battle>(signal.BattleId);
@@ -144,7 +145,7 @@ public sealed class SignalPlayer
     {
         if (kind is { } wanted)
         {
-            this.game.Services.Sounds.Play(wanted);
+            this.game.Services.Sounds.Play(wanted, ThemeService.Current.Id);
         }
     }
 

@@ -1,4 +1,7 @@
-﻿namespace Waygate.App.Theming;
+﻿using Waygate.App.Controls.Painting;
+using Waygate.Core.Campaigns;
+
+namespace Waygate.App.Theming;
 
 public sealed record ThemePalette
 {
@@ -21,6 +24,7 @@ public sealed record ThemePalette
         },
     ];
 
+    // Two palettes with the same id share dice, effects and sounds.
     public required string Id { get; init; }
 
     public required string Name { get; init; }
@@ -51,5 +55,58 @@ public sealed record ThemePalette
 
     public required string DisplayFont { get; init; }
 
+    public string? PictureId { get; init; }
+
+    public double Darkness { get; init; }
+
+    // A single text, so that two palettes can be compared.
+    public string Animations { get; init; } = string.Empty;
+
     public static ThemePalette Find(string? id) => All.FirstOrDefault(p => p.Id == id) ?? All[0];
+
+    public static ThemePalette Of(CampaignInfo info) => info is { Theme: CampaignInfo.OwnTheme, Look: { } look } ? Of(look) : Find(info.BaseTheme);
+
+    public static ThemePalette Of(CampaignLook look)
+    {
+        var known = Find(look.BasedOn);
+        var stage = look.Background ?? known.Stage;
+        var panel = look.Panel ?? known.Panel;
+        var text = look.Text ?? known.Text;
+        var accent = look.Accent ?? known.Accent;
+        var isRepainted = look.Background is not null || look.Panel is not null || look.Text is not null || look.Accent is not null;
+        if (!isRepainted)
+        {
+            return Complete(known);
+        }
+
+        var onAccent = Tone.Of(accent).Brightness > 0.5 ? Blend(accent, "#000000", 0.86) : "#FFFFFF";
+        return Complete(known with
+        {
+            Stage = stage,
+            StageDeep = Blend(stage, "#000000", 0.45),
+            Panel = panel,
+            PanelRaised = Blend(panel, text, 0.09),
+            Line = Blend(panel, text, 0.24),
+            Text = text,
+            TextSoft = Blend(text, panel, 0.3),
+            Accent = accent,
+            AccentSoft = Blend(panel, accent, 0.24),
+            OnAccent = onAccent,
+        });
+
+        ThemePalette Complete(ThemePalette palette) => palette with
+        {
+            Danger = look.Danger ?? palette.Danger,
+            Success = look.Success ?? palette.Success,
+            PictureId = look.PictureId,
+            Darkness = Math.Clamp(look.Darkness, 0, 1),
+            Animations = string.Join(',', look.Animations),
+        };
+    }
+
+    private static string Blend(string from, string to, double share)
+    {
+        var color = Tone.Mix(Tone.Of(from), Tone.Of(to), share).ToColor();
+        return $"#{color.Red:X2}{color.Green:X2}{color.Blue:X2}";
+    }
 }

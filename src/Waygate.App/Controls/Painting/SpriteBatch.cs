@@ -6,7 +6,10 @@ internal sealed class SpriteBatch
 {
     private const int Tile = 128;
 
+    private const int Tiles = 13;
+
     private const string Sheet = """
+        float seg(float2 p, float2 a, float2 b) { float2 d = b - a; return length(p - a - d * clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0)); }
         half4 main(float2 at) {
             float tile = floor(at.x / 128.0);
             float2 p = (float2(mod(at.x, 128.0), at.y) - 64.0) / 62.0;
@@ -23,7 +26,33 @@ internal sealed class SpriteBatch
                 v = smoothstep(1.0, 0.1, r + (n - 0.45) * 0.9) * (0.55 + n * 0.6);
                 v *= smoothstep(1.0, 0.8, r);
             }
-            else { v = smoothstep(0.62, 0.5, r) * (0.55 + 0.45 * smoothstep(0.35, 0.05, length(p + float2(0.18, 0.2)))); }
+            else if (tile < 3.5) { v = smoothstep(0.62, 0.5, r) * (0.55 + 0.45 * smoothstep(0.35, 0.05, length(p + float2(0.18, 0.2)))); }
+            else if (tile < 4.5) { v = smoothstep(0.12, 0.02, abs(r - 0.78)) * 0.9 + step(r, 0.78) * 0.2 + smoothstep(0.24, 0.05, length(p + float2(0.3, 0.34))) * 0.9; }
+            else if (tile < 5.5) {
+                float2 h = float2(p.x, -p.y + 0.1) * 1.3;
+                float q = h.x * h.x + h.y * h.y - 1.0;
+                v = smoothstep(0.06, -0.06, q * q * q - h.x * h.x * h.y * h.y * h.y);
+            }
+            else if (tile < 6.5) {
+                float t = clamp((p.y + 1.0) * 0.5, 0.0, 1.0);
+                float w = 0.6 * pow(t, 1.1) * sqrt(max(0.0, 1.0 - pow(t, 7.0)));
+                v = smoothstep(0.06, -0.22, abs(p.x + 0.16 * sin(p.y * 4.0) * (1.0 - t)) - w) * step(0.001, t);
+            }
+            else if (tile < 7.5) { v = smoothstep(1.0, 0.92, abs(p.x) * 2.8 + abs(p.y)) * (0.6 + 0.4 * step(p.x, 0.0)); }
+            else if (tile < 8.5) {
+                float bend = 0.34 * (abs(fract(p.y * 1.1 + 0.25) * 2.0 - 1.0) * 2.0 - 1.0);
+                v = smoothstep(0.2, 0.05, abs(p.x - bend)) * smoothstep(1.0, 0.8, abs(p.y));
+            }
+            else if (tile < 9.5) {
+                float d = min(seg(p, float2(-0.1, -0.8), float2(-0.1, 0.8)), min(seg(p, float2(-0.1, -0.8), float2(0.45, -0.35)), seg(p, float2(0.45, -0.35), float2(-0.1, 0.1))));
+                v = smoothstep(0.16, 0.07, min(d, seg(p, float2(-0.1, 0.1), float2(-0.5, 0.45))));
+            }
+            else if (tile < 10.5) {
+                float d = min(seg(p, float2(-0.5, -0.6), float2(0.5, -0.6)), min(seg(p, float2(0.5, -0.6), float2(-0.5, 0.6)), seg(p, float2(-0.5, 0.6), float2(0.5, 0.6))));
+                v = smoothstep(0.2, 0.11, d);
+            }
+            else if (tile < 11.5) { v = smoothstep(0.2, 0.1, abs(length(p * float2(1.0, 1.75)) - 0.72)); }
+            else { v = smoothstep(0.86, 0.78, r) * (0.62 + 0.38 * smoothstep(0.1, 0.02, abs(r - 0.56))); }
             return half4(half(clamp(v, 0.0, 1.0)));
         }
         """;
@@ -31,7 +60,7 @@ internal sealed class SpriteBatch
     private readonly List<(SKRect Source, SKRotationScaleMatrix Place, SKColor Tint)> soft = [];
     private readonly List<(SKRect Source, SKRotationScaleMatrix Place, SKColor Tint)> bright = [];
 
-    private static SKImage Image => Textures.Get("sprites", Sheet, Tile * 4, Tile, Tone.White, Tone.White, Tone.White);
+    private static SKImage Image => Textures.Get("sprites", Sheet, Tile * Tiles, Tile, Tone.White, Tone.White, Tone.White);
 
     public static void Prepare() => _ = Image;
 

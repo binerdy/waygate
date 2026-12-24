@@ -9,6 +9,12 @@ internal sealed record BoardEffect(SignalKind Kind, double Start, double Length,
 
     public int Amount { get; init; }
 
+    public string Style { get; init; } = string.Empty;
+
+    public bool IsSpell { get; init; }
+
+    public bool IsCritical { get; init; }
+
     public double End => this.Start + this.Length;
 
     public double ShareAt(double now) => Math.Clamp((now - this.Start) / this.Length, 0, 1);

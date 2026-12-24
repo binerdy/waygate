@@ -42,12 +42,12 @@ internal sealed class ResultPlate(ThemePalette palette)
         var unit = Math.Clamp(size.Height / 900, 0.62, 1.4);
         var frame = this.Frame(natural);
         using var name = Fonts.For(thrown.Thrower, palette.DisplayFont, 19 * unit, true);
-        using var label = Fonts.For(thrown.Label, palette.DisplayFont, 19 * unit);
+        using var label = Fonts.For(Read(thrown.Label), palette.DisplayFont, 19 * unit);
         using var small = Fonts.Of(Fonts.Reading, 18 * unit);
         using var number = Fonts.Of(NumberFont(palette), 92 * unit, true);
         var widest = Math.Min(size.Width * 0.86, 620 * unit);
         var thrower = Fonts.Shorten(thrown.Thrower, name, widest * 0.45);
-        var what = Fonts.Shorten(thrown.Label, label, widest * 0.5);
+        var what = Fonts.Shorten(Read(thrown.Label), label, widest * 0.5);
         var separator = thrower.Length > 0 && what.Length > 0 ? "   " : string.Empty;
         var headWidth = name.MeasureText(thrower + separator) + label.MeasureText(what);
         var parts = RollText.Breakdown(thrown.Roll);
@@ -122,7 +122,7 @@ internal sealed class ResultPlate(ThemePalette palette)
             canvas.DrawText(who, left, middle + (float)Fonts.Baseline(name), SKTextAlign.Left, name, paint);
             paint.Color = this.soft.ToColor(shown);
             var at = left + name.MeasureText(who) + (float)(8 * unit);
-            canvas.DrawText(Fonts.Shorten((thrown.Outcome ?? thrown.Label) + (thrown.IsSecret ? " · secret" : string.Empty), label, right - at - (44 * unit)), at, middle + (float)Fonts.Baseline(label), SKTextAlign.Left, label, paint);
+            canvas.DrawText(Fonts.Shorten(Read(thrown.Outcome ?? thrown.Label) + (thrown.IsSecret ? $" · {Tr("secret")}" : string.Empty), label, right - at - (44 * unit)), at, middle + (float)Fonts.Baseline(label), SKTextAlign.Left, label, paint);
         }
 
         canvas.Restore();
@@ -167,16 +167,16 @@ internal sealed class ResultPlate(ThemePalette palette)
     {
         var round = (float)(palette.Id == "wizard" ? 26 * unit : 12 * unit);
         using var paint = new SKPaint { IsAntialias = true };
-        using (var blur = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, (float)(16 * unit)))
+        using (var blur = Blur.Of(16 * unit))
         {
-            paint.MaskFilter = blur;
+            paint.ImageFilter = blur;
             paint.Color = SKColors.Black.WithAlpha(170);
             canvas.DrawRoundRect(SKRect.Create(box.Left, box.Top + (float)(8 * unit), box.Width, box.Height), round, round, paint);
             paint.Color = frame.ToColor(shimmer >= 0 ? 0.6 : 0.16);
             canvas.DrawRoundRect(box, round, round, paint);
         }
 
-        paint.MaskFilter = null;
+        paint.ImageFilter = null;
         using (var fill = SKShader.CreateLinearGradient(new SKPoint(0, box.Top), new SKPoint(0, box.Bottom), [this.raised.ToColor(0.98), Tone.Mix(this.panel, this.deep, 0.35).ToColor(0.98)], SKShaderTileMode.Clamp))
         {
             paint.Color = SKColors.White;
@@ -238,14 +238,14 @@ internal sealed class ResultPlate(ThemePalette palette)
         using var paint = new SKPaint { IsAntialias = true };
         canvas.Save();
         canvas.Scale((float)jump, (float)jump, 0, baseline - (font.Size * 0.33f));
-        using (var blur = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, font.Size * 0.16f))
+        using (var blur = Blur.Of(font.Size * 0.16))
         {
-            paint.MaskFilter = blur;
+            paint.ImageFilter = blur;
             paint.Color = frame.ToColor(0.55);
             canvas.DrawText(RollText.Text(shown), 0, baseline, SKTextAlign.Center, font, paint);
         }
 
-        paint.MaskFilter = null;
+        paint.ImageFilter = null;
         using var shader = SKShader.CreateLinearGradient(new SKPoint(0, baseline - (font.Size * 0.7f)), new SKPoint(0, baseline), [Tone.Mix(this.text, Tone.White, 0.5).ToColor(), Tone.Mix(this.text, frame, 0.6).ToColor()], SKShaderTileMode.Clamp);
         paint.Color = SKColors.White;
         paint.Shader = shader;
@@ -255,7 +255,7 @@ internal sealed class ResultPlate(ThemePalette palette)
 
     private void DrawOutcome(SKCanvas canvas, SKRect box, double unit, DiceThrow thrown, int natural, double age)
     {
-        var words = natural > 0 ? $"NATURAL {RollText.Text(natural)}" : string.Empty;
+        var words = natural > 0 ? Tr($"NATURAL {RollText.Text(natural)}") : string.Empty;
         if (thrown.Outcome is { Length: > 0 } outcome)
         {
             words = words.Length > 0 ? $"{words} · {outcome}" : outcome;
@@ -263,7 +263,7 @@ internal sealed class ResultPlate(ThemePalette palette)
 
         if (thrown.IsSecret)
         {
-            words = words.Length > 0 ? $"{words} · secret" : "secret";
+            words = words.Length > 0 ? $"{words} · {Tr("secret")}" : Tr("secret");
         }
 
         var shown = Ease.Overshoot((age - 0.32) / 0.22);
