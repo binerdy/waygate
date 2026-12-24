@@ -9,7 +9,8 @@ public static class Program
     public static void Main()
     {
         // Velopack must run before any UI so install/update hooks can exit the process early.
-        VelopackApp.Build().Run();
+        // Applying is left to Updates, because it would also end a second Waygate that is hosting.
+        VelopackApp.Build().SetAutoApplyOnStartup(false).Run();
         UnoPlatformHostBuilder.Create()
             .App(() => new WaygateApplication())
             .UseX11()

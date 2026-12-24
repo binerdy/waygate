@@ -19,5 +19,7 @@ public sealed record AppSettings
 
     public bool HasSound { get; init; } = true;
 
+    public string TriedUpdate { get; init; } = string.Empty;
+
     public AiSettings Ai { get; init; } = new();
 }

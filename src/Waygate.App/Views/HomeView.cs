@@ -43,17 +43,6 @@ public sealed partial class HomeView : UserControl
         BorderThickness = new Thickness(4),
     };
 
-    private static async Task ShowUpdateAsync(ContentControl place, Updates updates)
-    {
-        if (await updates.FindAsync() is not { } update)
-        {
-            return;
-        }
-
-        place.Content = Ui.Card(Ui.Columns("*,Auto", 12, Ui.Text($"Waygate {update.TargetFullRelease.Version} is ready."), Ui.Primary("Update and restart", () => updates.InstallAsync(update), Glyph.Refresh)), 14);
-        place.Visibility = Visibility.Visible;
-    }
-
     private void Render()
     {
         var name = Ui.Input(this.services.Settings.Name, t => _ = this.services.ChangeAsync(s => s with { Name = t.Trim() }), "Your name", header: "How the others see you").At(width: 280);
@@ -63,9 +52,7 @@ public sealed partial class HomeView : UserControl
         var start = Ui.Columns("*,*", 18,
             Choice(Glyph.Library, "Lead a campaign", "Create a world on this computer and be its Dungeon Master. Your players join with an invitation.", Ui.Primary("New campaign", this.CreateAsync, Glyph.Add)),
             Choice(Glyph.People, "Join a table", "Your Dungeon Master sent you an invitation? Paste it here and pick your character.", Ui.Primary("Join with an invitation", this.JoinAsync, Glyph.Link)));
-        var news = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch, IsTabStop = false, Visibility = Visibility.Collapsed };
-        news.Loaded += async (_, _) => await ShowUpdateAsync(news, this.services.Updates);
-        var column = Ui.Column(28, header, news, start, this.Campaigns(), this.Footer());
+        var column = Ui.Column(28, header, start, this.Campaigns(), this.Footer());
         column.MaxWidth = 980;
         column.Margin = new Thickness(32, 56, 32, 40);
         this.Content = Ui.Scroll(column);

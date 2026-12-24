@@ -26,9 +26,18 @@ public sealed partial class WaygateApplication : Application
         this.window.AppWindow.Resize(new Windows.Graphics.SizeInt32(1440, 900));
         var services = await AppServices.CreateAsync();
         ThemeService.Apply(services.Settings.ThemeId);
+        if (services.Updates.IsInstalled && !Updates.IsRunningTwice())
+        {
+            var start = new StartView(services);
+            this.window.Content = start;
+            this.window.Activate();
+            await start.UpdateAsync();
+        }
+
         var shell = new ShellView(services);
         this.window.Content = shell;
         this.window.Closed += async (_, _) => await shell.CloseAsync();
         this.window.Activate();
+        await services.Updates.WatchAsync();
     }
 }

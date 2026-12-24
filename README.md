@@ -16,6 +16,9 @@ Download the file for your system from the [releases](https://github.com/binerdy
 Windows (x64), macOS (Apple silicon) or Linux (x64). The packages are not signed, so Windows and macOS ask
 for confirmation the first time.
 
+Waygate updates itself when it starts. If a new release appears while it is open, a button offers it, so nobody is
+interrupted in the middle of a session. Waygate says so when someone at the table uses a different version.
+
 ## Play together
 
 1. The Dungeon Master creates a campaign and sends the invitation from the **Players** page.

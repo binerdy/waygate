@@ -13,6 +13,7 @@ public sealed partial class ShellView : Grid, IAsyncDisposable
     private readonly DiceStage stage = new() { IsHitTestVisible = false };
     private readonly ContentControl content = new() { HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch, IsTabStop = false };
     private readonly StackPanel toasts = new() { Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 28), IsHitTestVisible = false };
+    private readonly NoticeBar notices;
     private GameContext? game;
     private CampaignView? campaign;
 
@@ -22,7 +23,9 @@ public sealed partial class ShellView : Grid, IAsyncDisposable
         this.RequestedTheme = ElementTheme.Dark;
         this.Background = Ui.Brush("StageBrush");
         this.Children.Add(new Backdrop());
-        this.Children.Add(this.content);
+        this.notices = new NoticeBar(services.Updates, this.UpdateAsync);
+        services.Updates.Changed += (_, _) => this.notices.Show(this.game?.Session);
+        this.Children.Add(Ui.Rows("Auto,*", 0, this.notices, this.content));
         this.Children.Add(this.stage);
         this.Children.Add(this.toasts);
         Ask.Host = this;
@@ -77,7 +80,24 @@ public sealed partial class ShellView : Grid, IAsyncDisposable
         ThemeService.Apply(this.services.Settings.ThemeId);
     }
 
-    private void OnGameChanged(object? sender, EventArgs e) => this.FollowTheme();
+    private void OnGameChanged(object? sender, EventArgs e)
+    {
+        this.FollowTheme();
+        this.notices.Show(this.game?.Session);
+    }
+
+    private async Task UpdateAsync(Action<int> progress)
+    {
+        if (this.game is { IsDungeonMaster: true, Session.OnlineMemberIds.Count: > 0 }
+            && !await Ask.ConfirmAsync("Update now?", "Waygate restarts. Your players lose the connection until you open the campaign again.", "Update and restart"))
+        {
+            return;
+        }
+
+        await this.services.Updates.DownloadAsync(progress);
+        await this.LeaveAsync();
+        this.services.Updates.Restart();
+    }
 
     private void FollowTheme()
     {
@@ -94,6 +114,7 @@ public sealed partial class ShellView : Grid, IAsyncDisposable
 
     private void Render()
     {
+        this.notices.Show(this.game?.Session);
         if (this.game is null)
         {
             this.content.Content = new HomeView(this.services, this.OpenAsync);
