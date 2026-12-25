@@ -17,7 +17,7 @@ public sealed partial class WordingTests
     private static IEnumerable<string> Terms =>
     [
         .. Enum.GetNames<Ability>(), .. Enum.GetNames<Difficulty>(), .. Enum.GetNames<RollMode>(), .. Enum.GetNames<ActionCost>().Except(["BonusAction"]), .. Enum.GetNames<AreaShape>(),
-        .. EntryKind.BuiltIn, EntryKind.Hero, EntryKind.Battle, .. LookAnimation.All, .. DiceSkin.All.Select(s => s.Name), "Tavern", "Pirate", "Wizard",
+        .. EntryKind.BuiltIn, EntryKind.Hero, EntryKind.Battle, EntryKind.Note, .. LookAnimation.All, .. DiceSkin.All.Select(s => s.Name), "Tavern", "Pirate", "Wizard",
         "Story", "Abilities", "Class and skills", "Spells", "Equipment", "Something else", "Rules",
         "Acrobatics", "Animal Handling", "Arcana", "Athletics", "Deception", "History", "Insight", "Intimidation", "Investigation", "Medicine", "Nature", "Perception", "Performance", "Persuasion", "Religion", "Sleight of Hand", "Stealth", "Survival",
         "Blinded", "Charmed", "Deafened", "Exhaustion", "Frightened", "Grappled", "Incapacitated", "Invisible", "Paralyzed", "Petrified", "Poisoned", "Prone", "Restrained", "Stunned", "Unconscious", "Concentration",
