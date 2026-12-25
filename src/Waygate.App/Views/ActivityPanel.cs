@@ -15,6 +15,9 @@ public sealed partial class ActivityPanel : UserControl
     private static readonly int[] DieSides = [4, 6, 8, 10, 12, 20, 100];
 
     private readonly GameContext game;
+    private readonly StackPanel lines = Ui.Column(2);
+    private readonly ScrollViewer scroll;
+    private Dictionary<(LogEntry Entry, string Audience, string Readers), Grid> rows = [];
     private string expression = string.Empty;
     private bool isSecret;
     private string query = string.Empty;
@@ -22,6 +25,7 @@ public sealed partial class ActivityPanel : UserControl
     public ActivityPanel(GameContext game)
     {
         this.game = game;
+        this.scroll = Ui.Scroll(this.lines, 12);
         var checks = new Live(game, () => LiveKey.Of(this.OpenChecks()), this.Checks);
         var log = new Live(game, () => LiveKey.Of(this.query, this.Entries()), this.Log);
         var search = Ui.Input(string.Empty, t =>
@@ -104,7 +108,28 @@ public sealed partial class ActivityPanel : UserControl
     private UIElement Log()
     {
         var entries = this.Entries();
-        return entries.Count == 0 && this.query.Length > 0 ? Ui.Soft(Tr("Nothing found.")).Margin(12, 12) : Ui.Scroll(Ui.Column(2, entries.Select(this.Line)), 12);
+        if (entries.Count == 0 && this.query.Length > 0)
+        {
+            return Ui.Soft(Tr("Nothing found.")).Margin(12, 12);
+        }
+
+        // Building all lines anew for every throw left megabytes of discarded texts behind each time.
+        var known = this.rows;
+        this.rows = entries.Select(e => (Entry: e, Audience: this.Audience(e), Readers: PrivateMark.TextFor(this.game, e))).ToDictionary(k => k, k => known.GetValueOrDefault(k) ?? this.Line(k.Entry, k.Audience));
+        foreach (var (_, old) in known.Where(k => !this.rows.ContainsKey(k.Key)))
+        {
+            this.lines.Children.Remove(old);
+        }
+
+        foreach (var (index, row) in this.rows.Values.Index())
+        {
+            if (index == this.lines.Children.Count || this.lines.Children[index] != row)
+            {
+                this.lines.Children.Insert(index, row);
+            }
+        }
+
+        return this.scroll;
     }
 
     private List<Check> OpenChecks() => [.. this.game.State.All<Check>().Where(c => c.IsOpen).OrderBy(c => c.At)];
@@ -131,7 +156,7 @@ public sealed partial class ActivityPanel : UserControl
             [Ui.Columns("*,Auto", 6, Ui.Text(Read(check.Title) + target, 14, "AccentBrush", true), this.game.IsDungeonMaster ? Ui.IconButton(Glyph.Clear, Tr("Close this check"), () => this.game.SendAsync(new CloseCheck(check.Id))) : null), .. people]), 10);
     }
 
-    private Grid Line(LogEntry entry)
+    private Grid Line(LogEntry entry, string audience)
     {
         var isPrivate = PrivateMark.IsPrivate(entry);
         var words = entry.Kind == LogKind.Story ? entry.Text : Read(entry.Text);
@@ -139,7 +164,7 @@ public sealed partial class ActivityPanel : UserControl
             isPrivate ? PrivateMark.Label(this.game, entry) : null,
             entry.PictureId is null ? Ui.Rich(words, this.game.Open, 13) : this.PictureLine(entry),
             entry.Roll is { } roll ? Ui.Soft(Describe(roll), 11) : null,
-            Ui.Soft(this.Audience(entry), 10));
+            Ui.Soft(audience, 10));
         text = isPrivate ? PrivateMark.Frame(text) : text;
         var row = Ui.Columns("20,*", 8, Ui.Icon(GlyphFor(entry.Kind), 13, entry.Kind == LogKind.Discovery ? "AccentBrush" : "TextSoftBrush").Align(HorizontalAlignment.Left, VerticalAlignment.Top).Margin(0, 3), text);
         row.Padding = new Thickness(0, 5, 0, 5);
