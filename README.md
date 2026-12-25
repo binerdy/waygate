@@ -75,8 +75,11 @@ things over from another campaign.
 
 Enter any OpenAI-compatible endpoint under **Settings**, hosted or local (for example Ollama). Pictures can come from
 another provider with a key of its own, for example Google Gemini. The keys stay on your computer: encrypted on Windows,
-in a file only you can read elsewhere. Other AI apps can read the campaign and leave
-suggestions through a local MCP server, which you switch on under **Assistant**.
+in a file only you can read elsewhere.
+
+The Dungeon Master and every player have an **Assistant** of their own. It knows only what its owner may see, and it only
+suggests: a character, an answer to the Dungeon Master's comments, the next move in a battle. Nothing happens until you
+accept it. Other AI apps can do the same through a local MCP server, which you switch on under **Assistant**.
 
 ## Rule packs
 

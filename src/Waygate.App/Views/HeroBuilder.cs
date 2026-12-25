@@ -1,5 +1,6 @@
 ﻿using Waygate.App.Services;
 using Waygate.App.Toolkit;
+using Waygate.Core.Catalog;
 using Waygate.Core.Characters;
 using Waygate.Core.Rules;
 using Waygate.Core.Table;
@@ -174,7 +175,7 @@ public sealed partial class HeroBuilder : UserControl
 
         var buttons = chosen.Packages.Select(p =>
         {
-            var items = p.ItemIds.GroupBy(id => id).Select(g => (Item: this.Pack.FindItem(g.Key), Count: g.Count())).Where(i => i.Item is not null).Select(i => InventoryEditor.Carried(i.Item!, i.Count)).ToList();
+            var items = p.ItemIds.GroupBy(id => id).Select(g => (Item: this.Pack.FindItem(g.Key), Count: g.Count())).Where(i => i.Item is not null).Select(i => InventoryItem.Carried(i.Item!, i.Count)).ToList();
             return Ui.Button(p.Name, () => this.Edit(c => c with { Inventory = [.. c.Inventory.Where(i => i.ItemId is null || items.TrueForAll(n => n.ItemId != i.ItemId)), .. items] }, true), Glyph.Add)
                 .Tip(string.Join(", ", items.Select(i => i.Quantity > 1 ? $"{i.Quantity} × {i.Name}" : i.Name)));
         });
@@ -243,7 +244,8 @@ public sealed partial class HeroBuilder : UserControl
                 Ui.Text(comment.Text),
                 Ui.Columns("*,Auto", 8, Ui.Input(comment.Reply, t => Change(c => c with { Reply = t }), Tr("Your answer (optional)")), Ui.Tick(Tr("Done"), comment.IsResolved, on => Change(c => c with { IsResolved = on })))), 12, "PanelRaisedBrush");
         });
-        var section = Ui.Section(Tr("Your Dungeon Master says"), Ui.Column(8, lines));
+        var isOpen = !this.game.IsDungeonMaster && this.Hero.Comments.Any(c => !c.IsResolved);
+        var section = Ui.Section(Tr("Your Dungeon Master says"), Ui.Column(8, lines), isOpen ? Ui.Button(Tr("Settle with AI"), () => this.AskAssistantAsync(Tr("Settle the comments of my Dungeon Master and suggest the changes.")), Glyph.Bot) : null);
         section.BorderBrush = Ui.Brush("AccentBrush");
         return section;
     }
@@ -386,14 +388,13 @@ public sealed partial class HeroBuilder : UserControl
 
     private Border? Spells(CharacterSheet sheet)
     {
-        if (sheet.Class is not { SpellAbility: not null } chosen || this.Pack.Spells.Count == 0)
+        if (sheet.Class?.SpellAbility is null || this.Pack.Spells.Count == 0)
         {
             return null;
         }
 
         var cantrips = sheet.CantripChoices ?? 0;
         var known = sheet.SpellChoices;
-        var highest = sheet.Slots.Select(s => s.Level).DefaultIfEmpty(0).Max();
         var mine = this.Hero.SpellIds.Select(this.Pack.FindSpell).OfType<Spell>().OrderBy(s => s.Level).ThenBy(s => s.Name, StringComparer.CurrentCulture).ToList();
         var lines = mine.Select(s => (UIElement)Ui.Columns("70,*,Auto", 8, Ui.Soft(s.Level == 0 ? Tr("Cantrip") : Tr($"Level {s.Level}"), 12), Ui.Column(0, Ui.Text(s.Name), Prose.Folded(s.Text, 12)), Ui.IconButton(Glyph.Clear, Tr($"Forget {s.Name}"), () => this.Edit(c => c with { SpellIds = [.. c.SpellIds.Where(x => x != s.Id)] }, true))));
         bool Fits(Spell spell, IReadOnlyList<Spell> added)
@@ -405,7 +406,7 @@ public sealed partial class HeroBuilder : UserControl
         var limit = known is { } number ? Tr($"{mine.Count(s => s.Level > 0)} of {number} spells") : Tr($"{mine.Count(s => s.Level > 0)} spells");
         return Ui.Section(Tr($"Spells · {mine.Count(s => s.Level == 0)} of {cantrips} cantrips, {limit}"), Ui.Column(6, [.. lines, .. sheet.GrantedSpells.Select(s => Ui.Columns("70,*", 8, Ui.Soft(Tr("Always"), 12), Ui.Column(0, Ui.Text(s.Name), Prose.Folded(s.Text, 12))))]), Ui.Button(Tr("Learn spells"), async () =>
         {
-            var offered = this.Pack.Spells.Where(s => !this.Hero.SpellIds.Contains(s.Id) && (this.game.IsDungeonMaster || (s.Level <= highest && (s.Classes.Count == 0 || sheet.FeatureEffects.Any(e => e.LearnsFromAnyClass) || s.Classes.Contains(chosen.Id) || s.Classes.Contains(chosen.Name))))).OrderBy(s => s.Level).ThenBy(s => s.Name, StringComparer.CurrentCulture).ToList();
+            var offered = (this.game.IsDungeonMaster ? this.Pack.Spells : sheet.SpellOptions).Where(s => !this.Hero.SpellIds.Contains(s.Id)).OrderBy(s => s.Level).ThenBy(s => s.Name, StringComparer.CurrentCulture).ToList();
             var learned = await SearchDialog.ChooseManyAsync(Tr("Learn spells"), offered, s => s.Name, s => s.Level == 0 ? Tr("Cantrip") : Tr($"Level {s.Level}"), s => $"{s.CastingTime} · {s.Range} · {s.Duration}\n\n{s.Text}", Fits);
             if (learned.Count > 0)
             {
@@ -518,6 +519,7 @@ public sealed partial class HeroBuilder : UserControl
             Ui.Line(),
             Ui.Label(issues.Count == 0 ? Tr("Complete") : Tr("Still open")),
             .. issues.Select(i => Ui.Columns("16,*", 6, Ui.Text("•", brush: "AccentBrush"), Ui.Soft(Read(i), 12))),
+            this.game.IsDungeonMaster || issues.Count == 0 ? null : Ui.Button(Tr("Complete with AI"), () => this.AskAssistantAsync(Tr("What is still missing on my character? Suggest how to complete it.")), Glyph.Bot),
             this.game.IsDungeonMaster ? null : this.Submission(),
             this.game.IsDungeonMaster || this.Hero.Status != CharacterStatus.Draft ? null : Ui.Link(Tr("Choose another character"), () => _ = Ui.RunAsync(null, this.LeaveAsync)),
         ]);
@@ -539,6 +541,20 @@ public sealed partial class HeroBuilder : UserControl
             Toaster.Say(Tr("Your Dungeon Master will have a look."));
         }
     }, Glyph.Send), Ui.Soft(Tr("Changes are saved while you type. You may send it with open points; your Dungeon Master decides."), 12));
+
+    private async Task AskAssistantAsync(string question)
+    {
+        await this.draft.FlushAsync();
+        if (this.game.Assistant.IsRunning || !this.game.Services.Settings.Ai.IsChatReady)
+        {
+            this.game.Assistant.Question = question;
+            this.game.Open("assistant");
+            return;
+        }
+
+        this.game.Open("assistant");
+        await this.game.Assistant.AskAsync(this.game.OwnHeroes.Count > 1 ? $"{question} ({this.Hero.Name})" : question);
+    }
 
     private async Task ThenAsync(Command command)
     {

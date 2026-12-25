@@ -101,6 +101,7 @@ public sealed partial class CampaignView : UserControl
         new("journal", Tr("Journal"), Glyph.Notes, () => new JournalPage(this.game, this.selection)),
         new("graph", Tr("Connections"), Glyph.Graph, () => new GraphPage(this.game, this.selection, this.Show)),
         new("rules", Tr("Rules"), Glyph.Rules, () => new RulesPage(this.game)),
+        new("assistant", Tr("Assistant"), Glyph.Bot, () => new AssistantPage(this.game)),
         new("settings", Tr("Settings"), Glyph.Settings, () => new CampaignSettingsPage(this.game)),
     ];
 
@@ -112,7 +113,7 @@ public sealed partial class CampaignView : UserControl
         return Ui.Layers(Ui.Rows("Auto,Auto,*", 0, this.Header(), new InitiativeBar(this.game, () => this.PageId, this.Show), body), new PromptLayer(this.game));
     }
 
-    private int OpenProposals() => this.game.State.All<Proposal>().Count() + this.game.State.All<BattleProposal>().Count();
+    private int OpenProposals() => this.game.State.All<Proposal>().Count() + this.game.State.All<BattleProposal>().Count() + (this.game.Suggestions?.Open.Count ?? 0);
 
     private int Waiting() => this.game.State.All<Character>().Count(c => c.IsActive && (c.Status == CharacterStatus.Submitted || this.game.State.Get<HeroChange>(HeroChange.IdOf(c.Id)) is { IsWaiting: true }));
 
@@ -246,7 +247,11 @@ public sealed partial class CampaignView : UserControl
     private void Open(string id)
     {
         var state = this.game.State;
-        if (state.Get<CatalogEntry>(id) is not null)
+        if (this.pages.Exists(p => p.Id == id))
+        {
+            this.Show(id);
+        }
+        else if (state.Get<CatalogEntry>(id) is not null)
         {
             this.selection.EntryId = id;
             this.selection.Tab = JournalTab.Known;

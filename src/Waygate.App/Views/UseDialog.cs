@@ -9,12 +9,6 @@ namespace Waygate.App.Views;
 // Spells and features outside a battle.
 public static class UseDialog
 {
-    public static bool IsOffered(ActionDefinition action)
-    {
-        ArgumentNullException.ThrowIfNull(action);
-        return action is { IsForRests: false, GrantsAction: false, Trigger: null } && !action.IsAttack && (action.Healing is not null || action.Effect is not { EndsWithBattle: true });
-    }
-
     public static async Task UseAsync(GameContext game, CharacterSheet sheet, ActionDefinition action)
     {
         ArgumentNullException.ThrowIfNull(game);

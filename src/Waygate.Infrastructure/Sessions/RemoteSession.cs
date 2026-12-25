@@ -20,6 +20,7 @@ public sealed class RemoteSession : IGameSession
     private const string OutboxSetting = "outbox";
     private const string PackSetting = "pack";
     private const string ReadMarksSetting = "read-marks";
+    private const string McpTokenSetting = "mcp-token";
     private const string PackVersionSetting = "pack-version";
 
     private readonly CampaignStore cache;
@@ -78,6 +79,12 @@ public sealed class RemoteSession : IGameSession
     {
         get => this.cache.GetSetting(ReadMarksSetting);
         set => this.cache.SetSetting(ReadMarksSetting, value ?? string.Empty);
+    }
+
+    public string? McpToken
+    {
+        get => this.cache.GetSetting(McpTokenSetting);
+        set => this.cache.SetSetting(McpTokenSetting, value ?? string.Empty);
     }
 
     // Returns false when no address of the invitation answers; the session keeps trying in the background.

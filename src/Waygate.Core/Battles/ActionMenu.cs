@@ -16,6 +16,13 @@ public static class ActionMenu
         return !combatant.IsDown && !combatant.IsDead && !Helpless.Any(combatant.Has);
     }
 
+    // Works outside a battle as well.
+    public static bool IsForAdventures(ActionDefinition action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        return action is { IsForRests: false, GrantsAction: false, Trigger: null, IsAttack: false } && (action.Healing is not null || action.Effect is not { EndsWithBattle: true });
+    }
+
     // With the sheet of a hero, actions without a slot or a use left are refused as well.
     public static IReadOnlyList<ActionOption> For(Battle battle, GameMap? map, Combatant combatant, CharacterSheet? sheet = null)
     {

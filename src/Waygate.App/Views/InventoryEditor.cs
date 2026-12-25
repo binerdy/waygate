@@ -22,8 +22,6 @@ public sealed partial class InventoryEditor : UserControl
         this.Render();
     }
 
-    public static InventoryItem Carried(Item item, int quantity = 1) => new() { ItemId = item.Id, Name = item.Name, Quantity = quantity, IsEquipped = item.Weapon is not null || item.Armor is not null };
-
     private void Set(IReadOnlyList<InventoryItem> next, bool rebuilds = true)
     {
         this.items = next;
@@ -102,7 +100,7 @@ public sealed partial class InventoryEditor : UserControl
         var added = await SearchDialog.ChooseManyAsync<Item>(Tr("Add items"), this.game.Pack.Items, i => i.Name, i => $"{i.Category} {i.Cost}".Trim(), i => i.Text);
         if (added.Count > 0)
         {
-            this.Set([.. this.items, .. added.Select(i => Carried(i))]);
+            this.Set([.. this.items, .. added.Select(i => InventoryItem.Carried(i))]);
         }
     }
 }

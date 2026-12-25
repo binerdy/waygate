@@ -17,7 +17,7 @@ namespace Waygate.ApiTests;
 
 public sealed class AiTests
 {
-    private static readonly string[] ReadingTools = ["search_catalog", "read_entry", "list_connections", "list_heroes", "read_recent_log", "list_battles", "search_rules"];
+    private static readonly string[] ReadingTools = ["search_catalog", "read_entry", "list_connections", "list_heroes", "read_recent_log", "list_battles", "search_rules", "read_notes"];
 
     [Fact]
     public async Task ReadingAnEntryShowsBothDirections()
@@ -409,7 +409,7 @@ public sealed class AiTests
     public async Task ExternalAssistantsUseTheSameTools()
     {
         await using var campaign = await AiCampaign.CreateAsync();
-        await using var host = await McpHost.StartAsync(campaign.Session, 0);
+        await using var host = await McpHost.StartAsync(campaign.Session, port: 0);
         await using var client = await McpClient.CreateAsync(new HttpClientTransport(new HttpClientTransportOptions { Endpoint = host.Address, AdditionalHeaders = new Dictionary<string, string> { ["Authorization"] = $"Bearer {host.Token}" } }));
 
         var tools = await client.ListToolsAsync();
@@ -434,7 +434,7 @@ public sealed class AiTests
     public async Task TheMcpServerRefusesStrangers(bool hasToken, string? hostName, string? origin, HttpStatusCode expected)
     {
         await using var campaign = await AiCampaign.CreateAsync();
-        await using var host = await McpHost.StartAsync(campaign.Session, 0);
+        await using var host = await McpHost.StartAsync(campaign.Session, port: 0);
         using var http = new HttpClient();
         using var request = new HttpRequestMessage(HttpMethod.Post, host.Address)
         {
@@ -460,14 +460,14 @@ public sealed class AiTests
         await using var campaign = await AiCampaign.CreateAsync();
         await using var other = await AiCampaign.CreateAsync();
         string token;
-        await using (var first = await McpHost.StartAsync(campaign.Session, 0))
+        await using (var first = await McpHost.StartAsync(campaign.Session, port: 0))
         {
             token = first.Token;
         }
 
         await campaign.ReopenAsync();
-        await using var again = await McpHost.StartAsync(campaign.Session, 0);
-        await using var foreign = await McpHost.StartAsync(other.Session, 0);
+        await using var again = await McpHost.StartAsync(campaign.Session, port: 0);
+        await using var foreign = await McpHost.StartAsync(other.Session, port: 0);
 
         Assert.Equal(token, again.Token);
         Assert.NotEqual(token, foreign.Token);

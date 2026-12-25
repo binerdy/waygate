@@ -44,6 +44,13 @@ internal sealed class AssistantConversation(Kernel kernel, string instructions, 
         return line.Length <= MaxSummary ? line : $"{line[..MaxSummary]}…";
     }
 
+    // Semantic Kernel turns every argument into text, and "True" is no valid JSON.
+    private static object? Restore(AIFunction function, string name, object? value)
+    {
+        var type = function.UnderlyingMethod?.GetParameters().FirstOrDefault(p => p.Name == name)?.ParameterType;
+        return (type == typeof(bool) || type == typeof(bool?)) && bool.TryParse(value as string, out var isOn) ? isOn : value;
+    }
+
     private void Finish(string text)
     {
         if (string.IsNullOrWhiteSpace(text))
@@ -111,7 +118,7 @@ internal sealed class AssistantConversation(Kernel kernel, string instructions, 
         try
         {
             // Models send null for parameters they leave out, which numbers cannot take.
-            var arguments = new AIFunctionArguments((call.Arguments ?? []).Where(a => a.Value is not null).ToDictionary());
+            var arguments = new AIFunctionArguments((call.Arguments ?? []).Where(a => a.Value is not null).ToDictionary(a => a.Key, a => Restore(function, a.Key, a.Value)));
             var result = await function.InvokeAsync(arguments, cancellationToken) as string ?? string.Empty;
             return result.Length <= MaxResult ? result : $"{result[..MaxResult]}…";
         }

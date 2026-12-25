@@ -10,7 +10,7 @@ namespace Waygate.Infrastructure.Hosting;
 // Knows who sits at the table and sends each of them only what PlayerView allows.
 public sealed class TableService : IDisposable
 {
-    private static readonly HashSet<Type> PlayerCommands =
+    internal static readonly HashSet<Type> PlayerCommands =
     [
         typeof(ChooseDiceSkin), typeof(ChooseAvatar), typeof(ClaimCharacter), typeof(RollAbilityScores), typeof(SaveCharacter), typeof(SubmitCharacter), typeof(SaveHeroChange), typeof(DropHeroChange), typeof(RollHitPoints), typeof(TrackCharacter), typeof(UseAbility), typeof(HandOver), typeof(LeaveCharacter),
         typeof(RollCheck), typeof(TurnCheck), typeof(SuggestWay), typeof(RollDice), typeof(SaveNote), typeof(RemoveNote), typeof(RollInitiative), typeof(MoveCombatant), typeof(UseAction), typeof(AnswerReaction), typeof(RollDeathSave), typeof(EndTurn),

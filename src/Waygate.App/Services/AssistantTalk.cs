@@ -57,7 +57,7 @@ public sealed class AssistantTalk(GameContext game) : IAsyncDisposable
 
         if (this.assistant is null || this.used != settings)
         {
-            this.assistant = new CampaignAssistant(game.Session, settings);
+            this.assistant = new CampaignAssistant(game.Session, settings, suggestions: game.Suggestions);
             this.used = settings;
         }
 

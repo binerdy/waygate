@@ -177,7 +177,7 @@ public sealed partial class HeroSheet : UserControl
         return Ui.Section(Tr("What you can do"), Ui.Column(2, sheet.Actions.Select(a => Ui.Columns("*,Auto", 8,
             Describe(a),
             Ui.Row(2,
-                UseDialog.IsOffered(a) ? this.UseButton(sheet, a) : null,
+                ActionMenu.IsForAdventures(a) ? this.UseButton(sheet, a) : null,
                 a.AttackBonus is { } bonus ? Ui.Button(Tr("Attack"), () => this.RollAsync(a.Name, bonus)) : null,
                 a.Damage.Count > 0 ? Ui.Button(Tr("Damage"), () => this.game.SendAsync(new RollDice(string.Join('+', a.Damage.Select(d => d.Dice)), $"{a.Name} damage", hero.Id))) : null)).Margin(0, 3, 0, 3))));
     }

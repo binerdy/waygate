@@ -1,7 +1,6 @@
 ﻿using Waygate.App.Services;
 using Waygate.App.Toolkit;
 using Waygate.Infrastructure.Ai;
-using Waygate.Infrastructure.Sessions;
 using Windows.ApplicationModel.DataTransfer;
 
 namespace Waygate.App.Views;
@@ -28,7 +27,7 @@ public sealed partial class McpCard : UserControl
         }
     }
 
-    private static async Task StartAsync(IGameSession session) => host = await McpHost.StartAsync(session);
+    private static async Task StartAsync(GameContext game) => host = await McpHost.StartAsync(game.Session, game.Suggestions);
 
     private static TextBlock Selectable(string text)
     {
@@ -39,10 +38,13 @@ public sealed partial class McpCard : UserControl
 
     private void Render()
     {
+        var about = this.game.IsDungeonMaster
+            ? Tr("Other AI apps on this computer can read your campaign and leave suggestions through the Model Context Protocol (MCP).")
+            : Tr("Other AI apps on this computer can read what you know, your character and your notes, and leave suggestions through the Model Context Protocol (MCP).");
         var body = host is null
-            ? Ui.Column(10, Ui.Soft(Tr("Other AI apps on this computer can read your campaign and leave suggestions through the Model Context Protocol (MCP).")), Ui.Button(Tr("Allow it"), async () =>
+            ? Ui.Column(10, Ui.Soft(about), Ui.Button(Tr("Allow it"), async () =>
             {
-                await StartAsync(this.game.Session);
+                await StartAsync(this.game);
                 this.Render();
             }, Glyph.Link))
             : Ui.Column(8,

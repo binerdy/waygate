@@ -8,7 +8,7 @@ namespace Waygate.ApiTests.Support;
 // Reads the source to find every wording people get to see.
 internal static class SourceWords
 {
-    private static readonly string[] Speakers = ["RuleException", "UnreadableFileException", "Log", "Say", "Throw", "AddIf", "Rejected", "Refused", "SubmitResponse", "Failed"];
+    private static readonly string[] Speakers = ["RuleException", "UnreadableFileException", "Log", "Say", "Throw", "AddIf", "Rejected", "Refused", "SubmitResponse", "Failed", "Suggest"];
 
     private static readonly string[] SpeakingFiles = ["ActionDefinition.cs", "ActionMenu.cs", "BasicActions.cs", "VersionNotice.cs", "AiErrors.cs", "WaygateYaml.cs"];
 

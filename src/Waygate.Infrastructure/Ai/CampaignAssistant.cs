@@ -9,11 +9,11 @@ using Waygate.Infrastructure.Sessions;
 
 namespace Waygate.Infrastructure.Ai;
 
-public sealed class CampaignAssistant(IGameSession session, AiSettings settings, HttpClient? httpClient = null)
+public sealed class CampaignAssistant(IGameSession session, AiSettings settings, HttpClient? httpClient = null, SuggestionBox? suggestions = null)
 {
     private const int MaxHistory = 60;
 
-    private readonly CampaignTools tools = new(session);
+    private readonly CampaignTools tools = new(session, suggestions);
     private readonly ChatHistory history = [];
     private int isAnswering;
 

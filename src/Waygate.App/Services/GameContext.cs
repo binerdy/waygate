@@ -7,6 +7,7 @@ using Waygate.Core.Catalog;
 using Waygate.Core.Characters;
 using Waygate.Core.Rules;
 using Waygate.Core.Table;
+using Waygate.Infrastructure.Ai;
 using Waygate.Infrastructure.Sessions;
 
 namespace Waygate.App.Services;
@@ -43,6 +44,8 @@ public sealed class GameContext : IAsyncDisposable
         {
             remote.Refused += this.OnRefused;
             this.Marks = new ReadMarks(this, remote);
+            this.Suggestions = new SuggestionBox();
+            this.Suggestions.Changed += this.OnSessionChanged;
         }
     }
 
@@ -66,6 +69,9 @@ public sealed class GameContext : IAsyncDisposable
 
     // Only for players; the Dungeon Master knows everything anyway.
     public ReadMarks? Marks { get; }
+
+    // Only for players; what is suggested to the Dungeon Master is part of the campaign.
+    public SuggestionBox? Suggestions { get; }
 
     // Follows the session, but waits for a die to land before showing what it caused.
     public CampaignState State { get; private set; }
@@ -176,6 +182,7 @@ public sealed class GameContext : IAsyncDisposable
             this.State = this.Session.State;
         }
 
+        this.Suggestions?.Tidy(this.Session.State);
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
 

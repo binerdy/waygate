@@ -19,7 +19,8 @@ public sealed partial class ChangePanel : UserControl
         this.Content = new Live(game, () => LiveKey.Of(game.State.Get<Character>(heroId), game.State.Get<HeroChange>(HeroChange.IdOf(heroId))), this.Render);
     }
 
-    public static StackPanel List(GameContext game, IReadOnlyList<HeroDifference> differences) => Ui.Column(10, differences.Select(d => (UIElement)Ui.Columns("170,*", 12, Ui.Soft(Tr(d.Field)), Show(game, d))));
+    public static StackPanel List(GameContext game, IReadOnlyList<HeroDifference> differences, bool isNarrow = false) =>
+        Ui.Column(10, differences.Select(d => isNarrow ? Ui.Column(2, Ui.Soft(Tr(d.Field), 12), Show(game, d)) : (UIElement)Ui.Columns("170,*", 12, Ui.Soft(Tr(d.Field)), Show(game, d))));
 
     private static UIElement Show(GameContext game, HeroDifference difference)
     {

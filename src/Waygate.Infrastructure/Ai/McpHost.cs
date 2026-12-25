@@ -1,5 +1,6 @@
 ﻿using System.Net;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Connections;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
@@ -17,6 +18,7 @@ namespace Waygate.Infrastructure.Ai;
 public sealed class McpHost : IAsyncDisposable
 {
     public const int DefaultPort = 5231;
+    private const int MostPorts = 10;
     private const string Path = "/mcp";
     private const string TokenSetting = "mcp-token";
     private const string Scheme = "Bearer ";
@@ -34,7 +36,32 @@ public sealed class McpHost : IAsyncDisposable
 
     public string Token { get; }
 
-    public static async Task<McpHost> StartAsync(IGameSession session, int port = DefaultPort, CancellationToken cancellationToken = default)
+    // Two campaigns on one computer cannot share a port, so the next free one is taken.
+    public static async Task<McpHost> StartAsync(IGameSession session, SuggestionBox? suggestions = null, int port = DefaultPort, CancellationToken cancellationToken = default)
+    {
+        for (var next = port; next < port + MostPorts; next++)
+        {
+            try
+            {
+                return await ListenAsync(session, suggestions, next, cancellationToken);
+            }
+            catch (IOException exception) when (exception.InnerException is AddressInUseException)
+            {
+                // The next round tries another one.
+            }
+        }
+
+        return await ListenAsync(session, suggestions, 0, cancellationToken);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+        await this.application.StopAsync(timeout.Token);
+        await this.application.DisposeAsync();
+    }
+
+    private static async Task<McpHost> ListenAsync(IGameSession session, SuggestionBox? suggestions, int port, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(session);
         var token = TokenFor(session);
@@ -53,7 +80,7 @@ public sealed class McpHost : IAsyncDisposable
                 o.ServerInstructions = AssistantPrompts.System(session);
             })
             .WithHttpTransport()
-            .WithTools(new CampaignTools(session).Functions.Select(f => McpServerTool.Create(f, new McpServerToolCreateOptions { ReadOnly = CampaignTools.IsReadOnly(f), Destructive = false, OpenWorld = false })));
+            .WithTools(new CampaignTools(session, suggestions).Functions.Select(f => McpServerTool.Create(f, new McpServerToolCreateOptions { ReadOnly = CampaignTools.IsReadOnly(f), Destructive = false, OpenWorld = false })));
         var application = builder.Build();
         application.Use((context, next) => GuardAsync(context, next, tokenHash));
         application.MapMcp(Path);
@@ -71,27 +98,29 @@ public sealed class McpHost : IAsyncDisposable
         return new McpHost(application, new Uri(new Uri(address, UriKind.Absolute), Path), token);
     }
 
-    public async ValueTask DisposeAsync()
-    {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
-        await this.application.StopAsync(timeout.Token);
-        await this.application.DisposeAsync();
-    }
-
     private static string TokenFor(IGameSession session)
     {
-        if (session is not CampaignSession campaign)
+        var known = session switch
         {
-            return Secrets.New();
-        }
-
-        if (campaign.Store.GetSetting(TokenSetting) is { Length: > 0 } known)
+            CampaignSession campaign => campaign.Store.GetSetting(TokenSetting),
+            RemoteSession remote => remote.McpToken,
+            _ => null,
+        };
+        if (known is { Length: > 0 })
         {
             return known;
         }
 
         var created = Secrets.New();
-        campaign.Store.SetSetting(TokenSetting, created);
+        if (session is CampaignSession own)
+        {
+            own.Store.SetSetting(TokenSetting, created);
+        }
+        else if (session is RemoteSession joined)
+        {
+            joined.McpToken = created;
+        }
+
         return created;
     }
 

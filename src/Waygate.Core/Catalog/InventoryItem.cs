@@ -19,5 +19,11 @@ public sealed record InventoryItem
     // What it can do beyond the rules, given to it by the Dungeon Master.
     public IReadOnlyList<ActionDefinition> Powers { get; init; } = [];
 
+    public static InventoryItem Carried(Item item, int quantity = 1)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return new InventoryItem { ItemId = item.Id, Name = item.Name, Quantity = quantity, IsEquipped = item.Weapon is not null || item.Armor is not null };
+    }
+
     public bool Is(string id) => this.ItemId == id || this.Id == id;
 }

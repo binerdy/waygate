@@ -24,21 +24,12 @@ public sealed partial class AssistantPage : UserControl
         this.game = game;
         this.assistant = game.Assistant;
         this.scroll = Ui.Scroll(this.talk);
-        this.input = Ui.Input(this.assistant.Question, t => this.assistant.Question = t, Tr("Ask about your campaign…"), true);
-        string[] ideas =
-        [
-            Tr("Suggest three hooks for our next session, based on what is still open."),
-            Tr("Invent an innkeeper with a secret who fits into this world."),
-            Tr("Which people have no connection to anything yet? Suggest links."),
-            Tr("Prepare a moderate battle for our party that fits the current story."),
-        ];
-        this.hints = Ui.Flow(6, ideas.Select(i => Ui.Button(i, () => this.input.Text = i)));
+        this.input = Ui.Input(this.assistant.Question, t => this.assistant.Question = t, game.IsDungeonMaster ? Tr("Ask about your campaign…") : Tr("Ask about your character, the rules or your turn…"), true);
+        this.hints = Ui.Flow(6, (game.IsDungeonMaster ? IdeasForDungeonMasters() : IdeasForPlayers()).Select(i => Ui.Button(i, () => this.input.Text = i)));
         var chat = Ui.Rows("Auto,*,Auto,Auto", 12, Ui.Title(Tr("Assistant")), this.scroll, this.hints, Ui.Columns("*,Auto", 8, this.input, this.send));
-        var proposals = new Live(game, () => LiveKey.Of(game.State.All<Proposal>(), game.State.All<BattleProposal>()), this.Proposals);
+        var proposals = new Live(game, () => LiveKey.Of(game.State.All<Proposal>(), game.State.All<BattleProposal>(), game.Suggestions?.Open), this.Proposals);
         this.Content = Ui.Columns("*,360", 24, chat, Ui.Scroll(Ui.Column(16, proposals, new McpCard(game)))).Margin(24, 24, 24, 24);
-        this.talk.Children.Add(Ui.Soft(game.Services.Settings.Ai.IsChatReady
-            ? Tr("I know your catalog, its connections, the characters and the rules. I only suggest; nothing changes until you accept it.")
-            : Tr("Enter an endpoint and a model under Settings first. A local model through Ollama works too.")));
+        this.talk.Children.Add(Ui.Soft(this.Greeting()));
         this.Loaded += (_, _) =>
         {
             this.assistant.Changed += this.OnTalked;
@@ -51,6 +42,34 @@ public sealed partial class AssistantPage : UserControl
             this.assistant.IsWatched = false;
         };
         this.Show();
+    }
+
+    private static string[] IdeasForDungeonMasters() =>
+    [
+        Tr("Suggest three hooks for our next session, based on what is still open."),
+        Tr("Invent an innkeeper with a secret who fits into this world."),
+        Tr("Which people have no connection to anything yet? Suggest links."),
+        Tr("Prepare a moderate battle for our party that fits the current story."),
+    ];
+
+    private static string[] IdeasForPlayers() =>
+    [
+        Tr("What is still missing on my character? Suggest how to complete it."),
+        Tr("Settle the comments of my Dungeon Master and suggest the changes."),
+        Tr("What can I do right now, and what would you do?"),
+        Tr("Write a note about what we found out so far."),
+    ];
+
+    private string Greeting()
+    {
+        if (!this.game.Services.Settings.Ai.IsChatReady)
+        {
+            return Tr("Enter an endpoint and a model under Settings first. A local model through Ollama works too.");
+        }
+
+        return this.game.IsDungeonMaster
+            ? Tr("I know your catalog, its connections, the characters and the rules. I only suggest; nothing changes until you accept it.")
+            : Tr("I know your character, your notes, the rules and what your character knows, and nothing beyond that. I only suggest; nothing happens until you accept it.");
     }
 
     private async Task AskAsync()
@@ -106,8 +125,10 @@ public sealed partial class AssistantPage : UserControl
         [
             .. this.game.State.All<Proposal>().OrderBy(p => p.At).Select(this.ProposalCard),
             .. this.game.State.All<BattleProposal>().OrderBy(p => p.At).Select(this.BattleCard),
+            .. this.game.Suggestions is { } box ? box.Open.Select(s => SuggestionCard.Build(this.game, box, s)) : [],
         ];
-        return Ui.Section(Tr("Suggestions"), open.Count == 0 ? Ui.Soft(Tr("When the assistant suggests something new for your world, it waits here for your decision.")) : Ui.Column(12, open));
+        var nothing = this.game.IsDungeonMaster ? Tr("When the assistant suggests something new for your world, it waits here for your decision.") : Tr("When the assistant prepares something for you, it waits here for your decision.");
+        return Ui.Section(Tr("Suggestions"), open.Count == 0 ? Ui.Soft(nothing) : Ui.Column(12, open));
     }
 
     private Border BattleCard(BattleProposal proposal)
