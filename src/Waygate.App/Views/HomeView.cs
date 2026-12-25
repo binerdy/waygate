@@ -155,7 +155,7 @@ public sealed partial class HomeView : UserControl
 
     private async Task JoinAsync()
     {
-        if (await Ask.TextAsync(Tr("Join a campaign"), Tr("waygate:…"), yes: Tr("Join"), isMultiline: true) is { } text)
+        if (await Ask.TextAsync(Tr("Join a campaign"), Tr("waygate:…"), yes: Tr("Join"), isMultiline: true, isValid: t => Invitation.TryParse(t, out _), problem: Tr("There is no whole invitation in this text. Copy the message once more, down to its last letter.")) is { } text)
         {
             await this.open(this.services.Campaigns.Join(text, this.services.Identity));
         }

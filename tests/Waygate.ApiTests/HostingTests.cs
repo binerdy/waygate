@@ -203,7 +203,7 @@ public sealed class HostingTests
     {
         var invitation = new Invitation("Café \"Zur Krähe\"", ["http://192.168.1.5:5230", "https://a-b.trycloudflare.com"], "s3cret");
 
-        Assert.True(Invitation.TryParse($"  {invitation}\r\n", out var parsed));
+        Assert.True(Invitation.TryParse($"Come and play:\r\n{invitation}\r\nSee you!", out var parsed));
         Assert.Equal(invitation.CampaignName, parsed.CampaignName);
         Assert.Equal(invitation.Addresses, parsed.Addresses);
         Assert.False(Invitation.TryParse("waygate:abc", out _));

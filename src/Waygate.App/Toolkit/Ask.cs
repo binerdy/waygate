@@ -9,11 +9,18 @@ public static class Ask
     public static async Task<bool> ConfirmAsync(string title, string text, string? yes = null) =>
         await ShowAsync(title, Ui.Text(text), yes ?? Tr("Yes"));
 
-    public static async Task<string?> TextAsync(string title, string placeholder = "", string text = "", string? yes = null, bool isMultiline = false)
+    public static async Task<string?> TextAsync(string title, string placeholder = "", string text = "", string? yes = null, bool isMultiline = false, Func<string, bool>? isValid = null, string problem = "")
     {
         var typed = text;
-        var box = Ui.Input(text, t => typed = t, placeholder, isMultiline).At(width: 420);
-        return await ShowAsync(title, box, yes ?? Tr("OK")) && typed.Trim().Length > 0 ? typed.Trim() : null;
+        var hint = Ui.Text(problem);
+        hint.Visibility = Visibility.Collapsed;
+        var dialog = Dialog(title, Ui.Column(8, Ui.Input(text, t => typed = t, placeholder, isMultiline), hint).At(width: 420), yes ?? Tr("OK"), Tr("Cancel"));
+        dialog.PrimaryButtonClick += (_, click) =>
+        {
+            click.Cancel = isValid?.Invoke(typed) == false;
+            hint.Visibility = click.Cancel ? Visibility.Visible : Visibility.Collapsed;
+        };
+        return await dialog.ShowAsync() == ContentDialogResult.Primary && typed.Trim().Length > 0 ? typed.Trim() : null;
     }
 
     public static async Task<bool> ShowAsync(string title, UIElement content, string? yes = "OK", string? no = null)
