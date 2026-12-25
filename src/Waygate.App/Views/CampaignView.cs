@@ -36,7 +36,7 @@ public sealed partial class CampaignView : UserControl
         game.Opened += this.OnOpened;
         game.Changed += this.OnChanged;
         this.Content = new Live(game, () => LiveKey.Of(this.HasSeat, this.IsWaiting), () => this.HasSeat ? this.Layout() : new LobbyView(game, this.LeaveAsync));
-        this.hasArrived = game.IsDungeonMaster || pageId is not null;
+        this.hasArrived = game.IsDungeonMaster || (pageId is not null && game.Hero is not null);
         this.Show(this.PageId);
         this.Arrive();
         this.SizeChanged += (_, e) =>

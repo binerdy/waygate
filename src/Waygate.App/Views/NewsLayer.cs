@@ -57,7 +57,7 @@ public sealed partial class NewsLayer : UserControl
         if (!current.Equals(this.seen))
         {
             this.seen = current;
-            this.showsScene = this.Scene.Kind != SceneKind.Nothing;
+            this.showsScene = this.Scene.Kind is SceneKind.Picture or SceneKind.Map;
             isChanged = true;
         }
 
@@ -108,9 +108,8 @@ public sealed partial class NewsLayer : UserControl
             _ => null,
         };
         var caption = this.Scene.Caption;
-        var title = this.Scene.Kind == SceneKind.Battle ? Tr("A battle begins!") : Tr("Your Dungeon Master shows something");
         return Card("AccentBrush", Ui.Column(12,
-            Ui.Columns("*,Auto", 8, Ui.Text(title, 14, "AccentBrush", true), this.CloseButton(() => this.showsScene = false)),
+            Ui.Columns("*,Auto", 8, Ui.Text(Tr("Your Dungeon Master shows something"), 14, "AccentBrush", true), this.CloseButton(() => this.showsScene = false)),
             pictureId is null ? null : PictureDialog.Opener(this.game, pictureId, caption, 240),
             caption.Length > 0 ? Ui.Rich(caption, this.game.Open, 15) : null,
             Ui.Primary(Tr("Go to the table"), this.LeaveForTableAsync, Glyph.Table)));

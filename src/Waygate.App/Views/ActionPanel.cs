@@ -173,7 +173,7 @@ public sealed partial class ActionPanel : UserControl
         button.Padding = new Thickness(11, 5, 11, 6);
         button.BorderBrush = Ui.Brush(isSelected ? "AccentBrush" : "LineBrush");
         var about = Describe(chosen);
-        button.PointerEntered += (_, _) => this.Whisper(about.Length > 0 ? $"{name}: {about}" : name);
+        button.PointerEntered += (_, _) => this.Whisper(isSelected ? null : string.Join(": ", new[] { name, about }.Where(p => p.Length > 0)));
         button.PointerExited += (_, _) => this.Whisper(null);
         return button.Tip(string.Join("\n", new[] { name, reason.Length > 0 ? Tr($"Not now: {reason}") : string.Empty, about }.Where(t => t.Length > 0)));
     }

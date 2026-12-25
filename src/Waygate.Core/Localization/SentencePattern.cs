@@ -17,7 +17,11 @@ internal sealed partial class SentencePattern
         var at = 0;
         foreach (Match hole in Hole().Matches(sentence))
         {
-            pattern.Append(Regex.Escape(sentence[at..hole.Index])).Append(hole.Groups["number"].Success ? @"(-?[\d.,]+)" : "(.+?)");
+            var before = sentence[at..hole.Index];
+
+            // Names may end in brackets of their own: "Take the Word (Recharge 5–6) (Wisdom 16)".
+            var words = before.EndsWith('(', StringComparison.Ordinal) ? "([^()]+?)" : "(.+?)";
+            pattern.Append(Regex.Escape(before)).Append(hole.Groups["number"].Success ? @"(-?[\d.,]+)" : words);
             this.order.Add(int.Parse(hole.Groups["index"].Value, CultureInfo.InvariantCulture));
             this.Weight -= hole.Groups["number"].Success ? 0 : 1;
             at = hole.Index + hole.Length;

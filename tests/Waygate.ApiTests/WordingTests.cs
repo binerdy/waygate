@@ -58,6 +58,7 @@ public sealed partial class WordingTests
     [InlineData("Ilva is now poisoned, prone.", "Ilva ist jetzt vergiftet, liegend.")]
     [InlineData("Ilva: Dexterity check 17 – Success (physical die)", "Ilva: Geschicklichkeit-Probe 17 – Erfolg (echter Würfel)")]
     [InlineData("Strength check: Ilva 15, Bram 9", "Stärke-Probe: Ilva 15, Bram 9")]
+    [InlineData("Ilva resists Dark Whisper (Recharge 5–6) (Wisdom 16 against 11).", "Ilva widersteht Dark Whisper (Recharge 5–6) (Weisheit 16 gegen 11).")]
     [InlineData("Ilva finishes a long rest.", "Ilva beendet eine lange Rast.")]
     [InlineData("Fireball: action already used.", "Fireball: Aktion schon verbraucht.")]
     [InlineData("The old mill burns.", "The old mill burns.")]

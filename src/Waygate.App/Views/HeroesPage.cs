@@ -92,7 +92,7 @@ public sealed partial class HeroesPage : UserControl
         var slots = string.Join("  ", sheet.Slots.Select(s => $"L{s.Level} {s.Left}/{s.Maximum}"));
         var worn = string.Join(", ", hero.Inventory.Where(i => i.IsEquipped).Select(i => i.Name));
         var health = isReady ? Vitals(hero, sheet, slots) : Progress(hero);
-        var things = hero.Inventory.Count == 1 ? Tr("One thing") : Tr($"{hero.Inventory.Count} things");
+        var things = hero.Inventory.Count switch { 0 => string.Empty, 1 => Tr("One thing"), var many => Tr($"{many} things") };
         var info = Ui.Column(3, hero.Conditions.Count > 0 ? Ui.Text(string.Join(", ", hero.Conditions.Select(c => Tr(sheet.Pack.Conditions.FirstOrDefault(r => r.Id == c)?.Name ?? c))), 13, "DangerBrush") : null, Ui.Soft(worn.Length > 0 ? worn : things, 12));
         var menu = Ui.IconButton(Glyph.More, Tr("More"), () => { });
         menu.Flyout = this.Menu(hero);
