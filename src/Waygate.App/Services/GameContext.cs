@@ -29,6 +29,7 @@ public sealed class GameContext : IAsyncDisposable
         this.Services = services;
         this.Session = session;
         this.State = session.State;
+        this.Assistant = new AssistantTalk(this);
         session.Changed += this.OnSessionChanged;
         session.Signalled += this.OnSignalled;
         if (session is CampaignSession own)
@@ -57,6 +58,8 @@ public sealed class GameContext : IAsyncDisposable
     public HashSet<Func<Task>> Unsaved { get; } = [];
 
     public HostingService? Hosting { get; }
+
+    public AssistantTalk Assistant { get; }
 
     // Only for players; the Dungeon Master knows everything anyway.
     public ReadMarks? Marks { get; }
@@ -175,6 +178,7 @@ public sealed class GameContext : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        await this.Assistant.DisposeAsync();
         foreach (var save in this.Unsaved.ToList())
         {
             await save();
@@ -195,6 +199,14 @@ public sealed class GameContext : IAsyncDisposable
         await this.Session.DisposeAsync();
     }
 
+    internal static async Task<ImageSource?> DecodeAsync(byte[] bytes)
+    {
+        using var stream = new MemoryStream(bytes);
+        var image = new BitmapImage();
+        await image.SetSourceAsync(stream.AsRandomAccessStream());
+        return image;
+    }
+
     private static async Task<ImageSource?> RememberAsync(Dictionary<string, Task<ImageSource?>> known, string id, Func<Task<ImageSource?>> load)
     {
         if (!known.TryGetValue(id, out var loading) || loading.IsFaulted || (loading.IsCompletedSuccessfully && await loading is null))
@@ -204,14 +216,6 @@ public sealed class GameContext : IAsyncDisposable
         }
 
         return await loading;
-    }
-
-    private static async Task<ImageSource?> DecodeAsync(byte[] bytes)
-    {
-        using var stream = new MemoryStream(bytes);
-        var image = new BitmapImage();
-        await image.SetSourceAsync(stream.AsRandomAccessStream());
-        return image;
     }
 
     private async Task<byte[]?> LoadAsync(string id) => (await this.Session.GetPictureAsync(id))?.Bytes;

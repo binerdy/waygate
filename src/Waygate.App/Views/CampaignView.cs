@@ -105,7 +105,7 @@ public sealed partial class CampaignView : UserControl
 
     private Grid Layout()
     {
-        var rail = new Live(this.game, () => LiveKey.Of(this.PageId, this.isNarrow, this.game.State.All<Member>().Count(m => !m.IsApproved), this.Waiting(), this.OpenProposals(), this.BadgeFor("hero"), this.BadgeFor("journal"), this.BadgeFor("graph")), this.Rail);
+        var rail = new Live(this.game, () => LiveKey.Of(this.PageId, this.isNarrow, this.game.State.All<Member>().Count(m => !m.IsApproved), this.Waiting(), this.OpenProposals(), this.game.Assistant.IsRunning, this.game.Assistant.HasNews, this.BadgeFor("hero"), this.BadgeFor("journal"), this.BadgeFor("graph")), this.Rail);
         var activity = new Live(this.game, () => LiveKey.Of(this.ShowsActivity), () => this.ShowsActivity ? new ActivityPanel(this.game).At(width: 320) : new Border());
         var body = Ui.Columns("Auto,*,Auto", 0, rail, Ui.Layers(this.shade, this.page, this.game.IsDungeonMaster ? null : new NewsLayer(this.game, () => this.PageId == "table", () => this.Show("table"))), activity);
         return Ui.Layers(Ui.Rows("Auto,Auto,*", 0, this.Header(), new InitiativeBar(this.game, () => this.PageId, this.Show), body), new PromptLayer(this.game));
@@ -178,7 +178,12 @@ public sealed partial class CampaignView : UserControl
         var icon = Ui.Icon(definition.Glyph, 17, isOpen ? "AccentBrush" : "TextSoftBrush");
         var label = Ui.Text(definition.Title, 14, isOpen ? "TextBrush" : "TextSoftBrush", isOpen, false);
         var count = this.BadgeFor(definition.Id);
-        var badge = count > 0 ? Badge(count) : null;
+        FrameworkElement? badge = count > 0 ? Badge(count) : null;
+        if (definition.Id == "assistant" && this.game.Assistant.IsRunning)
+        {
+            badge = new ProgressRing { Width = 16, Height = 16, IsActive = true };
+        }
+
         Panel content = this.isNarrow
             ? Ui.Column(2, icon, badge?.Margin(0))
             : Ui.Columns("22,*,Auto", 0, icon, label.Margin(10), badge);
@@ -192,7 +197,7 @@ public sealed partial class CampaignView : UserControl
         "players" => this.game.State.All<Member>().Count(m => !m.IsApproved),
         "heroes" => this.Waiting(),
         "hero" when this.game.Hero is { } hero && this.game.State.Get<HeroChange>(HeroChange.IdOf(hero.Id)) is { Status: CharacterStatus.ChangesRequested } => 1,
-        "assistant" => this.OpenProposals(),
+        "assistant" => this.OpenProposals() + (this.game.Assistant.HasNews ? 1 : 0),
         "journal" or "graph" when this.game.Marks is { } marks && this.PageId != id => marks.CountEntries(id) + (id == "journal" ? marks.CountNotes(id) : 0),
         _ => 0,
     };

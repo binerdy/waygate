@@ -1,39 +1,30 @@
-﻿using System.Text;
-using Waygate.App.Services;
+﻿using Waygate.App.Services;
 using Waygate.App.Toolkit;
 using Waygate.Core.Campaigns;
 using Waygate.Core.Catalog;
 using Waygate.Core.Characters;
 using Waygate.Core.Table;
-using Waygate.Infrastructure.Ai;
 
 namespace Waygate.App.Views;
 
 public sealed partial class AssistantPage : UserControl
 {
     private readonly GameContext game;
+    private readonly AssistantTalk assistant;
     private readonly StackPanel talk = new() { Spacing = 12 };
+    private readonly List<AssistantCard> cards = [];
     private readonly ScrollViewer scroll;
     private readonly FrameworkElement hints;
-    private CampaignAssistant? assistant;
-    private AiSettings? used;
-    private string question = string.Empty;
+    private readonly Border send = new() { VerticalAlignment = VerticalAlignment.Bottom };
+    private readonly TextBox input;
+    private bool? showsStop;
 
     public AssistantPage(GameContext game)
     {
         this.game = game;
+        this.assistant = game.Assistant;
         this.scroll = Ui.Scroll(this.talk);
-        var input = Ui.Input(string.Empty, t => this.question = t, Tr("Ask about your campaign…"), true);
-        var send = Ui.Primary(Tr("Ask"), async () =>
-        {
-            var text = this.question.Trim();
-            if (text.Length > 0)
-            {
-                input.Text = string.Empty;
-                await this.AskAsync(text);
-            }
-        }, Glyph.Send);
-        send.VerticalAlignment = VerticalAlignment.Bottom;
+        this.input = Ui.Input(this.assistant.Question, t => this.assistant.Question = t, Tr("Ask about your campaign…"), true);
         string[] ideas =
         [
             Tr("Suggest three hooks for our next session, based on what is still open."),
@@ -41,58 +32,72 @@ public sealed partial class AssistantPage : UserControl
             Tr("Which people have no connection to anything yet? Suggest links."),
             Tr("Prepare a moderate battle for our party that fits the current story."),
         ];
-        this.hints = Ui.Flow(6, ideas.Select(i => Ui.Button(i, () => input.Text = i)));
-        var chat = Ui.Rows("Auto,*,Auto,Auto", 12, Ui.Title(Tr("Assistant")), this.scroll, this.hints, Ui.Columns("*,Auto", 8, input, send));
+        this.hints = Ui.Flow(6, ideas.Select(i => Ui.Button(i, () => this.input.Text = i)));
+        var chat = Ui.Rows("Auto,*,Auto,Auto", 12, Ui.Title(Tr("Assistant")), this.scroll, this.hints, Ui.Columns("*,Auto", 8, this.input, this.send));
         var proposals = new Live(game, () => LiveKey.Of(game.State.All<Proposal>(), game.State.All<BattleProposal>()), this.Proposals);
         this.Content = Ui.Columns("*,360", 24, chat, Ui.Scroll(Ui.Column(16, proposals, new McpCard(game)))).Margin(24, 24, 24, 24);
         this.talk.Children.Add(Ui.Soft(game.Services.Settings.Ai.IsChatReady
             ? Tr("I know your catalog, its connections, the characters and the rules. I only suggest; nothing changes until you accept it.")
             : Tr("Enter an endpoint and a model under Settings first. A local model through Ollama works too.")));
+        this.Loaded += (_, _) =>
+        {
+            this.assistant.Changed += this.OnTalked;
+            this.assistant.IsWatched = true;
+            this.Show();
+        };
+        this.Unloaded += (_, _) =>
+        {
+            this.assistant.Changed -= this.OnTalked;
+            this.assistant.IsWatched = false;
+        };
+        this.Show();
     }
 
-    private async Task AskAsync(string text)
+    private async Task AskAsync()
     {
-        var settings = this.game.Services.Settings.Ai;
-        if (!settings.IsChatReady)
+        var text = this.input.Text.Trim();
+        if (text.Length > 0 && !this.assistant.IsRunning && this.game.Services.Settings.Ai.IsChatReady)
         {
-            Toaster.Fail(Tr("Enter an endpoint and a model in the settings first."));
+            this.input.Text = string.Empty;
+        }
+
+        if (text.Length > 0)
+        {
+            await this.assistant.AskAsync(text);
+        }
+    }
+
+    private void OnTalked(object? sender, EventArgs e) => this.Show();
+
+    private void Show()
+    {
+        foreach (var turn in this.assistant.Turns.Skip(this.cards.Count))
+        {
+            var card = new AssistantCard(this.game, turn);
+            this.cards.Add(card);
+            this.talk.Children.Add(card);
+        }
+
+        if (this.cards.Count > 0)
+        {
+            this.cards[^1].Show();
+        }
+
+        this.hints.Visibility = this.cards.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
+        this.ShowSend();
+        this.scroll.ChangeView(null, this.scroll.ScrollableHeight + 400, null, true);
+    }
+
+    // A button that is replaced with every word of the answer could not be clicked.
+    private void ShowSend()
+    {
+        if (this.showsStop == this.assistant.IsRunning)
+        {
             return;
         }
 
-        if (this.assistant is null || this.used != settings)
-        {
-            this.assistant = new CampaignAssistant(this.game.Session, settings);
-            this.used = settings;
-        }
-
-        var mine = Ui.Card(Ui.Text(text), 12, "AccentSoftBrush").Align(HorizontalAlignment.Right);
-        mine.MaxWidth = 620;
-        var tools = Ui.Soft(Tr("Thinking…"), 12);
-        var answer = new Border();
-        this.hints.Visibility = Visibility.Collapsed;
-        this.talk.Children.Add(mine);
-        this.talk.Children.Add(Ui.Card(Ui.Column(6, tools, answer), 14));
-        var written = new StringBuilder();
-        await foreach (var step in this.assistant.AskAsync(text))
-        {
-            switch (step)
-            {
-                case TextDelta delta: written.Append(delta.Text); answer.Child = this.Answer(written.ToString()); break;
-                case ToolUsed tool: tools.Text = tool.Summary; break;
-                case ProposalCreated: tools.Text = Tr("Added a suggestion on the right."); break;
-                case Failed failed: answer.Child = Ui.Text(failed.Message, 15, "DangerBrush"); break;
-                default: tools.Text = string.Empty; tools.Visibility = Visibility.Collapsed; break;
-            }
-
-            this.scroll.ChangeView(null, this.scroll.ScrollableHeight + 400, null, true);
-        }
-    }
-
-    private TextBlock Answer(string text)
-    {
-        var block = Ui.Rich(Markdown.Tidy(text), this.game.Open, 15);
-        block.IsTextSelectionEnabled = true;
-        return block;
+        this.showsStop = this.assistant.IsRunning;
+        this.send.Child = this.assistant.IsRunning ? Ui.Button(Tr("Stop"), this.assistant.StopAsync, Glyph.Clear) : Ui.Primary(Tr("Ask"), this.AskAsync, Glyph.Send);
     }
 
     private Border Proposals()
