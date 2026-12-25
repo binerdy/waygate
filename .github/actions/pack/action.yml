@@ -22,9 +22,7 @@ runs:
       with:
         global-json-file: global.json
 
-    - name: Test
-      shell: bash
-      run: dotnet test --solution Waygate.slnx -c Release
+    - uses: ./.github/actions/test
 
     - name: Publish
       shell: bash

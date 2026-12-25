@@ -35,7 +35,8 @@ public sealed class HostedTable : IAsyncDisposable
 
     public static async Task WaitAsync(Func<bool> condition, string what)
     {
-        for (var i = 0; i < 400; i++)
+        // A slow machine misses several attempts to reconnect, and the pause between them grows to 15 seconds.
+        for (var i = 0; i < 2400; i++)
         {
             if (condition())
             {

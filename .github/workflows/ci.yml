@@ -29,5 +29,4 @@ jobs:
       - name: Build
         run: dotnet build Waygate.slnx -c Release
 
-      - name: Test
-        run: dotnet test --solution Waygate.slnx -c Release --no-build
+      - uses: ./.github/actions/test

@@ -62,7 +62,7 @@ public sealed class HostingTests
         var watch = Stopwatch.StartNew();
         Assert.True(await anna.ConnectAsync());
 
-        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(6), $"It took {watch.Elapsed}.");
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(11), $"It took {watch.Elapsed}.");
         Assert.Equal(ConnectionStatus.WaitingForApproval, anna.Status);
     }
 

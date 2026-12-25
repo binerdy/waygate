@@ -1,0 +1,13 @@
+name: Test
+description: Runs all tests and names the failed ones on the page of the run.
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        set -o pipefail
+        dotnet test --solution Waygate.slnx -c Release --no-ansi 2>&1 | tee test.log && exit
+        # The log is only readable after signing in, annotations are public.
+        grep -A 3 -E '^ *failed ' test.log | tr -d '\r' | awk '{ printf "%s%%0A", $0 }' | sed 's/^/::error title=Failed tests::/'
+        exit 1
