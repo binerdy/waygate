@@ -1,0 +1,77 @@
+[
+  {
+    "id": "pirate",
+    "file": "bundle-pirate.waygate",
+    "theme": "pirate",
+    "size": 3294920,
+    "sha256": "ba11c5e0842cc7954aa8cebdd4b97803d1aa54e1aa7a01b0b6001e1362384d22",
+    "texts": {
+      "en": {
+        "name": "Pirates",
+        "summary": "Harbours, ships and strange fruits: scenes, maps, people, creatures and trouble for a campaign at sea."
+      },
+      "de": {
+        "name": "Piraten",
+        "summary": "Häfen, Schiffe und seltsame Früchte: Szenen, Karten, Personen, Kreaturen und Ärger für eine Kampagne auf See."
+      },
+      "fr": {
+        "name": "Pirates",
+        "summary": "Des ports, des navires et des fruits étranges : décors, cartes, personnages, créatures et ennuis pour une campagne en mer."
+      },
+      "it": {
+        "name": "Pirati",
+        "summary": "Porti, navi e frutti strani: scene, mappe, personaggi, creature e guai per una campagna in mare."
+      }
+    }
+  },
+  {
+    "id": "tavern",
+    "file": "bundle-tavern.waygate",
+    "theme": "tavern",
+    "size": 2930879,
+    "sha256": "230c5afab72cbb5b47a95c429007d2bf65d630e6103e4432d9f8fd057bcd9362",
+    "texts": {
+      "en": {
+        "name": "Tavern",
+        "summary": "Crooked inns, wet roads and odd guests: scenes, maps, people, creatures and small-town trouble."
+      },
+      "de": {
+        "name": "Taverne",
+        "summary": "Schiefe Gasthäuser, nasse Straßen und seltsame Gäste: Szenen, Karten, Personen, Kreaturen und Ärger im Dorf."
+      },
+      "fr": {
+        "name": "Taverne",
+        "summary": "Des auberges de travers, des routes mouillées et de drôles de clients : décors, cartes, personnages, créatures et ennuis de village."
+      },
+      "it": {
+        "name": "Taverna",
+        "summary": "Locande storte, strade bagnate e strani ospiti: scene, mappe, personaggi, creature e guai di paese."
+      }
+    }
+  },
+  {
+    "id": "wizard",
+    "file": "bundle-wizard.waygate",
+    "theme": "wizard",
+    "size": 3193748,
+    "sha256": "523c7321c0a63e1b55f3c77f33d7fc3abe073b0573d1ab558b61727f01d106cd",
+    "texts": {
+      "en": {
+        "name": "Wizards",
+        "summary": "Towers, libraries and wands with a will of their own: scenes, maps, people, creatures and magical trouble."
+      },
+      "de": {
+        "name": "Magier",
+        "summary": "Türme, Bibliotheken und Zauberstäbe mit eigenem Willen: Szenen, Karten, Personen, Kreaturen und magischer Ärger."
+      },
+      "fr": {
+        "name": "Magiciens",
+        "summary": "Des tours, des bibliothèques et des baguettes capricieuses : décors, cartes, personnages, créatures et ennuis magiques."
+      },
+      "it": {
+        "name": "Maghi",
+        "summary": "Torri, biblioteche e bacchette con una volontà propria: scene, mappe, personaggi, creature e guai magici."
+      }
+    }
+  }
+]

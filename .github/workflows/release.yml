@@ -60,6 +60,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: bundles
+
       - uses: actions/download-artifact@v6
         with:
           path: releases
@@ -69,7 +73,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: >
-          gh release create "${{ needs.version.outputs.tag }}" releases/*
+          gh release create "${{ needs.version.outputs.tag }}" releases/* bundles/*
           --repo "${{ github.repository }}" --target "${{ github.sha }}"
           --title "${{ needs.version.outputs.tag }}" --generate-notes
 
