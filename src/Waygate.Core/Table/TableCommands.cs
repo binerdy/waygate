@@ -97,8 +97,8 @@ internal static class TableCommands
     {
         context.RequireDungeonMaster();
         var known = context.Find<Member>(register.MemberId);
-        var member = known ?? new Member { Id = register.MemberId, SecretHash = register.SecretHash };
-        context.Put(member with { Name = Limit(register.Name, 60), DiceSkinId = DiceSkin.Find(register.DiceSkinId).Id });
+        var member = known ?? new Member { Id = register.MemberId };
+        context.Put(member with { Name = Limit(register.Name, 60), PublicKey = register.PublicKey, SecretHash = string.Empty, DiceSkinId = DiceSkin.Find(register.DiceSkinId).Id });
         context.Label = $"{register.Name} joins";
         context.IsUndoable = false;
     }

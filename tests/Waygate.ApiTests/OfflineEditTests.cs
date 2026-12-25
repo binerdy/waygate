@@ -14,7 +14,7 @@ public sealed class OfflineEditTests
     {
         await using var table = await HostedTable.StartAsync();
         var identity = HostedTable.Identity("Anna");
-        await table.Session.SendAsync(new RegisterMember(identity.MemberId, "Anna", Secrets.Hash(identity.Secret), "arcane"));
+        await table.Session.SendAsync(new RegisterMember(identity.MemberId, "Anna", PlayerKey.PublicPart(identity.PrivateKey), "arcane"));
         await table.Session.SendAsync(new ApproveMember(identity.MemberId, true));
         await table.Session.SendAsync(new ClaimCharacter("anna", identity.MemberId));
         using var line = new CuttableLine(table.Hub.Port);

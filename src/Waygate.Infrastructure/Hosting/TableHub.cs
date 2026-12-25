@@ -7,7 +7,20 @@ public sealed class TableHub(TableService table) : Hub<ITableClient>
 {
     public const string Path = "/table";
 
-    public Task<JoinResponse> Join(JoinRequest request) => table.JoinAsync(this.Context.ConnectionId, request, this.Context.ConnectionAborted);
+    private const string ChallengeItem = "challenge";
+
+    public string Challenge()
+    {
+        var challenge = Secrets.New();
+        this.Context.Items[ChallengeItem] = challenge;
+        return challenge;
+    }
+
+    public Task<JoinResponse> Join(JoinRequest request)
+    {
+        this.Context.Items.Remove(ChallengeItem, out var challenge);
+        return table.JoinAsync(this.Context.ConnectionId, request, challenge as string, this.Context.ConnectionAborted);
+    }
 
     public Task<SubmitResponse> Submit(Command command) => table.SubmitAsync(this.Context.ConnectionId, command, this.Context.ConnectionAborted);
 

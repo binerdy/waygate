@@ -244,6 +244,19 @@ public sealed class RemoteSession : IGameSession
         return new CommandOutcome(null, [], null, document.Id);
     }
 
+    private void Forget(string id)
+    {
+        lock (this.gate)
+        {
+            this.cache.SetSetting(OutboxSetting, JsonSerializer.Serialize(this.Outbox().Where(c => EditedBy(c)?.Id != id).ToList(), WaygateJson.Options));
+            this.confirmed.Remove(id);
+            this.cache.Merge([], [id]);
+            this.State = this.State with { Documents = this.State.Documents.Remove(id) };
+        }
+
+        this.Changed?.Invoke(this, EventArgs.Empty);
+    }
+
     private List<Command> Outbox() => this.cache.GetSetting(OutboxSetting) is { Length: > 0 } json ? JsonSerializer.Deserialize<List<Command>>(json, WaygateJson.Options)! : [];
 
     private async Task<HttpRequestMessage?> RequestAsync(HttpMethod method, string path, CancellationToken cancellationToken)
@@ -348,8 +361,14 @@ public sealed class RemoteSession : IGameSession
 
     private async Task JoinAsync(HubConnection live)
     {
-        var request = new JoinRequest(this.invitation.Secret, this.identity.MemberId, this.identity.Secret, this.identity.Name, this.identity.DiceSkinId, this.Version);
-        var response = await live.InvokeAsync<JoinResponse>("Join", request, this.stopping.Token);
+        if (await this.ChallengeAsync(live) is not { } challenge)
+        {
+            this.LastError = "Your Dungeon Master has an older Waygate than you. They have to restart it, so that it updates.";
+            this.SetStatus(ConnectionStatus.Offline);
+            return;
+        }
+
+        var response = await live.InvokeAsync<JoinResponse>("Join", this.Answer(challenge), this.stopping.Token);
         this.LastError = response.Error;
         if (!response.IsAccepted)
         {
@@ -365,6 +384,26 @@ public sealed class RemoteSession : IGameSession
         }
 
         await this.EnterAsync(live, response.PackVersion);
+    }
+
+    private async Task<string?> ChallengeAsync(HubConnection live)
+    {
+        try
+        {
+            return await live.InvokeAsync<string>("Challenge", this.stopping.Token);
+        }
+        catch (HubException) when (live.State == HubConnectionState.Connected)
+        {
+            return null;
+        }
+    }
+
+    private JoinRequest Answer(string challenge)
+    {
+        var publicKey = PlayerKey.PublicPart(this.identity.PrivateKey);
+        var statement = JoinProof.Statement(challenge, this.invitation.Secret, this.identity.MemberId, publicKey);
+        var oldProof = this.identity.OldSecret.Length > 0 ? JoinProof.ForOldSecret(statement, Secrets.Hash(this.identity.OldSecret)) : null;
+        return new JoinRequest(this.invitation.Secret, this.identity.MemberId, publicKey, PlayerKey.Sign(this.identity.PrivateKey, statement), this.identity.Name, this.identity.DiceSkinId, this.Version, oldProof);
     }
 
     private async Task ApprovalChangedAsync(HubConnection live, bool isApproved)

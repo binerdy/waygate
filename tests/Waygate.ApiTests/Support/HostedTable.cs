@@ -1,4 +1,5 @@
-﻿using Waygate.Core.Campaigns;
+﻿using System.Collections.Concurrent;
+using Waygate.Core.Campaigns;
 using Waygate.Core.Table;
 using Waygate.Infrastructure.Hosting;
 using Waygate.Infrastructure.Sessions;
@@ -9,6 +10,8 @@ namespace Waygate.ApiTests.Support;
 // A real hub on a real port with real clients and files.
 public sealed class HostedTable : IAsyncDisposable
 {
+    private static readonly ConcurrentDictionary<string, string> Keys = new();
+
     private readonly TempDirectory files = new();
     private readonly List<RemoteSession> players = [];
 
@@ -20,7 +23,7 @@ public sealed class HostedTable : IAsyncDisposable
 
     public static byte[] Pixel() => Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
 
-    public static PlayerIdentity Identity(string name) => new($"member{name}00000000", $"secret-{name}", name, "arcane");
+    public static PlayerIdentity Identity(string name) => new($"member{name}00000000", Keys.GetOrAdd(name, _ => PlayerKey.New()), name, "arcane");
 
     public static async Task<HostedTable> StartAsync()
     {

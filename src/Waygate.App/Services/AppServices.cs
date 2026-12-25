@@ -1,5 +1,4 @@
-﻿using System.Security.Cryptography;
-using Waygate.App.Sounds;
+﻿using Waygate.App.Sounds;
 using Waygate.Core;
 using Waygate.Core.Rules;
 using Waygate.Infrastructure.Hosting;
@@ -38,7 +37,7 @@ public sealed class AppServices
 
     public TunnelProgram Tunnel { get; } = new(Path.Combine(DataDirectory, "tools"), TunnelRelease.ForThisComputer, new HttpClient());
 
-    public PlayerIdentity Identity => new(this.Settings.MemberId, this.Settings.Secret, this.Settings.Name, this.Settings.DiceSkinId);
+    public PlayerIdentity Identity => new(this.Settings.MemberId, this.Settings.PrivateKey, this.Settings.Name, this.Settings.DiceSkinId, this.Settings.Secret);
 
     public static async Task<AppServices> CreateAsync()
     {
@@ -46,9 +45,9 @@ public sealed class AppServices
         var settings = await store.LoadAsync();
         var packs = await new RulePackLibrary(RulePackLibrary.DefaultRoots(DataDirectory)).LoadAllAsync();
         var services = new AppServices(store, settings, packs);
-        if (settings.MemberId.Length == 0)
+        if (settings.PrivateKey.Length == 0)
         {
-            await services.ChangeAsync(s => s with { MemberId = Ids.New(), Secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)) });
+            await services.ChangeAsync(s => s with { MemberId = s.MemberId.Length > 0 ? s.MemberId : Ids.New(), PrivateKey = PlayerKey.New() });
         }
 
         return services;

@@ -95,7 +95,7 @@ public sealed class HostingTests
         Assert.Empty(waiting.State.Documents);
 
         var anna = await table.JoinAsync("Anna", "anna");
-        var impostor = table.Player("Fake", identity: HostedTable.Identity("Anna") with { Secret = "stolen" });
+        var impostor = table.Player("Fake", identity: HostedTable.Identity("Anna") with { PrivateKey = PlayerKey.New() });
         await impostor.ConnectAsync();
         Assert.Equal(ConnectionStatus.Offline, impostor.Status);
         Assert.Equal(ConnectionStatus.Online, anna.Status);
@@ -255,7 +255,12 @@ public sealed class HostingTests
         using var stuck = new ClientWebSocket();
         await stuck.ConnectAsync(new Uri($"ws://127.0.0.1:{table.Hub.Port}/table", UriKind.Absolute), CancellationToken.None);
         await SendAsync("""{"protocol":"json","version":1}""");
-        await SendAsync(JsonSerializer.Serialize(new { type = 1, invocationId = "1", target = "Join", arguments = new object[] { new JoinRequest(table.Hub.InviteSecret, "membermallory", "secret", "Mallory", "ember") } }, WaygateJson.Options));
+        await SendAsync("""{"type":1,"invocationId":"1","target":"Challenge","arguments":[]}""");
+        var challenge = await ReadChallengeAsync();
+        var identity = new PlayerIdentity("membermallory", PlayerKey.New(), "Mallory", "ember");
+        var publicKey = PlayerKey.PublicPart(identity.PrivateKey);
+        var signature = PlayerKey.Sign(identity.PrivateKey, JoinProof.Statement(challenge, table.Hub.InviteSecret, identity.MemberId, publicKey));
+        await SendAsync(JsonSerializer.Serialize(new { type = 1, invocationId = "2", target = "Join", arguments = new object[] { new JoinRequest(table.Hub.InviteSecret, identity.MemberId, publicKey, signature, identity.Name, "ember") } }, WaygateJson.Options));
         await HostedTable.WaitAsync(() => table.Session.State.Get<Member>("membermallory") is not null, "Mallory");
         await table.Session.SendAsync(new ApproveMember("membermallory", true));
 
@@ -269,6 +274,20 @@ public sealed class HostingTests
         await HostedTable.WaitAsync(() => anna.State.All<LogEntry>().Any(l => l.Text == "Roll initiative!"), "the story");
 
         Task SendAsync(string json) => stuck.SendAsync(Encoding.UTF8.GetBytes(json + "\u001e"), WebSocketMessageType.Text, true, CancellationToken.None);
+
+        async Task<string> ReadChallengeAsync()
+        {
+            var buffer = new byte[4096];
+            while (true)
+            {
+                var length = (await stuck.ReceiveAsync(buffer, TestContext.Current.CancellationToken)).Count;
+                var answer = Encoding.UTF8.GetString(buffer, 0, length).Split('\u001e').FirstOrDefault(m => m.Contains("\"result\"", StringComparison.Ordinal));
+                if (answer is not null)
+                {
+                    return JsonElement.Parse(answer).GetProperty("result").GetString()!;
+                }
+            }
+        }
     }
 
     [Fact]

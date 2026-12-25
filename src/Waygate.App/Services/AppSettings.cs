@@ -9,6 +9,9 @@ public sealed record AppSettings
 
     public string MemberId { get; init; } = string.Empty;
 
+    public string PrivateKey { get; init; } = string.Empty;
+
+    // Proves who a player is to campaigns they joined before key pairs existed.
     public string Secret { get; init; } = string.Empty;
 
     public string DiceSkinId { get; init; } = DiceSkin.DefaultId;

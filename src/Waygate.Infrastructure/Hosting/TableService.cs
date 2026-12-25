@@ -32,7 +32,7 @@ public sealed class TableService : IDisposable
 
     public CampaignSession Session { get; }
 
-    public async Task<JoinResponse> JoinAsync(string connectionId, JoinRequest request, CancellationToken cancellationToken)
+    public async Task<JoinResponse> JoinAsync(string connectionId, JoinRequest request, string? challenge, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         if (!Secrets.Matches(request.InviteSecret ?? string.Empty, Secrets.Hash(this.Options.InviteSecret)))
@@ -40,21 +40,27 @@ public sealed class TableService : IDisposable
             return Refused("This invitation is not valid any more.");
         }
 
-        if (string.IsNullOrWhiteSpace(request.Name) || !IsId(request.MemberId) || string.IsNullOrEmpty(request.MemberSecret))
+        if (string.IsNullOrWhiteSpace(request.Name) || !IsId(request.MemberId))
         {
             return Refused("A name is needed to join.");
         }
 
+        if (request.PublicKey is not { } publicKey || challenge is null)
+        {
+            return Refused("Your Dungeon Master has a newer Waygate than you. Restart yours, so that it updates.");
+        }
+
         var known = this.Session.State.Documents.GetValueOrDefault(request.MemberId);
-        if (known is not null && (known is not Member existing || !Secrets.Matches(request.MemberSecret, existing.SecretHash)))
+        var statement = JoinProof.Statement(challenge, this.Options.InviteSecret, request.MemberId, publicKey);
+        if (!JoinProof.IsSignedBy(publicKey, statement, request.Signature) || (known is not null && !(known is Member existing && IsOwner(existing, publicKey, statement, request.OldProof))))
         {
             return Refused("This player identity belongs to someone else.");
         }
 
         var skin = DiceSkin.Find(request.DiceSkinId).Id;
-        if (known is not Member same || same.Name != request.Name || same.DiceSkinId != skin)
+        if (known is not Member same || same.Name != request.Name || same.DiceSkinId != skin || same.PublicKey != publicKey)
         {
-            var outcome = await this.Session.ExecuteAsync(Actor.DungeonMaster, new RegisterMember(request.MemberId, request.Name.Trim(), Secrets.Hash(request.MemberSecret), skin), cancellationToken);
+            var outcome = await this.Session.ExecuteAsync(Actor.DungeonMaster, new RegisterMember(request.MemberId, request.Name.Trim(), publicKey, skin), cancellationToken);
             if (outcome.Error is { } error)
             {
                 return Refused(error);
@@ -123,6 +129,9 @@ public sealed class TableService : IDisposable
     public void Dispose() => this.Session.Committed -= this.OnCommitted;
 
     private static bool IsId(string? text) => text is { Length: >= 8 and <= 64 } && text.All(char.IsAsciiLetterOrDigit);
+
+    private static bool IsOwner(Member member, string publicKey, byte[] statement, string? oldProof) =>
+        member.PublicKey.Length > 0 ? member.PublicKey == publicKey : JoinProof.IsFromOldSecret(statement, member.SecretHash, oldProof);
 
     private Member? ApprovedMember(string connectionId) =>
         this.seats.TryGetValue(connectionId, out var seat) && this.Session.State.Get<Member>(seat.MemberId) is { IsApproved: true } member ? member : null;
