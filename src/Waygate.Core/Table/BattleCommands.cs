@@ -123,11 +123,6 @@ internal static class BattleCommands
                 throw new RuleException("You already rolled initiative.");
             }
 
-            if (command.PhysicalRoll is not null && !context.Actor.IsDungeonMaster && context.Find<CampaignInfo>(CampaignInfo.FixedId)?.AllowsPhysicalDice == false)
-            {
-                throw new RuleException("Physical dice are not allowed in this campaign.");
-            }
-
             Run(context, battle, turn => turn.RollInitiative(combatant.Id, command.PhysicalRoll));
         }
 

@@ -120,6 +120,22 @@ public sealed class PlayerViewTests
         Assert.Empty(this.table.SignalsFor(TestTable.AnnaMember, outcome));
     }
 
+    [Fact]
+    public void ASecretThrowCanBeProvedLater()
+    {
+        this.table.Dm(new RollDice("1d20+3", IsSecret: true));
+        var thrown = this.table.State.All<LogEntry>().Single(l => l.Kind == LogKind.Roll);
+        Assert.DoesNotContain(thrown.Id, this.table.ViewOf(TestTable.AnnaMember).Keys);
+
+        this.table.Dm(new RevealLogEntry(thrown.Id));
+        this.table.Dm(new RevealLogEntry(thrown.Id));
+
+        var seen = this.table.ViewOf(TestTable.AnnaMember).Values.OfType<LogEntry>().Where(l => l.Kind == LogKind.Roll).OrderBy(l => l.At).ToList();
+        Assert.Equal(2, seen.Count);
+        Assert.Contains(seen, l => l.Id == thrown.Id && l.At == thrown.At && l.Roll!.Total == thrown.Roll!.Total);
+        Assert.Contains(seen, l => l.Id != thrown.Id && l.Text.StartsWith("The Dungeon Master reveals", StringComparison.Ordinal) && l.Roll!.Dice.SequenceEqual(thrown.Roll!.Dice));
+    }
+
     [Theory]
     [InlineData("summary")]
     [InlineData("check")]

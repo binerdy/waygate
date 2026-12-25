@@ -100,6 +100,16 @@ public sealed class ReadableFilesTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AnOptionThatNoLongerExistsIsNoMistake()
+    {
+        await this.EditAsync("campaign.yaml", t => t + "allowsPhysicalDice: false\n");
+
+        await this.session.ReadDiskAsync();
+
+        Assert.Empty(this.session.Store.Issues);
+    }
+
+    [Fact]
     public async Task AMistakeIsReportedWithItsLineAndNothingIsLost()
     {
         await this.EditAsync("story/Location/Harrow.yaml", t => t.Replace("    title:", "\ttitle:", StringComparison.Ordinal));

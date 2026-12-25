@@ -234,7 +234,14 @@ internal static class TableCommands
     private static void Reveal(CommandContext context, string entryId)
     {
         context.RequireDungeonMaster();
-        context.Put(context.Require<LogEntry>(entryId) with { IsForEveryone = true });
+        var entry = context.Require<LogEntry>(entryId);
+        context.Put(entry with { IsForEveryone = true });
+        if (entry is { Kind: LogKind.Roll, IsForEveryone: false, Roll: not null })
+        {
+            // The entry itself stays at the time of the throw, where hardly anybody would notice it now.
+            context.Log(LogKind.Roll, $"The Dungeon Master reveals an earlier throw: {entry.Text}", [], true, entry.Roll);
+        }
+
         context.Label = "Reveal a log entry";
     }
 

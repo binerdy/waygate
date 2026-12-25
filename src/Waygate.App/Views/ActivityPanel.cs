@@ -20,7 +20,8 @@ public sealed partial class ActivityPanel : UserControl
     private readonly ScrollViewer scroll;
     private Dictionary<(LogEntry Entry, string Audience, string Readers), Grid> rows = [];
     private string expression = string.Empty;
-    private bool isSecret;
+    private bool showsNext;
+    private CheckBox? openly;
     private string query = string.Empty;
 
     public ActivityPanel(GameContext game)
@@ -43,6 +44,8 @@ public sealed partial class ActivityPanel : UserControl
             Child = Ui.Rows("Auto,Auto,*,Auto", 0, checks, search, log, this.Tray()),
         };
     }
+
+    private bool IsSecret => this.game.IsDungeonMaster && !this.showsNext;
 
     private static string GlyphFor(LogKind kind) => kind switch
     {
@@ -237,6 +240,13 @@ public sealed partial class ActivityPanel : UserControl
         return names.Length > 0 ? $"{time} · {names}" : time;
     }
 
+    private string RollLabel() => this switch
+    {
+        { IsSecret: true } => Tr("Roll in secret"),
+        { game.IsDungeonMaster: true } => Tr("Roll openly"),
+        _ => Tr("Roll"),
+    };
+
     private Border Tray()
     {
         var box = Ui.Input(this.expression, t => this.expression = t, "2d6+3");
@@ -249,12 +259,20 @@ public sealed partial class ActivityPanel : UserControl
             button.Padding = new Thickness(8, 4, 8, 5);
             return button;
         }));
+        var roll = new Border();
+        this.openly = Ui.Tick(Tr("Show the next throw to everyone"), this.showsNext, on =>
+        {
+            this.showsNext = on;
+            roll.Child = Ui.Primary(this.RollLabel(), Roll);
+        });
+        roll.Child = Ui.Primary(this.RollLabel(), Roll);
         async Task Roll()
         {
             var hero = this.game.IsDungeonMaster ? null : this.game.Hero?.Id;
             var text = this.expression.Trim().Length > 0 ? this.expression.Trim() : "1d20";
-            if ((await this.game.SendAsync(new RollDice(text, CharacterId: hero, IsSecret: this.isSecret))).IsAccepted)
+            if ((await this.game.SendAsync(new RollDice(text, CharacterId: hero, IsSecret: this.IsSecret))).IsAccepted)
             {
+                this.openly?.IsChecked = false;
                 box.Text = string.Empty;
             }
         }
@@ -272,7 +290,7 @@ public sealed partial class ActivityPanel : UserControl
             Padding = new Thickness(12),
             BorderBrush = Ui.Brush("LineBrush"),
             BorderThickness = new Thickness(0, 1, 0, 0),
-            Child = Ui.Column(8, dice, Ui.Columns("*,Auto", 6, box, Ui.Primary(Tr("Roll"), Roll)), this.game.IsDungeonMaster ? Ui.Tick(Tr("Secret, only you see it"), this.isSecret, on => this.isSecret = on) : null),
+            Child = Ui.Column(8, dice, Ui.Columns("*,Auto", 6, box, roll), this.game.IsDungeonMaster ? Ui.Column(0, this.openly, Ui.Soft(Tr("Otherwise only you see it. You can reveal it later in the log."), 11)) : null),
         };
     }
 }

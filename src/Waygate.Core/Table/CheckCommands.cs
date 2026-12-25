@@ -63,7 +63,7 @@ internal static class CheckCommands
 
         var ways = check.WaysFor(character.Id);
         var way = command.Way >= 0 && command.Way < ways.Count ? ways[command.Way] : throw new RuleException("This way is not open to you.");
-        RequireFairDie(context, command.PhysicalRoll);
+        RequireFairDie(command.PhysicalRoll);
         var helped = Prepare(context, character, check, way, command.HelpIds);
         var sheet = context.Sheet(context.Require<Character>(character.Id));
         var alwaysOn = CheckRules.AlwaysOn(sheet, check.Kind, way);
@@ -165,18 +165,8 @@ internal static class CheckCommands
         return check.IsOpen && check.CharacterIds.Contains(characterId) ? check : throw new RuleException("This roll is not open for you.");
     }
 
-    private static void RequireFairDie(CommandContext context, int? natural)
+    private static void RequireFairDie(int? natural)
     {
-        if (natural is null)
-        {
-            return;
-        }
-
-        if (context.Find<CampaignInfo>(CampaignInfo.FixedId)?.AllowsPhysicalDice == false && !context.Actor.IsDungeonMaster)
-        {
-            throw new RuleException("Physical dice are not allowed in this campaign.");
-        }
-
         if (natural is < 1 or > 20)
         {
             throw new RuleException("A d20 shows 1 to 20.");

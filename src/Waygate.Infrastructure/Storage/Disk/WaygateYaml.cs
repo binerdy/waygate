@@ -21,21 +21,27 @@ internal static class WaygateYaml
     public static Document ToDocument(YamlText text, Type type, out string? unknown)
     {
         unknown = null;
-        if (text.Root is not JsonObject)
+        if (text.Root is not JsonObject root)
         {
             throw new UnreadableFileException("The file is empty or does not contain fields like \"name: …\".", 1);
         }
 
+        if (type == typeof(CampaignInfo))
+        {
+            // Older campaigns could forbid real dice.
+            root.Remove("allowsPhysicalDice");
+        }
+
         try
         {
-            return (Document)text.Root.Deserialize(type, Strict)!;
+            return (Document)root.Deserialize(type, Strict)!;
         }
         catch (JsonException strict)
         {
             try
             {
                 // A field from another version must not cost the whole file.
-                var document = (Document)text.Root.Deserialize(type, Sparse)!;
+                var document = (Document)root.Deserialize(type, Sparse)!;
                 unknown = strict.Path;
                 return document;
             }

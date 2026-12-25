@@ -163,7 +163,7 @@ internal sealed partial class ChallengeCard : UserControl
         var formula = string.Concat([$"1d20 {Ui.WithSign(bonus)}", .. changes.Select(c => c.Bonus).OfType<string>().Select(b => $" {WithSign(b)}")]);
         var prepared = Changes(helps.Where(h => this.draft.HelpIds.Contains(h.Id) && h.Trigger is null).SelectMany(h => h.Effect?.Triggers ?? []));
         double? chance = this.KnownTarget(way) is { } target ? CheckRules.Chance(target, bonus, this.check.Mode, [.. changes, .. prepared]) : null;
-        return DieEnd.Of(this.game, formula, mode, chance, this.game.State.Info.AllowsPhysicalDice, this.draft, this.RollAsync);
+        return DieEnd.Of(this.game, formula, mode, chance, true, this.draft, this.RollAsync);
     }
 
     private Task RollAsync(int? natural) => this.game.SendAsync(new RollCheck(this.check.Id, this.hero.Id, natural) { Way = this.draft.Way, HelpIds = [.. this.draft.HelpIds] });

@@ -186,7 +186,7 @@ public sealed partial class PromptLayer : UserControl
 
         if (this.Unrolled() is { } fighter)
         {
-            return this.DieCard(Tr("Roll initiative!"), fighter.Name, Tr("The highest result acts first."), this.game.State.Info.AllowsPhysicalDice, n => new RollInitiative(this.Battle()!.Id, fighter.Id, n));
+            return this.DieCard(Tr("Roll initiative!"), fighter.Name, Tr("The highest result acts first."), true, n => new RollInitiative(this.Battle()!.Id, fighter.Id, n));
         }
 
         return this.Dying() is { } dying

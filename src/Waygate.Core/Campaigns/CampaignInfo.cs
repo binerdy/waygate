@@ -27,6 +27,4 @@ public sealed record CampaignInfo : Document
     public string DungeonMaster { get; init; } = string.Empty;
 
     public string? DungeonMasterPictureId { get; init; }
-
-    public bool AllowsPhysicalDice { get; init; } = true;
 }

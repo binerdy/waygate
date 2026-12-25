@@ -28,7 +28,6 @@ public sealed partial class CampaignSettingsPage : UserControl
         return Ui.Section(Tr("Campaign"), Ui.Column(12,
             Ui.Input(info.Name, t => draft.Edit(i => i with { Name = t }), header: Tr("Name")),
             Ui.Input(info.Summary, t => draft.Edit(i => i with { Summary = t }), Tr("What your players read when they join"), true, Tr("Summary")),
-            Ui.Toggle(Tr("Players may enter results of real dice"), info.AllowsPhysicalDice, on => draft.Edit(i => i with { AllowsPhysicalDice = on })),
             Ui.Label(Tr("Look of the campaign")),
             new LookEditor(this.game, draft)));
     }
