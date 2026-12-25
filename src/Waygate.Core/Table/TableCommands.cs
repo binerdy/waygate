@@ -25,6 +25,7 @@ internal static class TableCommands
             case RollDice free: RollFree(context, free); break;
             case TellStory tell: Tell(context, tell); break;
             case RevealLogEntry reveal: Reveal(context, reveal.EntryId); break;
+            case PublishRecord publish: Publish(context, publish); break;
             case SaveNote save: Save(context, save.Note); break;
             case RemoveNote remove: RemoveNote(context, remove.NoteId); break;
             default: return false;
@@ -212,6 +213,19 @@ internal static class TableCommands
         context.RequireDungeonMaster();
         context.Put(context.Require<LogEntry>(entryId) with { IsForEveryone = true });
         context.Label = "Reveal a log entry";
+    }
+
+    private static void Publish(CommandContext context, PublishRecord publish)
+    {
+        context.RequireDungeonMaster();
+        var record = context.Require<SessionRecord>(publish.RecordId);
+        if (publish.IsPublished && record.PublishedAt is null)
+        {
+            context.Log(LogKind.Table, record.Title.Length > 0 ? $"Read what happened so far: {record.Title}" : "Read what happened so far.", [], true);
+        }
+
+        context.Put(record with { IsPublished = publish.IsPublished, PublishedAt = publish.IsPublished ? record.PublishedAt ?? context.Now : record.PublishedAt });
+        context.Label = publish.IsPublished ? "Publish a record" : "Take back a record";
     }
 
     private static void Save(CommandContext context, Note note)

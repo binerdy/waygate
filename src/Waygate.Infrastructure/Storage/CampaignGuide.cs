@@ -22,6 +22,7 @@ internal static class CampaignGuide
             players/         who takes part
             notes/           notes of the players and yours about this group
             battles/         battles that are running or over
+            records/         what happened so far, evening by evening
             known.yaml       who knows what
             tokens.yaml      where the heroes stand on the maps
             log.yaml         everything that happened

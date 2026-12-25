@@ -38,7 +38,7 @@ public sealed class ReadMarks
 
     public int CountEntries(string page) => this.Count(page, this.Discoveries().Select(g => g.Key).Where(this.game.State.Documents.ContainsKey));
 
-    public int CountNotes(string page) => this.Count(page, this.game.State.All<Note>().Select(n => n.Id));
+    public int CountNotes(string page) => this.Count(page, this.game.State.All<Note>().Select(n => n.Id).Concat(this.game.State.All<SessionRecord>().Select(r => r.Id)));
 
     public void Read(string id)
     {
@@ -53,7 +53,7 @@ public sealed class ReadMarks
 
     public void OpenPage(string page)
     {
-        var latest = this.Discoveries().SelectMany(g => g).Select(l => l.At).Concat(this.game.State.All<Note>().Select(n => n.UpdatedAt)).DefaultIfEmpty().Max();
+        var latest = this.Discoveries().SelectMany(g => g).Select(l => l.At).Concat(this.game.State.All<Note>().Select(n => n.UpdatedAt)).Concat(this.game.State.All<SessionRecord>().Select(r => r.PublishedAt).OfType<DateTimeOffset>()).DefaultIfEmpty().Max();
         if (latest > this.ReadAt(page))
         {
             this.Mark(page, latest);
@@ -71,6 +71,11 @@ public sealed class ReadMarks
     // A shared note counts once; its author may still be typing.
     private DateTimeOffset? AtOf(string id)
     {
+        if (this.game.State.Get<SessionRecord>(id) is { } record)
+        {
+            return record.PublishedAt;
+        }
+
         if (this.game.State.Get<Note>(id) is not { } note)
         {
             return this.Discoveries()[id].Max(l => (DateTimeOffset?)l.At);

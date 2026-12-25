@@ -12,6 +12,7 @@ namespace Waygate.Core.Campaigns;
 [JsonDerivedType(typeof(LogEntry), "log")]
 [JsonDerivedType(typeof(Note), "note")]
 [JsonDerivedType(typeof(Check), "check")]
+[JsonDerivedType(typeof(SessionRecord), "session-record")]
 [JsonDerivedType(typeof(CatalogEntry), "entry")]
 [JsonDerivedType(typeof(Picture), "picture")]
 [JsonDerivedType(typeof(GameMap), "map")]

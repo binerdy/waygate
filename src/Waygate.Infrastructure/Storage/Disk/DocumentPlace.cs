@@ -20,7 +20,7 @@ internal sealed record DocumentPlace(string Folder, string Name)
 
     private static readonly (string Folder, Type Type)[] Playthrough =
     [
-        ("players", typeof(Member)), ("characters", typeof(Character)), ("notes", typeof(Note)), ("checks", typeof(Check)), ("battles", typeof(Battle)),
+        ("players", typeof(Member)), ("characters", typeof(Character)), ("notes", typeof(Note)), ("checks", typeof(Check)), ("records", typeof(SessionRecord)), ("battles", typeof(Battle)),
     ];
 
     public static IEnumerable<(string Folder, Type Type)> Folders(string playthrough) =>
@@ -45,6 +45,7 @@ internal sealed record DocumentPlace(string Folder, string Name)
         Note { CharacterId: null, IsOnlyThisPlaythrough: false } note => new("notes", FileNames.From(note.Title, "Note")),
         Note note => new($"{playthrough}/notes", FileNames.From(note.Title, "Note")),
         Check check => new($"{playthrough}/checks", FileNames.From(check.Title, "Check")),
+        SessionRecord record => new($"{playthrough}/records", FileNames.From($"{record.Day:yyyy-MM-dd} {record.Title}".Trim(), "Record")),
         _ => throw new NotSupportedException($"{document.GetType().Name} has no file."),
     };
 

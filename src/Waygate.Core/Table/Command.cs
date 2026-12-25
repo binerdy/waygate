@@ -34,6 +34,7 @@ namespace Waygate.Core.Table;
 [JsonDerivedType(typeof(RollDice), "roll-dice")]
 [JsonDerivedType(typeof(TellStory), "tell-story")]
 [JsonDerivedType(typeof(RevealLogEntry), "reveal-log-entry")]
+[JsonDerivedType(typeof(PublishRecord), "publish-record")]
 [JsonDerivedType(typeof(SaveNote), "save-note")]
 [JsonDerivedType(typeof(RemoveNote), "remove-note")]
 [JsonDerivedType(typeof(StartBattle), "start-battle")]

@@ -63,6 +63,7 @@ public sealed partial class PlayerView(CampaignState state, string memberId)
         Member member => new Member { Id = member.Id, Name = member.Name, IsApproved = member.IsApproved, DiceSkinId = member.DiceSkinId },
         Character character => this.ProjectCharacter(character),
         Note note => this.ProjectNote(note),
+        SessionRecord record => record.IsPublished ? record with { Title = this.Rename(record.Title), Text = this.Rename(record.Text) } : null,
         LogEntry entry => this.IsAddressed(entry.CharacterIds, entry.IsForEveryone) ? this.ProjectLog(entry) : null,
         Check check => this.ProjectCheck(check),
         CatalogEntry entry => this.ProjectEntry(entry),

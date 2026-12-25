@@ -49,6 +49,9 @@ public sealed class CampaignAssistant(IGameSession session, AiSettings settings,
         return this.WriteAsync(AssistantPrompts.Backstory(character, session), cancellationToken);
     }
 
+    public Task<string> WriteRecordAsync(string facts, string rolls, string notes, string before, CancellationToken cancellationToken = default) =>
+        this.WriteAsync(AssistantPrompts.Record(session, facts, rolls, notes, before), cancellationToken);
+
     public Task<string> DescribePictureAsync(CatalogEntry entry, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(entry);

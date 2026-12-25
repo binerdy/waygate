@@ -46,7 +46,14 @@ public static class Chronicle
         return entry.PictureId is not null && entry.Text.StartsWith(Shown, StringComparison.Ordinal) ? entry.Text[Shown.Length..] : string.Empty;
     }
 
-    private static DateOnly DayOf(DateTimeOffset at, TimeZoneInfo zone) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(at, zone).AddHours(-DayBeginsAt).DateTime);
+    // Only the beginning of a battle carries its name for this; the end repeats it.
+    public static string BattleIn(LogEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        return entry.Text.StartsWith(BattleBegins, StringComparison.Ordinal) ? entry.Text[BattleBegins.Length..].Replace(". Roll initiative!", string.Empty, StringComparison.Ordinal) : string.Empty;
+    }
+
+    public static DateOnly DayOf(DateTimeOffset at, TimeZoneInfo zone) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(at, zone).AddHours(-DayBeginsAt).DateTime);
 
     // A handful of discoveries in a row is one moment at the table.
     private static List<ChronicleEvent> Merge(IEnumerable<(LogEntry Entry, ChronicleKind Kind)> entries)
