@@ -22,15 +22,23 @@ internal sealed class BoardScene
         {
             this.Walls = Reuse(this.Walls, field?.Walls, value?.Walls);
             this.Terrain = Reuse(this.Terrain, field?.DifficultTerrain, value?.DifficultTerrain);
+            this.Uncovered = Reuse(this.Uncovered, field?.Uncovered, value?.Uncovered);
             field = value;
         }
     }
+
+    // While the picture of a new state of the fog is on its way, the one before stays.
+    public string? PictureId { get; set; }
 
     public SKSize PictureSize { get; set; }
 
     public CellPatch Walls { get; private set; } = CellPatch.Empty;
 
     public CellPatch Terrain { get; private set; } = CellPatch.Empty;
+
+    public CellPatch Uncovered { get; private set; } = CellPatch.Empty;
+
+    public bool SeesThroughFog { get; set; }
 
     public CellPatch Reachable { get; set; } = CellPatch.Empty;
 
@@ -41,6 +49,8 @@ internal sealed class BoardScene
     public Cell? HoveredCell { get; set; }
 
     public string? HoveredId { get; set; }
+
+    public bool StressesTerrain { get; set; }
 
     public bool IsEditing { get; set; }
 
@@ -137,7 +147,8 @@ internal sealed class BoardScene
         var row = (world.Y - this.Grid.OffsetY) / this.Grid.CellSize;
         return this.ordered
             .Where(v => Math.Pow(v.CenterX - column, 2) + Math.Pow(v.CenterY - row, 2) < Math.Pow(v.Token.Size * 0.5, 2))
-            .OrderBy(v => v.Token.Size)
+            .OrderBy(v => v.Token.IsMarker)
+            .ThenBy(v => v.Token.Size)
             .ThenBy(v => v.Token.IsDown)
             .FirstOrDefault();
     }

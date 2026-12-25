@@ -4,6 +4,7 @@ using Waygate.App.Controls.Boards;
 using Waygate.App.Theming;
 using Waygate.Core.Catalog;
 using Waygate.Core.Table;
+using Windows.System;
 
 namespace Waygate.App.Controls;
 
@@ -58,8 +59,9 @@ public sealed partial class BoardCanvas : AnimatedCanvas
         {
             var before = this.scene.Map;
             this.scene.Map = value;
-            if (before?.Id != value?.Id || before?.PictureId != value?.PictureId)
+            if (before?.Id != value?.Id)
             {
+                this.scene.PictureId = value?.PictureId;
                 this.scene.PictureSize = SKSize.Empty;
                 this.isFitWanted = true;
                 this.isUntouched = true;
@@ -123,7 +125,37 @@ public sealed partial class BoardCanvas : AnimatedCanvas
         }
     }
 
-    public bool CanDragTokens { get; set; }
+    public Func<string, bool> MayDrag { get; set; } = _ => false;
+
+    public bool PaintsRectangles { get; set; }
+
+    public bool SeesThroughFog
+    {
+        get
+        {
+            return this.scene.SeesThroughFog;
+        }
+
+        set
+        {
+            this.scene.SeesThroughFog = value;
+            this.Wake();
+        }
+    }
+
+    public bool StressesTerrain
+    {
+        get
+        {
+            return this.scene.StressesTerrain;
+        }
+
+        set
+        {
+            this.scene.StressesTerrain = value;
+            this.Wake();
+        }
+    }
 
     public bool ShowsGridEditing
     {
@@ -162,13 +194,25 @@ public sealed partial class BoardCanvas : AnimatedCanvas
 
     protected override void Paint(SKCanvas canvas, SKSize size)
     {
-        this.shownSize = size;
+        if (this.shownSize != size)
+        {
+            // What was in the middle stays there.
+            this.scene.View.Pan((size.Width - this.shownSize.Width) / 2, (size.Height - this.shownSize.Height) / 2);
+            this.shownSize = size;
+        }
+
         if (this.scene.Map is { } map)
         {
-            if (this.scene.PictureSize.IsEmpty && this.shelf.SizeOf(map.PictureId) is { IsEmpty: false } picture)
+            if (this.shelf.SizeOf(map.PictureId) is { IsEmpty: false } picture)
             {
+                this.scene.PictureId = map.PictureId;
+                this.isFitWanted |= this.isUntouched && this.scene.PictureSize != picture;
                 this.scene.PictureSize = picture;
-                this.isFitWanted |= this.isUntouched;
+            }
+            else if (map.PictureId is null)
+            {
+                this.scene.PictureId = null;
+                this.scene.PictureSize = SKSize.Empty;
             }
 
             if (this.isFitWanted)
@@ -177,6 +221,8 @@ public sealed partial class BoardCanvas : AnimatedCanvas
                 this.scene.View.Fit(this.scene.Bounds(), size, Edge);
                 this.scene.View.Settle();
             }
+
+            this.scene.View.KeepOn(this.scene.Bounds(), size);
         }
 
         new BoardPainter(canvas, size, this.scene, this.shelf, ThemeService.Current).Draw();
@@ -186,6 +232,13 @@ public sealed partial class BoardCanvas : AnimatedCanvas
     {
         var steps = Math.Max(1, Math.Max(Math.Abs(to.X - from.X), Math.Abs(to.Y - from.Y)));
         return [.. Enumerable.Range(0, steps + 1).Select(i => new Cell(from.X + (int)Math.Round((to.X - from.X) * i / (double)steps), from.Y + (int)Math.Round((to.Y - from.Y) * i / (double)steps)))];
+    }
+
+    private static IEnumerable<Cell> Rectangle(Cell a, Cell b)
+    {
+        var (left, top) = (Math.Min(a.X, b.X), Math.Min(a.Y, b.Y));
+        var columns = Math.Abs(a.X - b.X) + 1;
+        return Enumerable.Range(0, columns * (Math.Abs(a.Y - b.Y) + 1)).Select(i => new Cell(left + (i % columns), top + (i / columns)));
     }
 
     private SKPoint PointOf(PointerRoutedEventArgs e)
@@ -262,7 +315,7 @@ public sealed partial class BoardCanvas : AnimatedCanvas
         var point = this.PointOf(e);
         if (this.drag == DragMode.Undecided && SKPoint.Distance(point, this.pressedAt) > DragSlack)
         {
-            this.drag = this.pressedId is not null && this.CanDragTokens ? DragMode.Token : DragMode.Pan;
+            this.drag = this.pressedId is { } id && this.MayDrag(id) ? DragMode.Token : DragMode.Pan;
         }
 
         switch (this.drag)
@@ -295,7 +348,7 @@ public sealed partial class BoardCanvas : AnimatedCanvas
         e.Handled = true;
         if (mode == DragMode.Undecided && id is not null)
         {
-            this.TokenTapped?.Invoke(this, new TokenEventArgs(id));
+            this.TokenTapped?.Invoke(this, new TokenEventArgs(id, (e.KeyModifiers & (VirtualKeyModifiers.Control | VirtualKeyModifiers.Shift)) != 0));
         }
         else if (mode == DragMode.Undecided && cell is { } tapped)
         {
@@ -318,8 +371,17 @@ public sealed partial class BoardCanvas : AnimatedCanvas
             return;
         }
 
-        // A quick movement skips cells between two pointer events.
-        this.painted.UnionWith(Line(this.paintedLast ?? at, at));
+        if (this.PaintsRectangles)
+        {
+            this.painted.Clear();
+            this.painted.UnionWith(Rectangle(this.pressedCell ?? at, at));
+        }
+        else
+        {
+            // A quick movement skips cells between two pointer events.
+            this.painted.UnionWith(Line(this.paintedLast ?? at, at));
+        }
+
         this.paintedLast = at;
         this.scene.Painted = new CellPatch([.. this.painted]);
         this.Wake();

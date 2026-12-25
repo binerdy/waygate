@@ -1,7 +1,9 @@
 ﻿using SkiaSharp;
+using Waygate.App.Controls.Graphs;
 using Waygate.App.Controls.Painting;
 using Waygate.App.Controls.Shaping;
 using Waygate.App.Theming;
+using Waygate.Core.Battles;
 
 namespace Waygate.App.Controls.Boards;
 
@@ -17,6 +19,7 @@ internal sealed class TokenPainter(SKCanvas canvas, SKSize size, BoardScene scen
     private readonly Tone accent = Tone.Of(palette.Accent);
     private readonly Tone danger = Tone.Of(palette.Danger);
     private readonly Tone success = Tone.Of(palette.Success);
+    private readonly List<SKRect> named = [];
     private readonly float unit = (float)(scene.Grid.CellSize * scene.View.Scale);
 
     public void Draw()
@@ -24,7 +27,8 @@ internal sealed class TokenPainter(SKCanvas canvas, SKSize size, BoardScene scen
         var ordered = scene.Tokens
             .OrderBy(v => v.Token.Id == scene.DraggedId)
             .ThenBy(v => scene.Timeline.MoveOf(v.Token.Id) is not null)
-            .ThenByDescending(v => v.Token.IsDown)
+            .ThenByDescending(v => v.Token.IsMarker)
+            .ThenByDescending(v => v.Token.IsDown && !IsFallenHero(v.Token))
             .ThenBy(v => v.Token.IsCurrent)
             .ThenByDescending(v => v.Token.Size);
         foreach (var view in ordered)
@@ -60,7 +64,20 @@ internal sealed class TokenPainter(SKCanvas canvas, SKSize size, BoardScene scen
         return token.Conditions.Contains("invisible") ? 0.55 + (0.15 * Math.Sin(now * 1.8)) : 1;
     }
 
-    private static double PallorOf(TokenView view) => view.Token.Conditions.Contains("petrified") ? 1 : view.Fall;
+    private static double PallorOf(TokenView view)
+    {
+        if (view.Token.Conditions.Contains("petrified"))
+        {
+            return 1;
+        }
+
+        return IsFallenHero(view.Token) ? 0 : view.Fall;
+    }
+
+    // A hero who may still live is no corpse.
+    private static bool IsFallenHero(BoardToken token) => token.IsDying || token.IsStable;
+
+    private static IReadOnlyList<string> ShownConditions(BoardToken token) => IsFallenHero(token) ? [.. token.Conditions.Where(c => c != Combatant.Unconscious)] : token.Conditions;
 
     private static float[] Faded(float share)
     {
@@ -80,7 +97,9 @@ internal sealed class TokenPainter(SKCanvas canvas, SKSize size, BoardScene scen
         var at = scene.CellToScreen(view.CenterX + pose.X, view.CenterY + pose.Y);
         var isDragged = view.Token.Id == scene.DraggedId;
         var isHovered = view.Token.Id == scene.HoveredId;
-        var grown = pose.Scale * Ease.Overshoot(view.Presence) * (1 - (0.12 * view.Fall)) * (isDragged ? 1.12 : 1) * (isHovered ? 1.04 : 1);
+        var throb = view.Token.IsDying ? 0.07 * AuraPainter.Beat(scene.Now) : 0;
+        var fallen = IsFallenHero(view.Token) ? 0.24 + throb : -0.12;
+        var grown = pose.Scale * Ease.Overshoot(view.Presence) * (1 + (fallen * view.Fall)) * (isDragged ? 1.12 : 1) * (isHovered ? 1.04 : 1);
         var radius = (float)(this.unit * view.Token.Size * 0.4 * grown);
         if (radius < 1 || at.X < -radius * 2 || at.Y < -radius * 2 || at.X > size.Width + (radius * 2) || at.Y > size.Height + (radius * 2))
         {
@@ -196,6 +215,15 @@ internal sealed class TokenPainter(SKCanvas canvas, SKSize size, BoardScene scen
         {
             this.DrawSign(token, tone, at, radius);
         }
+
+        if (token.IsDying)
+        {
+            using var blood = SKShader.CreateRadialGradient(at, radius, [Blood.ToColor(0.1 * view.Fall), Blood.ToColor((0.6 + (0.3 * AuraPainter.Beat(scene.Now))) * view.Fall)], [0.25f, 1], SKShaderTileMode.Clamp);
+            paint.ColorFilter = null;
+            paint.Color = SKColors.White;
+            paint.Shader = blood;
+            canvas.DrawCircle(at, radius, paint);
+        }
     }
 
     private void DrawSign(BoardToken token, Tone tone, SKPoint at, float radius)
@@ -206,6 +234,23 @@ internal sealed class TokenPainter(SKCanvas canvas, SKSize size, BoardScene scen
             using var symbol = Fonts.ForSymbol(token.Icon, radius * 1.05);
             paint.Color = SKColors.White;
             canvas.DrawText(token.Icon, at.X, at.Y + (float)Fonts.Baseline(symbol), SKTextAlign.Center, symbol, paint);
+            return;
+        }
+
+        if (token.Kind.Length > 0)
+        {
+            var drawing = KindMark.Of(token.Kind).Drawing;
+            var scale = radius * 1.15f / 24;
+            canvas.Save();
+            canvas.Translate(at.X - (12 * scale), at.Y - (12 * scale));
+            canvas.Scale(scale);
+            paint.Color = SKColors.Black.WithAlpha(110);
+            canvas.Translate(0, 1.2f);
+            canvas.DrawPath(drawing, paint);
+            canvas.Translate(0, -1.2f);
+            paint.Color = SKColors.White;
+            canvas.DrawPath(drawing, paint);
+            canvas.Restore();
             return;
         }
 
@@ -244,7 +289,21 @@ internal sealed class TokenPainter(SKCanvas canvas, SKSize size, BoardScene scen
             paint.PathEffect = null;
         }
 
-        if (view.Fall > 0)
+        if (IsFallenHero(token))
+        {
+            paint.StrokeWidth = Math.Max(2, radius * 0.16f);
+            paint.Color = (token.IsDying ? Tone.Mix(this.danger, Tone.White, 0.25 * AuraPainter.Beat(scene.Now)) : this.success).ToColor(view.Fall);
+            canvas.DrawCircle(at, radius, paint);
+        }
+        else if (view.Fall > 0 && token.IsHero)
+        {
+            using var candle = Fonts.ForSymbol("🕯", radius * 1.2);
+            paint.Style = SKPaintStyle.Fill;
+            paint.Color = SKColors.White.WithAlpha((byte)(255 * view.Fall));
+            canvas.DrawText("🕯", at.X, at.Y + (float)Fonts.Baseline(candle), SKTextAlign.Center, candle, paint);
+            paint.Style = SKPaintStyle.Stroke;
+        }
+        else if (view.Fall > 0)
         {
             this.DrawCross(at, radius * 0.5f, view.Fall);
         }
@@ -303,20 +362,21 @@ internal sealed class TokenPainter(SKCanvas canvas, SKSize size, BoardScene scen
 
     private void DrawBadges(BoardToken token, SKPoint at, float radius)
     {
-        if (token.Conditions.Count == 0 || radius < 11)
+        var conditions = ShownConditions(token);
+        if (conditions.Count == 0 || radius < 11)
         {
             return;
         }
 
         var badge = Math.Clamp(radius * 0.29f, 6.5f, 15);
-        var count = Math.Min(token.Conditions.Count, MostBadges);
+        var count = Math.Min(conditions.Count, MostBadges);
         var step = 2.15 * badge / (radius * 1.02);
         for (var i = 0; i < count; i++)
         {
             var angle = (-Math.PI / 4) + ((i - ((count - 1) / 2.0)) * step);
             var spot = new SKPoint((float)(at.X + (Math.Cos(angle) * radius * 1.02)), (float)(at.Y + (Math.Sin(angle) * radius * 1.02)));
-            var isRest = i == MostBadges - 1 && token.Conditions.Count > MostBadges;
-            this.DrawBadge(isRest ? new ConditionMark($"+{token.Conditions.Count - i}", new Tone(0.35, 0.35, 0.4)) : ConditionMark.Of(token.Conditions[i]), spot, badge);
+            var isRest = i == MostBadges - 1 && conditions.Count > MostBadges;
+            this.DrawBadge(isRest ? new ConditionMark($"+{conditions.Count - i}", new Tone(0.35, 0.35, 0.4)) : ConditionMark.Of(conditions[i]), spot, badge);
         }
     }
 
@@ -332,21 +392,42 @@ internal sealed class TokenPainter(SKCanvas canvas, SKSize size, BoardScene scen
         canvas.DrawText(mark.Icon, at.X, at.Y + (float)Fonts.Baseline(font), SKTextAlign.Center, font, paint);
     }
 
+    private Tone NameToneOf(BoardToken token)
+    {
+        if (token.IsDying)
+        {
+            return Tone.Mix(this.danger, Tone.White, 0.35);
+        }
+
+        return token.IsCurrent ? Tone.Mix(this.accent, Tone.White, 0.3) : Tone.Of(palette.Text);
+    }
+
+    private bool IsNamed(SKRect place) => this.named.Exists(n => n.IntersectsWith(place));
+
     private void DrawName(BoardToken token, SKPoint at, float radius, bool isHovered)
     {
-        if (token.Label.Length == 0 || (!isHovered && radius < 17))
+        if (token.Label.Length == 0 || (!isHovered && radius < 17 && !(token.IsMarker && radius > 5) && !IsFallenHero(token)))
         {
             return;
         }
 
         var height = Math.Clamp(radius * 0.4, 10.5, 16);
         using var font = Fonts.For(token.Label, Fonts.Reading, height, true);
-        var name = Fonts.Shorten(token.Label, font, isHovered ? 260 : Math.Max(56, this.unit * token.Size * 1.05));
+        var name = Fonts.Shorten(token.Label, font, isHovered || token.IsMarker || IsFallenHero(token) ? 260 : Math.Max(56, this.unit * token.Size * 1.05));
         var width = font.MeasureText(name) + (float)height;
-        var box = SKRect.Create(at.X - (width / 2), at.Y + (radius * 1.08f) + 1, width, (float)height * 1.4f);
+        var tall = (float)height * 1.4f;
+        SKRect[] places = [SKRect.Create(at.X - (width / 2), at.Y + (radius * 1.08f) + 1, width, tall), SKRect.Create(at.X - (width / 2), at.Y - (radius * 1.08f) - tall - 1, width, tall)];
+        var isCrowded = token.IsMarker && !isHovered && Array.TrueForAll(places, this.IsNamed);
+        if (isCrowded)
+        {
+            return;
+        }
+
+        var box = token.IsMarker && this.IsNamed(places[0]) ? places[1] : places[0];
+        this.named.Add(box);
         using var paint = new SKPaint { IsAntialias = true, Color = this.deep.ToColor(isHovered ? 0.95 : 0.72) };
         canvas.DrawRoundRect(box, box.Height / 2, box.Height / 2, paint);
-        var tone = token.IsCurrent ? Tone.Mix(this.accent, Tone.White, 0.3) : Tone.Of(palette.Text);
+        var tone = this.NameToneOf(token);
         paint.Color = tone.ToColor(token.IsHidden ? 0.7 : 1);
         canvas.DrawText(name, box.MidX, box.MidY + (float)Fonts.Baseline(font), SKTextAlign.Center, font, paint);
     }

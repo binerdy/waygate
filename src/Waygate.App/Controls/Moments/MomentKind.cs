@@ -4,6 +4,8 @@ internal enum MomentKind
 {
     Battle,
     Round,
+    Turn,
+    Fallen,
     Victory,
     Defeat,
     Over,

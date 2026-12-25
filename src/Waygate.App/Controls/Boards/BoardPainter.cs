@@ -8,6 +8,15 @@ namespace Waygate.App.Controls.Boards;
 
 internal sealed class BoardPainter(SKCanvas canvas, SKSize size, BoardScene scene, PictureShelf shelf, ThemePalette palette)
 {
+    private const string Clouds = """
+        half4 main(float2 at) {
+            float2 p = at / size;
+            float2 drift = float2(fbm(p * 3.0, float2(3.0)), fbm(p * 3.0 + 5.0, float2(3.0)));
+            float cloud = fbm(p * 4.0 + drift * 1.4, float2(4.0));
+            return half4(mix(a.rgb, b.rgb, half(smoothstep(0.3, 0.8, cloud))), 1);
+        }
+        """;
+
     private static readonly SKSamplingOptions Sampling = new(SKFilterMode.Linear, SKMipmapMode.Linear);
 
     private readonly BoardGround ground = BoardGround.Of(palette);
@@ -34,7 +43,7 @@ internal sealed class BoardPainter(SKCanvas canvas, SKSize size, BoardScene scen
         canvas.Save();
         var (joltX, joltY) = this.JoltOf();
         canvas.Translate((float)joltX, (float)joltY);
-        var picture = shelf.Full(map.PictureId);
+        var picture = shelf.Full(scene.PictureId);
         if (picture is null)
         {
             this.DrawGround();
@@ -50,6 +59,11 @@ internal sealed class BoardPainter(SKCanvas canvas, SKSize size, BoardScene scen
         this.DrawTerrain(picture is not null);
         this.DrawWalls(picture is not null);
         this.DrawGrid(picture is not null);
+        if (map.HasFog)
+        {
+            this.DrawFog();
+        }
+
         this.DrawPatch(scene.Reachable, this.accent, 0.26, 0.9);
         this.DrawPatch(scene.Area, this.danger, 0.38, 1);
         this.DrawPatch(scene.Painted, this.accent, 0.4, 0.9);
@@ -203,7 +217,7 @@ internal sealed class BoardPainter(SKCanvas canvas, SKSize size, BoardScene scen
         canvas.DrawPath(hatch, paint);
     }
 
-    // Loose rubble, so that slow ground is told apart from walls and from marked cells at a glance.
+    // Only a stitched seam while nobody asks; the ground itself speaks up under the mouse.
     private void DrawTerrain(bool isOnPicture)
     {
         if (scene.Terrain.IsEmpty)
@@ -211,38 +225,75 @@ internal sealed class BoardPainter(SKCanvas canvas, SKSize size, BoardScene scen
             return;
         }
 
-        using var paint = new SKPaint { IsAntialias = true, Color = SKColors.Black.WithAlpha((byte)(isOnPicture ? 46 : 34)) };
-        canvas.DrawPath(scene.Terrain.Outline, paint);
-        using var builder = new SKPathBuilder();
-        foreach (var cell in scene.Terrain.Cells)
+        var outline = scene.Terrain.Outline;
+        var isAsked = scene.StressesTerrain || scene.Terrain.Has(scene.HoveredCell) || scene.Terrain.Has(scene.DropCell());
+        var ink = isOnPicture ? new Tone(1, 0.93, 0.78) : this.ground.Ink;
+        using var corners = SKPathEffect.CreateCorner(0.3f);
+        using var paint = new SKPaint { IsAntialias = true, PathEffect = corners, Color = SKColors.Black.WithAlpha((byte)(isAsked ? 60 : 22)) };
+        canvas.DrawPath(outline, paint);
+        paint.Style = SKPaintStyle.Stroke;
+        paint.StrokeCap = SKStrokeCap.Round;
+        if (isAsked)
         {
-            var chance = new Chance((cell.X * 7919L) + (cell.Y * 104729L));
-            for (var i = 0; i < 4; i++)
-            {
-                var x = (float)(cell.X + 0.27 + (0.46 * (i % 2)) + chance.Between(-0.12, 0.12));
-                var y = (float)(cell.Y + 0.29 + (0.46 * (i / 2)) + chance.Between(-0.12, 0.12));
-                var reach = (float)chance.Between(0.07, 0.13);
-                builder.MoveTo(x - reach, y + (reach * 0.6f));
-                builder.LineTo(x - (reach * 0.2f), y - (reach * 0.8f));
-                builder.LineTo(x + reach, y + (reach * 0.6f));
-            }
+            canvas.Save();
+            canvas.ClipPath(outline, SKClipOperation.Intersect, true);
+            paint.PathEffect = null;
+            paint.StrokeWidth = 0.035f;
+            paint.Color = ink.ToColor(0.34);
+            this.DrawHatch(outline.Bounds, 0.5f, paint);
+            canvas.Restore();
         }
 
-        using var stones = builder.Detach();
-        paint.Style = SKPaintStyle.Stroke;
-        paint.StrokeJoin = SKStrokeJoin.Round;
-        paint.StrokeCap = SKStrokeCap.Round;
-        var strength = scene.IsEditing ? 0.95 : 0.62;
+        using var stitches = SKPathEffect.CreateDash([0.001f, 0.2f], 0);
+        using var seam = SKPathEffect.CreateCompose(stitches, corners);
+        paint.PathEffect = seam;
         if (isOnPicture)
         {
-            paint.StrokeWidth = 0.09f;
-            paint.Color = SKColors.Black.WithAlpha(110);
-            canvas.DrawPath(stones, paint);
+            paint.StrokeWidth = 0.1f;
+            paint.Color = SKColors.Black.WithAlpha((byte)(isAsked ? 130 : 60));
+            canvas.DrawPath(outline, paint);
         }
 
-        paint.StrokeWidth = 0.045f;
-        paint.Color = (isOnPicture ? new Tone(1, 0.9, 0.7) : this.ground.Ink).ToColor(strength);
-        canvas.DrawPath(stones, paint);
+        paint.StrokeWidth = 0.06f;
+        paint.Color = ink.ToColor(isAsked ? 0.95 : 0.42);
+        canvas.DrawPath(outline, paint);
+    }
+
+    private void DrawFog()
+    {
+        const int CellsPerCloud = 9;
+        var world = scene.Bounds();
+        var grid = scene.Grid;
+        var all = SKRect.Create((float)((world.Left - grid.OffsetX) / grid.CellSize), (float)((world.Top - grid.OffsetY) / grid.CellSize), (float)(world.Width / grid.CellSize), (float)(world.Height / grid.CellSize));
+        all.Inflate(0.05f, 0.05f);
+        var deep = Tone.Of(palette.StageDeep);
+        var clouds = Textures.Get("fog", Clouds, 512, 512, deep * 0.6, Tone.Mix(deep, Tone.Of(palette.TextSoft), 0.2), Tone.White);
+        var tile = CellsPerCloud / (float)clouds.Width;
+        using var texture = clouds.ToShader(SKShaderTileMode.Repeat, SKShaderTileMode.Repeat, Sampling, SKMatrix.CreateScale(tile, tile));
+        using var paint = new SKPaint { IsAntialias = true, Shader = texture };
+        canvas.Save();
+        if (!scene.Uncovered.IsEmpty)
+        {
+            canvas.ClipPath(scene.Uncovered.Outline, SKClipOperation.Difference, true);
+        }
+
+        paint.Color = SKColors.White.WithAlpha((byte)(scene.SeesThroughFog ? 150 : 255));
+        canvas.DrawRect(all, paint);
+        canvas.Restore();
+        if (scene.Uncovered.IsEmpty)
+        {
+            return;
+        }
+
+        paint.Shader = null;
+        paint.Style = SKPaintStyle.Stroke;
+        paint.StrokeJoin = SKStrokeJoin.Round;
+        paint.Color = deep.ToColor(scene.SeesThroughFog ? 0.14 : 0.26);
+        foreach (var width in new[] { 0.9f, 0.6f, 0.34f, 0.14f })
+        {
+            paint.StrokeWidth = width;
+            canvas.DrawPath(scene.Uncovered.Outline, paint);
+        }
     }
 
     private void DrawPatch(CellPatch patch, Tone tone, double fill, double edge)

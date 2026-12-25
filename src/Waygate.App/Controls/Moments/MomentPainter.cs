@@ -33,6 +33,13 @@ internal sealed class MomentPainter(SKCanvas canvas, SKSize size, ThemePalette p
             return;
         }
 
+        if (moment.Kind == MomentKind.Turn)
+        {
+            this.DrawEdges(moment with { Title = string.Empty }, time, share);
+            this.DrawTitle(moment, new SKPoint(size.Width / 2, size.Height * 0.24f), Math.Clamp(size.Height * 0.09, 36, 84), time, Strength(share));
+            return;
+        }
+
         var strength = Strength(share);
         var center = new SKPoint(size.Width / 2, size.Height * 0.42f);
         var half = Math.Clamp(size.Height * 0.13f, 70, 150);

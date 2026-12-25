@@ -9,6 +9,7 @@ public static class Glyph
     public const string ChevronDown = "\uE70D";
     public const string ChevronRight = "\uE76C";
     public const string Clear = "\uE894";
+    public const string Cloud = "\uE753";
     public const string Copy = "\uE8C8";
     public const string Delete = "\uE74D";
     public const string Edit = "\uE70F";

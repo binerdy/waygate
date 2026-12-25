@@ -1,6 +1,7 @@
 ﻿using SkiaSharp;
 using Waygate.App.Controls.Painting;
 using Waygate.App.Controls.Shaping;
+using Waygate.Core.Battles;
 
 namespace Waygate.App.Controls.Boards;
 
@@ -17,6 +18,8 @@ internal sealed class AuraPainter(SKCanvas canvas, BoardScene scene, EffectStyle
 
     public static bool Has(BoardToken token) => token.Conditions.Count > 0 || token.IsConcentrating || token.IsDying;
 
+    public static double Beat(double time) => Math.Pow(Math.Max(0, Math.Sin(time * 4.4)), 6);
+
     public void DrawBelow(BoardToken token, SKPoint at, float radius)
     {
         if (radius < Smallest)
@@ -31,9 +34,11 @@ internal sealed class AuraPainter(SKCanvas canvas, BoardScene scene, EffectStyle
 
         if (token.IsDying)
         {
-            var beat = Math.Pow(Math.Max(0, Math.Sin(scene.Now * 4.4)), 6);
-            this.sprites.Add(Sprite.Glow, at, radius * (3.4 + (0.7 * beat)), 0, Death.ToColor(0.35 + (0.5 * beat)), true);
+            var beat = Beat(scene.Now);
+            this.sprites.Add(Sprite.Glow, at, radius * (4.4 + (0.9 * beat)), 0, Death.ToColor(0.35 + (0.5 * beat)), true);
             this.sprites.Draw(canvas);
+            var wave = Ease.Fraction(scene.Now * 0.7);
+            RingPainter.Draw(canvas, at, radius * (1.1 + wave), radius * 0.09 * (1 - wave), Death, 0.8 * (1 - wave), style.Ring, 0);
         }
     }
 
@@ -45,7 +50,7 @@ internal sealed class AuraPainter(SKCanvas canvas, BoardScene scene, EffectStyle
         }
 
         var seed = Chance.SeedOf(token.Id) & 1023;
-        foreach (var condition in token.Conditions.Take(4))
+        foreach (var condition in token.Conditions.Where(c => c != Combatant.Unconscious || !token.IsHero).Take(4))
         {
             this.AddCondition(condition.ToUpperInvariant(), ConditionMark.Of(condition), at, radius, scene.Now + (seed * 0.37));
         }
@@ -56,7 +61,7 @@ internal sealed class AuraPainter(SKCanvas canvas, BoardScene scene, EffectStyle
         }
 
         this.sprites.Draw(canvas);
-        if (token.IsDying)
+        if (token.IsDying || token.IsStable)
         {
             this.DrawPips(token, at, radius);
         }
@@ -190,21 +195,21 @@ internal sealed class AuraPainter(SKCanvas canvas, BoardScene scene, EffectStyle
     private void DrawPips(BoardToken token, SKPoint at, float radius)
     {
         using var paint = new SKPaint { IsAntialias = true };
-        var pip = Math.Clamp(radius * 0.12f, 2.5f, 7);
+        var pip = Math.Clamp(radius * 0.15f, 3.2f, 9);
         for (var i = 0; i < 6; i++)
         {
             var isLife = i < 3;
             var isFilled = isLife ? 3 - i <= token.DeathSaveSuccesses : i - 3 < token.DeathSaveFailures;
             var x = at.X + ((i - 2.5f) * pip * 2.7f) + (isLife ? -pip : pip);
             paint.Color = SKColors.Black.WithAlpha(210);
-            canvas.DrawCircle(x, at.Y - (radius * 1.22f), pip * 1.35f, paint);
+            canvas.DrawCircle(x, at.Y - (radius * 1.3f), pip * 1.35f, paint);
             paint.Color = (isFilled, isLife) switch
             {
                 (true, true) => Life.ToColor(),
                 (true, false) => Death.ToColor(),
                 _ => Blank.ToColor(),
             };
-            canvas.DrawCircle(x, at.Y - (radius * 1.22f), pip, paint);
+            canvas.DrawCircle(x, at.Y - (radius * 1.3f), pip, paint);
         }
     }
 }
