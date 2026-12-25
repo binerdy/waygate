@@ -15,4 +15,7 @@ public sealed record Note : Document
 
     // A note of the Dungeon Master is part of the campaign unless it is only about this playthrough.
     public bool IsOnlyThisPlaythrough { get; init; }
+
+    // Written for a hero whose player did not get to it.
+    public bool IsByDungeonMaster { get; init; }
 }

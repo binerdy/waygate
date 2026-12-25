@@ -1,5 +1,6 @@
 ﻿using Waygate.App.Services;
 using Waygate.App.Toolkit;
+using Waygate.Core.Campaigns;
 using Waygate.Core.Catalog;
 using Waygate.Core.Characters;
 
@@ -15,7 +16,7 @@ public sealed partial class EntryCard : UserControl
     {
         this.game = game;
         this.id = id;
-        this.Content = new Live(game, () => LiveKey.Of(game.State.Get<CatalogEntry>(id), game.State.Get<Character>(id), NotesView.Mentioning(game, id)), this.Render);
+        this.Content = new Live(game, () => LiveKey.Of(game.State.Get<CatalogEntry>(id), game.State.Get<Character>(id), NotesView.Mentioning(game, id), WrittenFor(game, id)), this.Render);
     }
 
     public static StackPanel Notes(GameContext game, string id, string name)
@@ -39,7 +40,7 @@ public sealed partial class EntryCard : UserControl
     public static StackPanel Hero(GameContext game, Character hero, bool isNamed = true)
     {
         var sheet = game.SheetOf(hero);
-        var player = game.State.Get<Core.Campaigns.Member>(hero.MemberId)?.Name;
+        var player = game.State.Get<Member>(hero.MemberId)?.Name;
         var what = $"{sheet.Species?.Name} {sheet.Class?.Name}".Trim();
         return Ui.Column(12,
             hero.PortraitId is null ? null : new PictureView(game, hero.PortraitId, Stretch.Uniform).At(height: 280),
@@ -48,11 +49,30 @@ public sealed partial class EntryCard : UserControl
             Ui.Rich(hero.Appearance.Length > 0 ? hero.Appearance : Tr("Nothing is known about their looks yet."), game.Open, 15, hero.Appearance.Length > 0 ? "TextBrush" : "TextSoftBrush"));
     }
 
+    private static IEnumerable<Note> WrittenFor(GameContext game, string heroId) => game.IsDungeonMaster ? NotesView.Sorted(game).Where(n => n.CharacterId == heroId) : [];
+
+    private StackPanel OwnNotes(Character hero)
+    {
+        var notes = WrittenFor(this.game, hero.Id).ToList();
+        return Ui.Column(4, [
+            Ui.Label(Tr($"Notes of {hero.Name}")),
+            notes.Count == 0 ? Ui.Soft(Tr("Nothing written yet."), 12) : null,
+            .. notes.Select(n => NotesView.Line(this.game, n, false, () => this.game.Open(n.Id))),
+            Ui.Link(Tr($"Add a note for {hero.Name}"), async () =>
+            {
+                if (await NotesView.AddAsync(this.game, string.Empty, string.Empty, hero.Id) is { } note)
+                {
+                    this.game.Open(note.Id);
+                }
+            }).Align(HorizontalAlignment.Left),
+        ]);
+    }
+
     private UIElement Render()
     {
         if (this.game.State.Get<Character>(this.id) is { } hero)
         {
-            return Ui.Column(14, Hero(this.game, hero), Notes(this.game, hero.Id, hero.Name));
+            return Ui.Column(14, Hero(this.game, hero), this.game.IsDungeonMaster ? this.OwnNotes(hero) : null, Notes(this.game, hero.Id, hero.Name));
         }
 
         if (this.game.State.Get<CatalogEntry>(this.id) is not { } entry)

@@ -81,7 +81,7 @@ public sealed class ReadMarks
             return this.Discoveries()[id].Max(l => (DateTimeOffset?)l.At);
         }
 
-        return this.game.OwnHeroes.Any(h => h.Id == note.CharacterId) || this.marks.ContainsKey(id) ? null : note.UpdatedAt;
+        return (!note.IsByDungeonMaster && this.game.OwnHeroes.Any(h => h.Id == note.CharacterId)) || this.marks.ContainsKey(id) ? null : note.UpdatedAt;
     }
 
     private ILookup<string, LogEntry> Discoveries()

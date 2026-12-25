@@ -2,6 +2,7 @@
 using Waygate.App.Toolkit;
 using Waygate.Core.Campaigns;
 using Waygate.Core.Catalog;
+using Waygate.Core.Characters;
 using Waygate.Core.Table;
 
 namespace Waygate.App.Views;
@@ -15,7 +16,7 @@ public sealed partial class NotesView : UserControl
     {
         this.game = game;
         this.selection = selection;
-        var list = new Live(game, () => LiveKey.Of(selection.NoteId, Sorted(game).Select(n => (n.Id, n.Title, n.IsShared, n.CharacterId, game.Marks?.IsNew(n.Id)))), this.List);
+        var list = new Live(game, () => LiveKey.Of(selection.NoteId, Sorted(game).Select(n => (n.Id, n.Title, n.IsShared, n.CharacterId, n.IsByDungeonMaster, game.Marks?.IsNew(n.Id))), game.IsDungeonMaster ? game.Heroes.Select(h => h.Name) : []), this.List);
         var note = new Live(game, () => LiveKey.Of(selection.NoteId, game.State.Get<Note>(selection.NoteId) is not null), this.Note);
         this.Content = Ui.Columns("250,*", 18, list, note);
     }
@@ -27,9 +28,9 @@ public sealed partial class NotesView : UserControl
 
     public static IEnumerable<Note> Mentioning(GameContext game, string id) => Sorted(game).Where(n => n.Id != id && ReferenceText.TargetsIn(n.Text).Contains(id));
 
-    public static async Task<Note?> AddAsync(GameContext game, string title, string text)
+    public static async Task<Note?> AddAsync(GameContext game, string title, string text, string? heroId = null)
     {
-        var note = new Note { CharacterId = game.IsDungeonMaster ? null : game.Hero?.Id, Title = title, Text = text };
+        var note = new Note { CharacterId = game.IsDungeonMaster ? heroId : game.Hero?.Id, Title = title, Text = text };
         return (await game.SendAsync(new SaveNote(note))).IsAccepted ? note : null;
     }
 
@@ -42,14 +43,18 @@ public sealed partial class NotesView : UserControl
 
     private Grid List()
     {
-        var add = Ui.Primary(Tr("New note"), async () =>
+        var add = Ui.Primary(Tr("New note"), () => this.AddAsync(null), Glyph.Add);
+        var heroes = this.game.IsDungeonMaster ? this.game.Heroes : [];
+        var forHero = heroes.Count == 0 ? null : Ui.Choice<Character>(heroes, null, h => h.Name, h => _ = this.AddAsync(h.Id), placeholder: Tr("New note for…"));
+        return Ui.Rows("Auto,*", 10, Ui.Flow(8, add, forHero), Ui.Scroll(Ui.Column(2, Sorted(this.game).Select(n => Line(this.game, n, n.Id == this.selection.NoteId, () => this.Open(n.Id))))));
+    }
+
+    private async Task AddAsync(string? heroId)
+    {
+        if (await AddAsync(this.game, string.Empty, string.Empty, heroId) is { } note)
         {
-            if (await AddAsync(this.game, string.Empty, string.Empty) is { } note)
-            {
-                this.Open(note.Id);
-            }
-        }, Glyph.Add);
-        return Ui.Rows("Auto,*", 10, add, Ui.Scroll(Ui.Column(2, Sorted(this.game).Select(n => Line(this.game, n, n.Id == this.selection.NoteId, () => this.Open(n.Id))))));
+            this.Open(note.Id);
+        }
     }
 
     private void Open(string id)

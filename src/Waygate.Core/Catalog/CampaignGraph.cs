@@ -9,6 +9,8 @@ public sealed record CampaignGraph(IReadOnlyList<GraphNode> Nodes, IReadOnlyList
 {
     public const string ContainsLabel = "contains";
     public const string FightsLabel = "fights";
+    public const string NotesLabel = "from the notes";
+    public const string WroteLabel = "wrote";
 
     public static CampaignGraph Build(CampaignState state, string? startId = null, int depth = int.MaxValue, bool withNotes = false)
     {
@@ -23,9 +25,10 @@ public sealed record CampaignGraph(IReadOnlyList<GraphNode> Nodes, IReadOnlyList
             .Concat(state.All<Character>().Where(c => c.IsActive).SelectMany(c => Mentions(c.Id, [c.Backstory])))
             .Concat(Prepared(state).SelectMany(EdgesOf))
             .Concat(notes.SelectMany(n => Mentions(n.Id, [n.Text])))
+            .Concat(withNotes ? notes.Where(n => n.CharacterId is not null).Select(n => new GraphEdge(n.CharacterId!, n.Id, WroteLabel, true)) : NotedByHeroes(state))
             .Where(e => e.FromId != e.ToId && nodes.ContainsKey(e.FromId) && nodes.ContainsKey(e.ToId))
             .GroupBy(e => (e.FromId, e.ToId))
-            .SelectMany(g => g.Any(e => !e.IsMention) ? g.Where(e => !e.IsMention).Distinct() : g.Take(1))
+            .SelectMany(g => g.Any(e => !e.IsMention) ? g.Where(e => !e.IsMention).Distinct() : g.OrderBy(e => e.Label.Length == 0).Take(1))
             .ToList();
         if (startId is null || !nodes.ContainsKey(startId))
         {
@@ -39,6 +42,10 @@ public sealed record CampaignGraph(IReadOnlyList<GraphNode> Nodes, IReadOnlyList
     }
 
     private static IEnumerable<Battle> Prepared(CampaignState state) => state.All<Battle>().Where(b => b.Status == BattleStatus.Prepared);
+
+    // The Dungeon Master sees the heroes themselves tied to what their players wrote about.
+    private static IEnumerable<GraphEdge> NotedByHeroes(CampaignState state) =>
+        state.All<Note>().Where(n => n.CharacterId is not null).SelectMany(n => Mentions(n.CharacterId!, [n.Title, n.Text])).Select(e => e with { Label = NotesLabel });
 
     private static List<Note> Linked(CampaignState state)
     {

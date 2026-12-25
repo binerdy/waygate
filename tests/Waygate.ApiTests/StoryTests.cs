@@ -111,6 +111,47 @@ public sealed class StoryTests
     }
 
     [Fact]
+    public void TheDungeonMasterSeesHeroesTiedToWhatTheirNotesMention()
+    {
+        this.table.Dm(new PutDocument(Bell()));
+        this.table.As(TestTable.AnnaMember, new SaveNote(new Note { Id = "anna-1", CharacterId = "anna", Title = "Who rang?", Text = "@[The bell](bell), and again @[The bell](bell)" }));
+        this.table.Dm(new SaveNote(new Note { Id = "own", Title = "Plan", Text = "@[Ben](ben) finds it" }));
+
+        var graph = CampaignGraph.Build(this.table.State);
+
+        Assert.Equal([new GraphEdge("anna", "bell", CampaignGraph.NotesLabel, true)], graph.Edges.Where(e => e.FromId == "anna"));
+        Assert.DoesNotContain(graph.Edges, e => e.ToId == "ben");
+        Assert.Contains(new GraphEdge("anna", "anna-1", CampaignGraph.WroteLabel, true), CampaignGraph.Build(this.table.State, withNotes: true).Edges);
+    }
+
+    [Fact]
+    public void TheDungeonMasterMayWriteWhatAPlayerMissed()
+    {
+        this.table.Dm(new PutDocument(Bell()));
+        this.table.Dm(new SaveNote(new Note { Id = "missed", CharacterId = "anna", Title = "The bell", Text = "It rang thirteen times. @[The bell](bell)" }));
+
+        var seen = Assert.IsType<Note>(this.table.ViewOf(TestTable.AnnaMember)["missed"]);
+        Assert.True(seen.IsByDungeonMaster);
+        Assert.DoesNotContain("The bell]", seen.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain("missed", this.table.ViewOf(TestTable.BenMember).Keys);
+
+        this.table.As(TestTable.AnnaMember, new SaveNote(seen with { Title = "Thirteen", IsByDungeonMaster = false }));
+        var kept = this.table.State.Get<Note>("missed")!;
+        Assert.True(kept.IsByDungeonMaster);
+        Assert.Contains("@[The bell](bell)", kept.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ANoteThePlayerWroteStaysTheirsWhenTheDungeonMasterAddsToIt()
+    {
+        this.table.As(TestTable.AnnaMember, new SaveNote(new Note { Id = "mine", CharacterId = "anna", Title = "Debts", IsByDungeonMaster = true }));
+        this.table.Dm(new SaveNote(this.table.State.Get<Note>("mine")! with { Text = "Ten gold to Ben" }));
+
+        Assert.False(this.table.State.Get<Note>("mine")!.IsByDungeonMaster);
+        Assert.Equal("Ten gold to Ben", this.table.State.Get<Note>("mine")!.Text);
+    }
+
+    [Fact]
     public void TheChronicleTellsAnEveningFromStartToEnd()
     {
         static LogEntry At(int day, int hour, LogKind kind, string text, string? picture = null) => new() { At = new DateTimeOffset(2026, 3, day, hour, 0, 0, TimeSpan.Zero), Kind = kind, Text = text, PictureId = picture, IsForEveryone = true };

@@ -56,7 +56,16 @@ public sealed partial class GraphPage : UserControl
     // A battle that was started is no longer a node, but the place it was started from still is.
     private string? ChosenId => new[] { this.selection.EntryId, this.selection.PlaceId }.FirstOrDefault(this.IsKnown);
 
-    private IEnumerable<Note> Notes() => this.game.IsDungeonMaster ? [] : this.game.State.All<Note>();
+    private static string LabelOf(string label) => label switch
+    {
+        CampaignGraph.ContainsLabel => Tr("contains"),
+        CampaignGraph.FightsLabel => Tr("fights"),
+        CampaignGraph.NotesLabel => Tr("from the notes"),
+        CampaignGraph.WroteLabel => Tr("wrote"),
+        _ => label,
+    };
+
+    private IEnumerable<Note> Notes() => this.game.State.All<Note>().Where(n => !this.game.IsDungeonMaster || n.CharacterId is not null);
 
     private void Select(string id)
     {
@@ -137,7 +146,7 @@ public sealed partial class GraphPage : UserControl
     {
         var start = this.depth == Everything ? null : this.ChosenId;
         var graph = CampaignGraph.Build(this.game.State, start, this.depth, !this.game.IsDungeonMaster);
-        graph = graph with { Nodes = [.. graph.Nodes.Select(n => n with { Name = n.Name.Length > 0 ? Words.Known(n.Name) : Tr("Untitled") })] };
+        graph = graph with { Nodes = [.. graph.Nodes.Select(n => n with { Name = n.Name.Length > 0 ? Words.Known(n.Name) : Tr("Untitled") })], Edges = [.. graph.Edges.Select(e => e with { Label = LabelOf(e.Label) })] };
         if (this.kind is not null)
         {
             var nodes = graph.Nodes.Where(n => n.Kind == this.kind || n.Id == this.ChosenId).ToList();

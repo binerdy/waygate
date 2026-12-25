@@ -280,7 +280,8 @@ internal static class TableCommands
             context.IsUndoable = false;
         }
 
-        context.Put(note with { Title = Limit(note.Title, 200), Text = Limit(note.Text, MaxTextLength), UpdatedAt = context.Now });
+        var isByDungeonMaster = known is Note older ? older.IsByDungeonMaster : context.Actor.IsDungeonMaster && note.CharacterId is not null;
+        context.Put(note with { Title = Limit(note.Title, 200), Text = Limit(note.Text, MaxTextLength), UpdatedAt = context.Now, IsByDungeonMaster = isByDungeonMaster });
         context.CreatedId = note.Id;
         context.Label = "Save a note";
     }
