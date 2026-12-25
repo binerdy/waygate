@@ -5,7 +5,6 @@ namespace Waygate.Infrastructure.Storage.Disk;
 // Paths are relative and use forward slashes. A file is replaced as a whole, so nobody ever reads half of one.
 internal sealed class DiskFolder(string root)
 {
-    private const int Attempts = 6;
     private const string Unfinished = ".new~";
 
     private static readonly UTF8Encoding Utf8 = new(false);
@@ -14,9 +13,9 @@ internal sealed class DiskFolder(string root)
 
     public bool Exists(string path) => File.Exists(this.FullPath(path));
 
-    public string ReadText(string path) => Patiently(() => File.ReadAllText(this.FullPath(path)).ReplaceLineEndings("\n"));
+    public string ReadText(string path) => Patience.Try(() => File.ReadAllText(this.FullPath(path)).ReplaceLineEndings("\n"));
 
-    public byte[] ReadBytes(string path) => Patiently(() => File.ReadAllBytes(this.FullPath(path)));
+    public byte[] ReadBytes(string path) => Patience.Try(() => File.ReadAllBytes(this.FullPath(path)));
 
     // Notepad of older systems only knows Windows line endings.
     public FileStamp WriteText(string path, string text) => this.WriteBytes(path, Utf8.GetBytes(OperatingSystem.IsWindows() ? text.ReplaceLineEndings("\r\n") : text));
@@ -31,7 +30,7 @@ internal sealed class DiskFolder(string root)
             stream.Write(content);
         }
 
-        return Patiently(() =>
+        return Patience.Try(() =>
         {
             File.Move(temporary, target, true);
             return this.StampOf(path)!.Value;
@@ -42,7 +41,7 @@ internal sealed class DiskFolder(string root)
     {
         var target = this.FullPath(path);
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-        return Patiently(() =>
+        return Patience.Try(() =>
         {
             File.AppendAllText(target, OperatingSystem.IsWindows() ? text.ReplaceLineEndings("\r\n") : text, Utf8);
             return this.StampOf(path)!.Value;
@@ -62,7 +61,7 @@ internal sealed class DiskFolder(string root)
         if (this.Exists(from))
         {
             Directory.CreateDirectory(Path.GetDirectoryName(this.FullPath(to))!);
-            Patiently(() =>
+            Patience.Try(() =>
             {
                 File.Move(this.FullPath(from), this.FullPath(to), true);
                 return true;
@@ -70,7 +69,7 @@ internal sealed class DiskFolder(string root)
         }
     }
 
-    public void Delete(string path) => Patiently(() =>
+    public void Delete(string path) => Patience.Try(() =>
     {
         if (this.Exists(path))
         {
@@ -91,23 +90,5 @@ internal sealed class DiskFolder(string root)
                 .Where(f => !f.Name.EndsWith(Unfinished, StringComparison.Ordinal))
                 .Select(f => (Path.GetRelativePath(root, f.FullName).Replace('\\', '/'), new FileStamp(f.LastWriteTimeUtc, f.Length)))
                 .OrderBy(f => f.Item1, StringComparer.Ordinal);
-    }
-
-    // Virus scanners and cloud folders hold a file for a moment right after it was written.
-    private static T Patiently<T>(Func<T> action)
-    {
-        var attempt = 0;
-        while (true)
-        {
-            attempt++;
-            try
-            {
-                return action();
-            }
-            catch (Exception exception) when (attempt < Attempts && exception is IOException or UnauthorizedAccessException && exception is not FileNotFoundException and not DirectoryNotFoundException)
-            {
-                Thread.Sleep(15 * attempt);
-            }
-        }
     }
 }

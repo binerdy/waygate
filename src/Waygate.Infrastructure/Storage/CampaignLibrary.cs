@@ -35,7 +35,7 @@ public sealed class CampaignLibrary(string dataDirectory)
         var wanted = FileNames.From(name, "Playthrough");
         if (wanted != playthrough)
         {
-            Directory.Move(Path.Combine(folder, playthrough), Free(Path.Combine(folder, wanted), string.Empty));
+            Patience.MoveFolder(Path.Combine(folder, playthrough), Free(Path.Combine(folder, wanted), string.Empty));
         }
     }
 
@@ -93,7 +93,7 @@ public sealed class CampaignLibrary(string dataDirectory)
     {
         Directory.CreateDirectory(this.BackupFolder);
         CampaignArchive.Pack(path, Free(Path.Combine(this.BackupFolder, "removed-" + Path.GetFileName(path)), CampaignStore.Extension), true);
-        Directory.Delete(path, true);
+        Patience.DeleteFolder(path);
     }
 
     public string Import(string path)
@@ -120,11 +120,7 @@ public sealed class CampaignLibrary(string dataDirectory)
             // Told below; nothing of it may stay behind.
         }
 
-        if (Directory.Exists(target))
-        {
-            Directory.Delete(target, true);
-        }
-
+        Patience.DeleteFolder(target);
         throw new RuleException("This file does not contain a campaign.");
     }
 
@@ -132,7 +128,7 @@ public sealed class CampaignLibrary(string dataDirectory)
     {
         Directory.CreateDirectory(this.BackupFolder);
         CampaignArchive.Pack(path, Free(Path.Combine(this.BackupFolder, $"removed-{Path.GetFileName(path)}-{playthrough}"), CampaignStore.Extension), true);
-        Directory.Delete(Path.Combine(path, CampaignStore.PlaythroughFolder, playthrough), true);
+        Patience.DeleteFolder(Path.Combine(path, CampaignStore.PlaythroughFolder, playthrough));
     }
 
     private static bool IsDamage(Exception exception) =>
@@ -172,8 +168,16 @@ public sealed class CampaignLibrary(string dataDirectory)
         }
 
         var target = FreeFolder(Path.GetDirectoryName(folder)!, wanted);
-        Directory.Move(folder, target);
-        return target;
+        try
+        {
+            Patience.MoveFolder(folder, target);
+            return target;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // Somebody still holds one of the files. The campaign works under its first folder name as well.
+            return folder;
+        }
     }
 
     private static IEnumerable<CampaignFile> Read(string parent, bool isOwn) => Folders(parent).Select(f => Describe(f, isOwn)).OfType<CampaignFile>();
@@ -223,10 +227,7 @@ public sealed class CampaignLibrary(string dataDirectory)
             catch (Exception exception) when (IsDamage(exception))
             {
                 // The old file stays where it is, and nothing half converted appears in the list.
-                if (Directory.Exists(target))
-                {
-                    Directory.Delete(target, true);
-                }
+                Patience.DeleteFolder(target);
             }
         }
     }

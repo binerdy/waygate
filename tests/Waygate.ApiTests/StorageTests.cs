@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using System.Collections.Concurrent;
+using System.Text;
 using Waygate.ApiTests.Support;
 using Waygate.Core;
 using Waygate.Core.Campaigns;
@@ -56,6 +57,43 @@ public sealed class StorageTests : IDisposable
         var kept = Assert.Single(Directory.GetFiles(library.BackupFolder, "removed-*"));
         library.Import(kept);
         Assert.Equal("Oops", Assert.Single(library.List()).Name);
+    }
+
+    [Theory]
+    [InlineData(300)]
+    [InlineData(4000)]
+    public async Task AVirusScannerLookingAtNewFilesDoesNotSpoilAnImport(int milliseconds)
+    {
+        var library = new CampaignLibrary(this.folder.Path);
+        await (await library.CreateAsync(new CampaignInfo { Name = "Watched", PackId = "test" }, TestPack.Create())).DisposeAsync();
+        library.Remove(library.List()[0].Path);
+        var kept = Assert.Single(Directory.GetFiles(library.BackupFolder, "removed-*"));
+        var scans = new ConcurrentBag<Task>();
+        using var watcher = new FileSystemWatcher(this.folder.Combine("campaigns")) { IncludeSubdirectories = true };
+        watcher.Created += (_, e) => scans.Add(Task.Run(() => HoldAsync(e.FullPath, milliseconds)));
+        watcher.EnableRaisingEvents = true;
+
+        library.Import(kept);
+
+        await Task.WhenAll(scans);
+        Assert.Equal("Watched", Assert.Single(library.List()).Name);
+
+        static async Task HoldAsync(string path, int milliseconds)
+        {
+            while (File.Exists(path))
+            {
+                try
+                {
+                    await using var held = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                    await Task.Delay(milliseconds, TestContext.Current.CancellationToken);
+                    return;
+                }
+                catch (IOException)
+                {
+                    // Still being written.
+                }
+            }
+        }
     }
 
     [Fact]
