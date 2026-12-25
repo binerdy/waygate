@@ -46,7 +46,7 @@ public sealed partial class ReviewPanel : UserControl
                 {
                     if ((await this.game.SendAsync(new ReviewCharacter(hero.Id, true, [.. this.added]))).IsAccepted)
                     {
-                        this.added.Clear();
+                        this.Forget();
                         Toaster.Say(Tr($"{hero.Name} is ready to play."));
                     }
                 }, Glyph.Check),
@@ -60,7 +60,7 @@ public sealed partial class ReviewPanel : UserControl
 
                     if ((await this.game.SendAsync(new ReviewCharacter(hero.Id, false, [.. this.added]))).IsAccepted)
                     {
-                        this.added.Clear();
+                        this.Forget();
                         Toaster.Say(Tr("Sent back to the player."));
                     }
                 }, Glyph.Send)));
@@ -76,6 +76,13 @@ public sealed partial class ReviewPanel : UserControl
             this.version++;
             this.game.Refresh();
         }
+    }
+
+    private void Forget()
+    {
+        this.added.Clear();
+        this.version++;
+        this.game.Refresh();
     }
 
     private void Remove(ReviewComment comment)
