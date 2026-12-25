@@ -29,7 +29,14 @@ public sealed partial class BattlesPage : UserControl
 
     private IReadOnlyList<int> Levels => [.. this.game.Heroes.Where(h => h.Status == CharacterStatus.Approved).Select(h => h.Level).DefaultIfEmpty(1)];
 
-    private static StackPanel Compare(Adjustment change) => Ui.Column(1,
+    private static StackPanel Compare(Adjustment change) => change switch
+    {
+        { IsLeftOut: true } => Ui.Column(1, Ui.Text(change.Before.Name, brush: "TextSoftBrush", isBold: true), Ui.Soft(Tr("stays at home"), 12)),
+        _ when ReferenceEquals(change.Before, change.After) => Ui.Column(1, Ui.Text(change.Before.Name, isBold: true), Ui.Soft(Tr("fits as it is"), 12)),
+        _ => CompareNumbers(change),
+    };
+
+    private static StackPanel CompareNumbers(Adjustment change) => Ui.Column(1,
         Ui.Text(change.Before.Name, isBold: true),
         Ui.Soft(Tr($"Hit points {change.Before.MaxHitPoints} → {change.After.MaxHitPoints} · AC {change.Before.ArmorClass} → {change.After.ArmorClass} · CR {CreaturePicker.Challenge(change.Before.Challenge)} → {CreaturePicker.Challenge(change.After.Challenge)}"), 12),
         Ui.Soft(string.Join("; ", change.After.Actions.Where(a => a.Damage.Count > 0).Take(2).Select(a => $"{a.Name} {ActionListEditor.Summarize(a)}")), 12));
@@ -110,11 +117,12 @@ public sealed partial class BattlesPage : UserControl
         }
 
         var draft = new Draft<Battle>(this.game, first, b => new PutDocument(b, $"Edit {b.Name}"));
-        var board = new BoardCanvas { PictureLoader = this.game.PictureBytesAsync, CanDragTokens = true };
+        var board = new BoardCanvas { PictureLoader = this.game.PictureBytesAsync, MayDrag = _ => true, SeesThroughFog = true };
         void Show()
         {
             board.Map = this.game.State.Get<GameMap>(draft.Value.MapId) ?? new GameMap();
-            board.Tokens = [.. draft.Value.Combatants.Where(c => c.Cell is not null).Select(c => BattleView.TokenFor(draft.Value, c, true))];
+            var fog = new Fog(board.Map);
+            board.Tokens = [.. draft.Value.Combatants.Where(c => c.Cell is not null).Select(c => BattleView.TokenFor(draft.Value, fog.Shroud(c), true))];
         }
 
         board.TokenDropped += (_, e) =>
@@ -195,10 +203,11 @@ public sealed partial class BattlesPage : UserControl
         var difficulty = Difficulty.Moderate;
         IReadOnlyList<Adjustment> changes = [];
         var preview = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch, IsTabStop = false };
+        var leavesOut = true;
         void Fill()
         {
-            changes = EncounterScaler.Adjust(draft.Value, this.Levels, difficulty);
-            preview.Content = Ui.Scroll(Ui.Column(10, changes.Count == 0 ? [Ui.Soft(Tr("There are no enemies to adjust."))] : changes.Select(Compare))).At(height: 320);
+            changes = EncounterScaler.Adjust(draft.Value, this.Levels, difficulty, leavesOut);
+            preview.Content = Ui.Scroll(Ui.Column(10, changes.Count == 0 ? [Ui.Soft(Tr("There are no enemies to adjust."))] : changes.OrderBy(c => c.IsLeftOut).Select(Compare))).At(height: 320);
         }
 
         Fill();
@@ -206,10 +215,15 @@ public sealed partial class BattlesPage : UserControl
         {
             difficulty = d;
             Fill();
-        }, Tr("How hard should it be?")), preview).At(width: 460);
+        }, Tr("How hard should it be?")), Ui.Soft(Tr($"Heroes in the party: {this.Levels.Count}")), Ui.Tick(Tr("Leave some of a large group at home"), leavesOut, on =>
+        {
+            leavesOut = on;
+            Fill();
+        }), preview).At(width: 460);
         if (await Ask.ShowAsync(Tr("Adjust to the party's level"), form, Tr("Use these values")))
         {
-            draft.Edit(b => b with { Combatants = [.. b.Combatants.Select(c => changes.FirstOrDefault(a => a.Before.Id == c.Id) is { } change ? change.After with { Cell = c.Cell, Name = c.Name, IsHidden = c.IsHidden } : c)] }, true);
+            var absent = changes.Where(c => c.IsLeftOut).Select(c => c.Before.Id).ToHashSet();
+            draft.Edit(b => b with { Combatants = [.. b.Combatants.Where(c => !absent.Contains(c.Id)).Select(c => changes.FirstOrDefault(a => a.Before.Id == c.Id) is { } change ? change.After with { Cell = c.Cell, Name = c.Name, IsHidden = c.IsHidden } : c)] }, true);
         }
     }
 

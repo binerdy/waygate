@@ -13,13 +13,23 @@ namespace Waygate.App.Views;
 // Puts whatever the game is waiting for right in front of the person who has to act.
 public sealed partial class PromptLayer : UserControl
 {
+    // Long enough that a click meant for something else is never a roll.
+    private static readonly TimeSpan Grace = TimeSpan.FromMilliseconds(900);
+
     private readonly GameContext game;
+    private readonly DispatcherTimer ripening = new() { Interval = Grace };
+    private string known = string.Empty;
+    private string? postponed;
+    private bool isRipe;
+    private Border? open;
 
     public PromptLayer(GameContext game)
     {
         this.game = game;
         this.IsTabStop = false;
-        this.Content = new Live(game, () => LiveKey.Of(this.Check(), this.Battle()?.Status, this.Unrolled(), this.Reaction(), this.Dying(), game.Services.Settings.DiceSkinId), this.Render) { VerticalContentAlignment = VerticalAlignment.Center };
+        this.ripening.Tick += (_, _) => this.Ripen();
+        this.Unloaded += (_, _) => this.ripening.Stop();
+        this.Content = new Live(game, () => LiveKey.Of(this.Check(), this.Battle()?.Status, this.Unrolled(), this.Reaction(), this.Dying(), game.Services.Settings.DiceSkinId, this.postponed), this.Render);
     }
 
     private static TextBlock Centered(TextBlock block)
@@ -76,7 +86,82 @@ public sealed partial class PromptLayer : UserControl
         return battle.Find(battle.CurrentId) is { IsDown: true, IsStable: false, IsDead: false } current && this.IsMine(current) ? current : null;
     }
 
-    private Border Render()
+    private string Wanted()
+    {
+        if (this.Reaction() is { } reaction)
+        {
+            return reaction.Id;
+        }
+
+        if (this.Check() is { } wanted)
+        {
+            return $"{wanted.Check.Id} {wanted.Hero.Id}";
+        }
+
+        if (this.Unrolled() is { } fighter)
+        {
+            return $"initiative {fighter.Id}";
+        }
+
+        return this.Dying() is { } dying ? $"save {this.Battle()!.Round} {dying.Id}" : string.Empty;
+    }
+
+    private void Ripen()
+    {
+        this.ripening.Stop();
+        this.isRipe = true;
+        if (this.open is { } shown)
+        {
+            shown.IsHitTestVisible = true;
+            shown.Opacity = 1;
+        }
+    }
+
+    private Task PostponeAsync(string? id)
+    {
+        this.postponed = id;
+        this.game.Refresh();
+        return Task.CompletedTask;
+    }
+
+    private UIElement Render()
+    {
+        var wanted = this.Wanted();
+        if (wanted != this.known)
+        {
+            this.known = wanted;
+            this.isRipe = false;
+            this.ripening.Stop();
+            this.ripening.Start();
+        }
+
+        if (wanted.Length == 0)
+        {
+            this.open = null;
+            return new Border();
+        }
+
+        if (this.postponed == wanted)
+        {
+            this.open = null;
+            return this.Reminder();
+        }
+
+        this.open = this.CardFor();
+        this.open.IsHitTestVisible = this.isRipe;
+        this.open.Opacity = this.isRipe ? 1 : 0.55;
+        return this.open;
+    }
+
+    private Button Reminder()
+    {
+        var button = Ui.Primary(Tr("You still have to roll"), () => this.PostponeAsync(null), Glyph.Star);
+        button.CornerRadius = new CornerRadius(20);
+        button.Margin = new Thickness(0, 0, 0, this.Battle() is null ? 18 : ActionPanel.Tall + 18);
+        return button.Align(HorizontalAlignment.Center, VerticalAlignment.Bottom);
+    }
+
+    private Border CardFor()
     {
         if (this.Reaction() is { } reaction)
         {
@@ -114,7 +199,7 @@ public sealed partial class PromptLayer : UserControl
                 }
             })).Align(HorizontalAlignment.Center)
             : null;
-        return Frame(Ui.Column(10, Centered(Ui.Display(title, 28, "AccentBrush")), Centered(Ui.Heading(subject)), Centered(Ui.Soft(hint)), button, Centered(Ui.Soft(Tr("Click your die"), 12)), physical));
+        return Frame(Ui.Column(10, Centered(Ui.Display(title, 28, "AccentBrush")), Centered(Ui.Heading(subject)), Centered(Ui.Soft(hint)), button, Centered(Ui.Soft(Tr("Click your die"), 12)), physical, Ui.Link(Tr("Later"), () => _ = this.PostponeAsync(this.known)).Align(HorizontalAlignment.Center)));
     }
 
     private Border ReactionCard(Battle battle, PendingReaction reaction)

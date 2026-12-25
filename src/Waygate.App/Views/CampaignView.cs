@@ -101,7 +101,7 @@ public sealed partial class CampaignView : UserControl
         var rail = new Live(this.game, () => LiveKey.Of(this.PageId, this.isNarrow, this.game.State.All<Member>().Count(m => !m.IsApproved), this.Waiting(), this.OpenProposals()), this.Rail);
         var activity = new Live(this.game, () => LiveKey.Of(this.ShowsActivity), () => this.ShowsActivity ? new ActivityPanel(this.game).At(width: 320) : new Border());
         var body = Ui.Columns("Auto,*,Auto", 0, rail, Ui.Layers(this.shade, this.page), activity);
-        return Ui.Layers(Ui.Rows("Auto,Auto,*", 0, this.Header(), new InitiativeBar(this.game), body), new PromptLayer(this.game));
+        return Ui.Layers(Ui.Rows("Auto,Auto,*", 0, this.Header(), new InitiativeBar(this.game, () => this.PageId, this.Show), body), new PromptLayer(this.game));
     }
 
     private int OpenProposals() => this.game.State.All<Proposal>().Count() + this.game.State.All<BattleProposal>().Count();

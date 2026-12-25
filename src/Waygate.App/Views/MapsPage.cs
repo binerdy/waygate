@@ -10,7 +10,7 @@ namespace Waygate.App.Views;
 
 public sealed partial class MapsPage : UserControl
 {
-    private static readonly string[] Icons = ["📍", "🏰", "🏠", "🍺", "⚓", "⛵", "🌲", "⛰", "💀", "💰", "🔥", "❓", "🚪", "⚔"];
+    private static readonly string[] Icons = [MapStage.Pin, "🏰", "🏠", "🍺", "⚓", "⛵", "🌲", "⛰", "💀", "💰", "🔥", "❓", "🚪", "⚔"];
 
     private readonly GameContext game;
     private readonly Selection selection;
@@ -71,11 +71,11 @@ public sealed partial class MapsPage : UserControl
         }
 
         var draft = new Draft<GameMap>(this.game, first, m => new PutDocument(m, $"Edit {m.Name}"));
-        var board = new BoardCanvas { PictureLoader = this.game.PictureBytesAsync, CanDragTokens = true };
+        var board = new BoardCanvas { PictureLoader = this.game.PictureBytesAsync, MayDrag = _ => true, SeesThroughFog = true };
         void Show()
         {
             board.Map = draft.Value;
-            board.Tokens = [.. draft.Value.Markers.Select(m => MapStage.TokenFor(this.game, m))];
+            board.Tokens = MapStage.TokensOf(this.game, draft.Value);
         }
 
         void Edit(Func<GameMap, GameMap> edit, bool rebuilds = false)
@@ -85,22 +85,35 @@ public sealed partial class MapsPage : UserControl
         }
 
         board.TokenDropped += (_, e) => Edit(m => m with { Markers = [.. m.Markers.Select(o => o.Id == e.TokenId ? o with { Cell = e.Cell } : o)] });
+        var fog = new FogTools(this.game, board, () => draft.Value, () => [], change =>
+        {
+            Edit(change, true);
+            return Task.CompletedTask;
+        });
+        fog.Opened += (_, _) =>
+        {
+            this.tool = MapTool.Move;
+            board.StressesTerrain = false;
+        };
         board.CellsPainted += (_, e) =>
         {
             var chosen = this.tool;
-            Edit(m => Paint(m, e.Cells, chosen));
+            if (chosen != MapTool.Move)
+            {
+                Edit(m => Paint(m, e.Cells, chosen));
+            }
         };
         this.tool = MapTool.Move;
         var side = new Live(this.game, () => LiveKey.Of(draft.Sync()), () =>
         {
             Show();
-            return this.Panel(draft, board, Edit);
+            return this.Panel(draft, board, fog, Edit);
         });
         this.Loaded += (_, _) => board.FitToView();
-        return Ui.Columns("*,320", 0, board, new Border { Child = Ui.Scroll(side, 16), Background = Ui.Brush("PanelBrush"), BorderBrush = Ui.Brush("LineBrush"), BorderThickness = new Thickness(1, 0, 0, 0) });
+        return Ui.Columns("*,320", 0, Ui.Layers(board, fog.Align(HorizontalAlignment.Left, VerticalAlignment.Top).Margin(10, 10)), new Border { Child = Ui.Scroll(side, 16), Background = Ui.Brush("PanelBrush"), BorderBrush = Ui.Brush("LineBrush"), BorderThickness = new Thickness(1, 0, 0, 0) });
     }
 
-    private StackPanel Panel(Draft<GameMap> draft, BoardCanvas board, Action<Func<GameMap, GameMap>, bool> edit)
+    private StackPanel Panel(Draft<GameMap> draft, BoardCanvas board, FogTools fog, Action<Func<GameMap, GameMap>, bool> edit)
     {
         var map = draft.Value;
         void Grid(Func<MapGrid, MapGrid> change) => edit(m => m with { Grid = change(m.Grid) }, false);
@@ -113,8 +126,10 @@ public sealed partial class MapsPage : UserControl
             _ => Tr("Erase"),
         }, () =>
         {
+            fog.Close();
             this.tool = t;
             board.ShowsGridEditing = t != MapTool.Move;
+            board.StressesTerrain = t != MapTool.Move;
             edit(m => m, true);
         }, ink: this.tool == t ? "AccentBrush" : "TextBrush"));
         return Ui.Column(16,
@@ -168,6 +183,6 @@ public sealed partial class MapsPage : UserControl
                 marker.TargetId is { } target ? Ui.Link(this.game.NameOf(target), () => this.game.Open(target)) : Ui.Input(marker.Label, t => Change(m => m with { Label = t }), Tr("Label")),
                 Ui.IconButton(marker.IsHidden ? Glyph.EyeOff : Glyph.Eye, marker.IsHidden ? Tr("Players do not see it") : Tr("Players see it"), () => Change(m => m with { IsHidden = !m.IsHidden }, true)),
                 Ui.IconButton(Glyph.Clear, Tr("Remove"), () => edit(m => m with { Markers = [.. m.Markers.Where(o => o.Id != marker.Id)] }, true))),
-            marker.TargetId is null ? Ui.Choice(Icons, marker.Icon, i => i, i => Change(m => m with { Icon = i })) : null), 8, "PanelRaisedBrush");
+            Ui.Choice(Icons, marker.Icon, i => i == MapStage.Pin && marker.TargetId is not null ? Tr("Its own sign") : i, i => Change(m => m with { Icon = i }))), 8, "PanelRaisedBrush");
     }
 }

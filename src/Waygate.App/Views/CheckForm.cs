@@ -21,15 +21,25 @@ public sealed partial class CheckForm : UserControl
         this.check = this.check with { Kind = kinds[0].Kind, Ability = kinds[0].Ability, SkillId = kinds[0].SkillId };
         var target = Ui.Number(this.check.TargetNumber, n => this.check = this.check with { TargetNumber = (int?)n }, Tr("Target number"), 110).Align(HorizontalAlignment.Left);
         var presets = Ui.Flow(4, new[] { (Tr("Easy"), 10), (Tr("Medium"), 15), (Tr("Hard"), 20) }.Select(p => Ui.Link($"{p.Item1} {p.Item2}", () => target.Text = $"{p.Item2}")));
+        var people = new HeroPicker(game, this.chosen);
         this.Content = Ui.Column(10,
             what,
             target, presets,
             Ui.Choice(Enum.GetValues<RollMode>(), RollMode.Normal, m => Tr(m), m => this.check = this.check with { Mode = m }, Tr("How")).At(width: 270),
             Ui.Tick(Tr("Players see the target number"), false, on => this.check = this.check with { ShowsTargetNumber = on }),
             Ui.Label(Tr("Who?")),
-            new HeroPicker(game, this.chosen),
-            Ui.Primary(Tr("Let them roll"), () => game.SendAsync(new CallCheck(this.check with { Id = Core.Ids.New(), CharacterIds = [.. this.chosen] })), Glyph.Star));
+            people,
+            Ui.Primary(Tr("Let them roll"), async () =>
+            {
+                if ((await game.SendAsync(new CallCheck(this.check with { Id = Core.Ids.New(), CharacterIds = [.. this.chosen] }))).IsAccepted)
+                {
+                    people.Clear();
+                    this.Sent?.Invoke(this, EventArgs.Empty);
+                }
+            }, Glyph.Star));
     }
+
+    public event EventHandler? Sent;
 
     private List<(string Name, CheckKind Kind, Ability Ability, string? SkillId)> Kinds() =>
     [
