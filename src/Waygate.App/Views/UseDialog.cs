@@ -12,7 +12,7 @@ public static class UseDialog
     public static bool IsOffered(ActionDefinition action)
     {
         ArgumentNullException.ThrowIfNull(action);
-        return action is { IsForRests: false, GrantsAction: false, Trigger: ReactionTrigger.None } && !action.IsAttack && (action.Healing is not null || action.Effect is not { EndsWithBattle: true });
+        return action is { IsForRests: false, GrantsAction: false, Trigger: null } && !action.IsAttack && (action.Healing is not null || action.Effect is not { EndsWithBattle: true });
     }
 
     public static async Task UseAsync(GameContext game, CharacterSheet sheet, ActionDefinition action)

@@ -61,7 +61,7 @@ public sealed partial class HeroSheet : UserControl
             new PictureView(this.game, hero.PortraitId).At(width: 120, height: 140),
             Ui.Column(8, Ui.Title(hero.Name), Ui.Soft(Tr($"Level {hero.Level} {sheet.Species?.Name} {sheet.Class?.Name}") + (sheet.Subclass is { } sub ? $" · {sub.Name}" : string.Empty), 15), hero.Status == CharacterStatus.Submitted ? Ui.Chip(Tr("In review")).Align(HorizontalAlignment.Left) : null, this.Part(this.Health)));
         var left = Ui.Column(16, this.Part(this.Numbers), this.Part(this.Skills));
-        var right = Ui.Column(16, this.Part(this.Magic), this.Part(this.Actions), this.Part(this.Conditions), this.Inventory(hero), this.Part(Features), this.Part(this.Story));
+        var right = Ui.Column(16, this.Part(this.Magic), this.Part(this.Actions), this.Part(this.Conditions), this.Inventory(hero), this.Gifts(hero), this.Part(Features), this.Part(this.Story));
         var column = Ui.Column(18, Ui.Card(head), Ui.Columns("300,*", 16, left, right));
         column.MaxWidth = 1040;
         return Ui.Scroll(column, 24);
@@ -202,6 +202,20 @@ public sealed partial class HeroSheet : UserControl
                 }
             }),
             Ui.Number(draft.Value.Gold, n => draft.Edit(c => c with { Gold = Math.Max(0, (int)(n ?? 0)) }), Tr("Gold")))));
+    }
+
+    private Border? Gifts(Character hero)
+    {
+        if (!this.game.IsDungeonMaster)
+        {
+            return null;
+        }
+
+        var draft = new Draft<Character>(this.game, hero, c => new SaveCharacter(c));
+        return Ui.Section(Tr("Special gifts"), new Live(this.game, () => LiveKey.Of(draft.Sync()), () => Ui.Column(
+            10,
+            Ui.Soft(Tr("A blessing, a curse, a trick of their own: decide when it comes into play and what it does.")),
+            new ActionListEditor(this.game, draft.Value.ExtraActions, actions => draft.Edit(c => c with { ExtraActions = actions }), true))));
     }
 
     private Border Story(Character hero, CharacterSheet sheet) => Ui.Section(Tr("Story"), Ui.Column(12, [

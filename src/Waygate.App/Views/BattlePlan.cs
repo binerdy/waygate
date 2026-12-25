@@ -35,6 +35,8 @@ public sealed class BattlePlan(GameContext game, string battleId, Action<string>
 
     private static GameMap EmptyField { get; } = new() { Id = "field" };
 
+    public bool IsBusy(Battle battle) => battle.Pending.Count > 0 && !this.IgnoresRules;
+
     public bool Controls(Combatant combatant) => this.Game.IsDungeonMaster || this.IsOwn(combatant);
 
     public bool IsOwn(Combatant combatant) => combatant.CharacterId is { } id && this.Game.OwnHeroes.Any(h => h.Id == id);

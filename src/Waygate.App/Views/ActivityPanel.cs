@@ -15,6 +15,7 @@ public sealed partial class ActivityPanel : UserControl
     private static readonly int[] DieSides = [4, 6, 8, 10, 12, 20, 100];
 
     private readonly GameContext game;
+    private readonly Dictionary<string, IdeaDraft> ideas = [];
     private readonly StackPanel lines = Ui.Column(2);
     private readonly ScrollViewer scroll;
     private Dictionary<(LogEntry Entry, string Audience, string Readers), Grid> rows = [];
@@ -77,6 +78,12 @@ public sealed partial class ActivityPanel : UserControl
         var bonus = roll.Modifier == 0 ? string.Empty : $" {Ui.WithSign(roll.Modifier)}";
         return $"{roll.Expression}: {dice}{bonus}{ignored}";
     }
+
+    private static string StateOf(CheckResult? result) => result switch
+    {
+        null => Tr("rolls…"),
+        _ => Outcome(result),
+    };
 
     private static string Outcome(CheckResult result)
     {
@@ -146,14 +153,38 @@ public sealed partial class ActivityPanel : UserControl
         var people = check.CharacterIds.Select(id =>
         {
             var result = check.ResultOf(id);
-            var state = result is null ? Tr("rolls…") : Outcome(result);
-            var row = Ui.Columns("*,Auto,Auto", 6, Ui.Text(this.game.NameOf(id)), Ui.Soft(state), this.game.IsDungeonMaster && result is null
-                ? Ui.IconButton(Glyph.Play, Tr($"Roll for {this.game.NameOf(id)}"), () => this.game.SendAsync(new RollCheck(check.Id, id)))
-                : null);
-            return row;
+            var row = Ui.Columns("*,Auto,Auto", 6, Ui.Text(this.game.NameOf(id)), Ui.Soft(StateOf(result)), this.game.IsDungeonMaster ? this.HelpAlong(check, id, result) : null);
+            return Ui.Column(0, row, result is null ? null : this.HowOf(check, result));
         });
+        var undecided = check.Ideas.Where(i => this.game.IsDungeonMaster && i.IsAccepted is null).Select(i => new IdeaCard(this.game, check, i, this.DraftOf(i)));
         return Ui.Card(Ui.Column(4,
-            [Ui.Columns("*,Auto", 6, Ui.Text(Read(check.Title) + target, 14, "AccentBrush", true), this.game.IsDungeonMaster ? Ui.IconButton(Glyph.Clear, Tr("Close this check"), () => this.game.SendAsync(new CloseCheck(check.Id))) : null), .. people]), 10);
+            [Ui.Columns("*,Auto", 6, Ui.Text(Read(check.Title) + target, 14, "AccentBrush", true), this.game.IsDungeonMaster ? Ui.IconButton(Glyph.Clear, Tr("Close this check"), () => this.game.SendAsync(new CloseCheck(check.Id))) : null), .. people, .. undecided]), 10);
+    }
+
+    private IdeaDraft DraftOf(CheckIdea idea)
+    {
+        if (!this.ideas.TryGetValue(idea.Id, out var draft))
+        {
+            draft = new IdeaDraft();
+            this.ideas[idea.Id] = draft;
+        }
+
+        return draft;
+    }
+
+    private Button? HelpAlong(Check check, string heroId, CheckResult? result) => result switch
+    {
+        null => Ui.IconButton(Glyph.Play, Tr($"Roll for {this.game.NameOf(heroId)}"), () => this.game.SendAsync(new RollCheck(check.Id, heroId))),
+        { IsUndecided: true } => Ui.IconButton(Glyph.Check, Tr("Leave it at that"), () => this.game.SendAsync(new TurnCheck(check.Id, heroId, null))),
+        _ => null,
+    };
+
+    private TextBlock? HowOf(Check check, CheckResult result)
+    {
+        var isOther = result.Way is { } way && (way.Ability != check.Ability || way.SkillId != check.SkillId);
+        List<string> parts = [isOther ? ChallengeCard.NameOf(this.game, check.Kind, result.Way!) : string.Empty, .. result.Helped.Select(Read), result.IsUndecided ? Tr("may turn it around") : string.Empty];
+        parts.RemoveAll(p => p.Length == 0);
+        return parts.Count == 0 ? null : Ui.Soft(string.Join(" · ", parts), 11);
     }
 
     private Grid Line(LogEntry entry, string audience)
@@ -164,11 +195,19 @@ public sealed partial class ActivityPanel : UserControl
             isPrivate ? PrivateMark.Label(this.game, entry) : null,
             entry.PictureId is null ? Ui.Rich(words, this.game.Open, 13) : this.PictureLine(entry),
             entry.Roll is { } roll ? Ui.Soft(Describe(roll), 11) : null,
-            Ui.Soft(audience, 10));
+            this.Readers(entry, audience));
         text = isPrivate ? PrivateMark.Frame(text) : text;
         var row = Ui.Columns("20,*", 8, Ui.Icon(GlyphFor(entry.Kind), 13, entry.Kind == LogKind.Discovery ? "AccentBrush" : "TextSoftBrush").Align(HorizontalAlignment.Left, VerticalAlignment.Top).Margin(0, 3), text);
         row.Padding = new Thickness(0, 5, 0, 5);
         return row;
+    }
+
+    private UIElement Readers(LogEntry entry, string audience)
+    {
+        var text = Ui.Soft(audience, 10);
+        return !this.game.IsDungeonMaster || entry.IsForEveryone
+            ? text
+            : Ui.Row(8, text, Ui.Ghost(Ui.Soft(Tr("Reveal"), 10), () => this.game.SendAsync(new RevealLogEntry(entry.Id)), Tr("Show this entry to everyone")).Tip(Tr("Show this entry to everyone")));
     }
 
     private Button PictureLine(LogEntry entry)

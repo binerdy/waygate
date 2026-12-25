@@ -1,5 +1,6 @@
 ﻿using Waygate.App.Toolkit;
 using Waygate.Core.Battles;
+using Waygate.Core.Dice;
 using Waygate.Core.Rules;
 using Waygate.Core.Table;
 
@@ -8,12 +9,13 @@ namespace Waygate.App.Views;
 // The strip below the field. It never changes its height, or the map would jump with every click.
 public sealed partial class ActionPanel : UserControl
 {
-    public const double Tall = 230;
+    public const double Tall = 290;
 
     private readonly BattlePlan plan;
     private readonly Func<string, Task> aim;
     private readonly ContentControl guidance = new() { HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Center, IsTabStop = false };
     private readonly TextBlock whisperText = Ui.Text(string.Empty, 13);
+    private string? group;
 
     public ActionPanel(BattlePlan plan, Func<string, Task> aim)
     {
@@ -51,7 +53,7 @@ public sealed partial class ActionPanel : UserControl
     {
         { Area: not null } => Tr($"{Read(chosen.Name)}: click where it should strike."),
         { MaxTargets: > 1 } => Tr($"{Read(chosen.Name)}: choose up to {chosen.MaxTargets} targets."),
-        _ => Tr($"{Read(chosen.Name)}: click a glowing target."),
+        _ => Tr($"{Read(chosen.Name)}: click a target here or on the map."),
     };
 
     private static string GroupOf(ActionDefinition action) => action switch
@@ -73,6 +75,16 @@ public sealed partial class ActionPanel : UserControl
         _ when action.Id.StartsWith("basic-", StringComparison.Ordinal) => 3,
         _ => 2,
     };
+
+    private static WayState StateOf(bool isChosen, bool isBlocked)
+    {
+        if (isChosen)
+        {
+            return WayState.Chosen;
+        }
+
+        return isBlocked ? WayState.Blocked : WayState.Open;
+    }
 
     private static string Describe(ActionDefinition action)
     {
@@ -121,9 +133,89 @@ public sealed partial class ActionPanel : UserControl
         }
 
         this.guidance.Content = this.Guide(battle, shown, actor is not null);
-        var options = this.plan.OptionsFor(battle, shown).Where(o => o.Action.Trigger == ReactionTrigger.None && o.Action.Cost != ActionCost.Reaction).Select(o => (Option: o, Reason: this.plan.ReasonFor(battle, shown, o))).ToList();
-        var groups = options.GroupBy(o => GroupOf(o.Option.Action)).OrderBy(g => RankOf(g.First().Option.Action)).Select(g => this.Group(g.Key, [.. g], shown));
-        return Ui.Rows("38,38,*", 6, this.Head(battle, shown, current, actor is not null), Ui.Layers(this.guidance, this.whisperText), Ui.Scroll(Ui.Flow(14, groups)));
+        var options = this.plan.OptionsFor(battle, shown).Where(o => o.Action.Trigger is null && o.Action.Cost != ActionCost.Reaction).Select(o => (Option: o, Reason: this.plan.ReasonFor(battle, shown, o))).ToList();
+        return Ui.Rows("38,38,*", 6, this.Head(battle, shown, current, actor is not null), Ui.Layers(this.guidance, this.whisperText), this.Graph(battle, shown, options, actor is not null));
+    }
+
+    private WayGraph Graph(Battle battle, Combatant shown, List<(ActionOption Option, string Reason)> options, bool isActing)
+    {
+        var groups = options.GroupBy(o => GroupOf(o.Option.Action)).OrderBy(g => RankOf(g.First().Option.Action)).ToList();
+        var open = groups.Find(g => g.Any(o => o.Option.Action.Id == this.plan.Action?.Id)) ?? groups.Find(g => g.Key == this.group) ?? groups.Find(g => g.Any(o => o.Reason.Length == 0)) ?? groups.FirstOrDefault();
+        var known = open is null ? [] : open.OrderBy(o => o.Reason.Length > 0).ToList();
+        var focus = !isActing || this.plan.IsBusy(battle) ? null : this.FocusOf(known);
+        var kinds = groups.Select(g => new WayNode(g.Key)
+        {
+            State = StateOf(g.Key == open?.Key, g.All(o => o.Reason.Length > 0)),
+            Badge = isActing ? $"{g.Count(o => o.Reason.Length == 0)}" : string.Empty,
+            Tapped = () => this.OpenAsync(g.Key),
+        });
+        var what = new WayColumn(Tr("What?"), [.. kinds]) { Share = 0.8 };
+        var how = new WayColumn(Tr("With what?"), [.. known.Select(o => this.NodeOf(o.Option, o.Reason, focus?.Action.Id == o.Option.Action.Id, isActing, shown))]) { Share = focus is null ? 2.4 : 1.3, Lanes = focus is null && known.Count > 4 ? 2 : 1 };
+        return new WayGraph([what, how, .. focus is null ? Array.Empty<WayColumn>() : [this.WhomColumn(battle, shown, focus)]], true);
+    }
+
+    // Without a choice the first attack that costs nothing is taken, so that one click on a target is enough.
+    private ActionOption? FocusOf(List<(ActionOption Option, string Reason)> known)
+    {
+        if (this.plan.Action is { } chosen)
+        {
+            return known.Find(o => o.Option.Action.Id == chosen.Id).Option;
+        }
+
+        return known.Find(o => o is { Reason.Length: 0, Option: { Action: { SpellLevel: 0, ResourceId: null, Area: null, Damage.Count: > 0, MaxTargets: <= 1 }, TargetIds.Count: > 0 } }).Option;
+    }
+
+    private WayColumn WhomColumn(Battle battle, Combatant actor, ActionOption focus)
+    {
+        var chosen = focus.Action;
+        if (chosen.Area is not null)
+        {
+            return new WayColumn(Tr("Where?"), [new WayNode(Tr("Click the map")) { Detail = ActionListEditor.Summarize(chosen) }]) { Share = 1.3 };
+        }
+
+        var ids = this.plan.IgnoresRules ? battle.Combatants.Select(c => c.Id) : focus.TargetIds;
+        var board = new Board(battle, this.plan.Map, !this.plan.Game.IsDungeonMaster);
+        var targets = ids.Select(battle.Find).OfType<Combatant>().Select(t => (Target: t, Feet: board.DistanceFeet(actor, t))).OrderBy(t => t.Feet);
+        return new WayColumn(Tr("On whom?"), [.. targets.Select(t => this.TargetNode(battle, actor, chosen, t.Target, t.Feet))]) { Share = 1.3 };
+    }
+
+    private WayNode TargetNode(Battle battle, Combatant actor, ActionDefinition chosen, Combatant target, int feet)
+    {
+        var outlook = chosen.IsAttack ? Foresight.Of(this.plan.Game, battle).Foresee(actor, chosen, target) : null;
+        var knowsDefence = this.plan.Game.IsDungeonMaster || this.plan.IsOwn(target);
+        List<string> about = [Tr($"{feet} ft"), outlook is null or { Mode: RollMode.Normal } ? string.Empty : Tr(outlook.Mode), .. outlook?.Applies.Select(ReactionTexts.Extra) ?? []];
+        return new WayNode(target.Name)
+        {
+            State = this.plan.Targets.Contains(target.Id) ? WayState.Chosen : WayState.Open,
+            Detail = string.Join(" · ", about.Where(t => t.Length > 0)),
+            Badge = knowsDefence && outlook is not null ? DieEnd.Percent(outlook.Chance) : string.Empty,
+            Tapped = () => this.StrikeAsync(chosen, target.Id),
+        };
+    }
+
+    private Task StrikeAsync(ActionDefinition chosen, string targetId)
+    {
+        if (this.plan.Action is null)
+        {
+            this.plan.Choose(chosen);
+        }
+
+        return this.aim(targetId);
+    }
+
+    private Task OpenAsync(string name)
+    {
+        this.group = name;
+        if (this.plan.Action is not null)
+        {
+            this.plan.Choose(null);
+        }
+        else
+        {
+            this.plan.Rebuild();
+        }
+
+        return Task.CompletedTask;
     }
 
     private Grid Head(Battle battle, Combatant shown, string current, bool isActing)
@@ -143,39 +235,20 @@ public sealed partial class ActionPanel : UserControl
             isActing ? Ui.Primary(Tr("End turn"), () => this.plan.Game.SendAsync(new EndTurn(battle.Id)), Glyph.Check) : null);
     }
 
-    private StackPanel Group(string name, IReadOnlyList<(ActionOption Option, string Reason)> options, Combatant shown)
+    private WayNode NodeOf(ActionOption option, string reason, bool isFocus, bool isActing, Combatant shown)
     {
-        var reasons = options.Select(o => o.Reason).Distinct().ToList();
-        var shared = reasons is [{ Length: > 0 } only] ? only : null;
-        var label = Ui.Label(name);
-        return Ui.Column(5,
-            shared is null ? label : Ui.Row(8, label, Ui.Soft(shared, 11, false)),
-            Ui.Flow(6, options.OrderBy(o => o.Reason.Length > 0).Select(o => this.Option(o.Option, o.Reason, shared is null, shown))));
-    }
-
-    private Button Option(ActionOption option, string reason, bool showsReason, Combatant shown)
-    {
-        var chosen = option.Action;
-        var isSelected = this.plan.Action?.Id == chosen.Id;
-        var name = Read(chosen.Name);
-        var button = Ui.Button(name, () => this.ChooseAsync(option, reason, shown), ink: isSelected ? "AccentBrush" : "TextBrush");
-        if (reason.Length > 0)
+        var action = option.Action;
+        var name = Read(action.Name);
+        var about = Describe(action);
+        return new WayNode(name)
         {
-            button.Content = showsReason ? Ui.Row(6, Ui.Text(name, 13, "TextSoftBrush", wraps: false), Ui.Soft($"· {reason}", 11, false)) : Ui.Text(name, 13, "TextSoftBrush", wraps: false);
-            button.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
-        }
-
-        if (isSelected)
-        {
-            button.Background = Ui.Brush("AccentSoftBrush");
-        }
-
-        button.Padding = new Thickness(11, 5, 11, 6);
-        button.BorderBrush = Ui.Brush(isSelected ? "AccentBrush" : "LineBrush");
-        var about = Describe(chosen);
-        button.PointerEntered += (_, _) => this.Whisper(isSelected ? null : string.Join(": ", new[] { name, about }.Where(p => p.Length > 0)));
-        button.PointerExited += (_, _) => this.Whisper(null);
-        return button.Tip(string.Join("\n", new[] { name, reason.Length > 0 ? Tr($"Not now: {reason}") : string.Empty, about }.Where(t => t.Length > 0)));
+            State = StateOf(isFocus, reason.Length > 0),
+            Source = action.Source.Length > 0 && action.Source != "Spell" ? SourceNames.Of(action) : string.Empty,
+            Detail = reason.Length > 0 && isActing ? reason : ActionListEditor.Summarize(action),
+            Tip = string.Join("\n", new[] { name, reason.Length > 0 ? Tr($"Not now: {reason}") : string.Empty, about }.Where(t => t.Length > 0)),
+            Hovered = isOver => this.Whisper(isOver && this.plan.Action?.Id != action.Id ? string.Join(": ", new[] { name, about }.Where(p => p.Length > 0)) : null),
+            Tapped = () => this.ChooseAsync(option, reason, shown),
+        };
     }
 
     private Task ChooseAsync(ActionOption option, string reason, Combatant shown)
@@ -200,7 +273,7 @@ public sealed partial class ActionPanel : UserControl
     {
         if (battle.Pending.Count > 0)
         {
-            var pass = battle.Pending[0].Trigger == ReactionTrigger.SavingThrow ? Tr("Roll for them") : Tr("Let it pass");
+            var pass = battle.Pending[0].Moment == Moment.SavingThrow ? Tr("Roll for them") : Tr("Let it pass");
             return Ui.Row(10, Ui.Text(Tr($"Waiting for {string.Join(", ", battle.Pending.Select(p => battle.Find(p.ReactorId)?.Name))} to react."), brush: "AccentBrush"), this.plan.Game.IsDungeonMaster ? Ui.Button(pass, () => this.plan.Game.SendAsync(new AnswerReaction(battle.Id, battle.Pending[0].Id, null))) : null);
         }
 
@@ -221,22 +294,18 @@ public sealed partial class ActionPanel : UserControl
 
         if (this.plan.Action is { } chosen)
         {
-            return this.Aiming(battle, shown, chosen);
+            return this.Aiming(shown, chosen);
         }
 
         var hint = Ui.Soft(shown.Turn.FeetLeft > 0 && Board.CanMove(shown) ? Tr("Click a glowing cell to move, or choose what you do.") : Tr("Choose what you do, or end the turn."));
         return this.plan.Game.IsDungeonMaster ? Ui.Columns("*,Auto", 12, hint, Ui.Tick(Tr("Ignore the rules for this action"), this.plan.IgnoresRules, this.plan.IgnoreRules)) : hint;
     }
 
-    private Grid Aiming(Battle battle, Combatant actor, ActionDefinition chosen)
+    private Grid Aiming(Combatant actor, ActionDefinition chosen)
     {
         var slots = this.plan.SlotLevels(actor, chosen);
-        var possible = this.plan.PossibleTargets(battle);
-        var names = battle.Combatants.Where(c => possible.Contains(c.Id)).Select(c => Ui.Button(c.Name, () => this.aim(c.Id), this.plan.Targets.Contains(c.Id) ? Glyph.Check : null));
-        var people = new ScrollViewer { Content = Ui.Row(6, names), HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden, HorizontalScrollMode = ScrollMode.Enabled, VerticalScrollMode = ScrollMode.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled };
-        return Ui.Columns("Auto,*,Auto,Auto,Auto", 10,
+        return Ui.Columns("*,Auto,Auto,Auto", 10,
             Ui.Text(GuideFor(chosen), 14, "AccentBrush", true, false),
-            people,
             slots.Count > 1 ? Ui.Choice(slots, this.plan.SpellLevel, l => Tr($"Slot level {l}"), l => this.plan.SpellLevel = l) : null,
             chosen.MaxTargets > 1 && chosen.Area is null ? Ui.Primary(Tr($"Do it ({this.plan.Targets.Count})"), () => this.plan.UseAsync(chosen, [.. this.plan.Targets], null)).Enabled(this.plan.Targets.Count > 0) : null,
             Ui.Button(Tr("Cancel"), () => this.plan.Choose(null)));

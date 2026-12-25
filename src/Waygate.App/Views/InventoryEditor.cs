@@ -11,6 +11,7 @@ public sealed partial class InventoryEditor : UserControl
     private readonly Action<IReadOnlyList<InventoryItem>> changed;
     private readonly Func<InventoryItem, Task>? give;
     private IReadOnlyList<InventoryItem> items;
+    private string? unfolded;
 
     public InventoryEditor(GameContext game, IReadOnlyList<InventoryItem> items, Action<IReadOnlyList<InventoryItem>> changed, Func<InventoryItem, Task>? give = null)
     {
@@ -35,7 +36,7 @@ public sealed partial class InventoryEditor : UserControl
 
     private void Render() => this.Content = Ui.Column(6, [
         this.items.Count == 0 ? Ui.Soft(Tr("Nothing.")) : null,
-        .. this.items.Select(this.Line),
+        .. this.items.SelectMany(i => new UIElement?[] { this.Line(i), this.Powers(i) }),
         Ui.Row(8, Ui.Button(Tr("From the rules"), this.PickAsync, Glyph.Add), Ui.Button(Tr("Something else"), async () =>
         {
             if (await Ask.TextAsync(Tr("What is it?"), Tr("A brass key"), yes: Tr("Add")) is { } name)
@@ -44,6 +45,23 @@ public sealed partial class InventoryEditor : UserControl
             }
         })).Margin(0, 4),
     ]);
+
+    private void Unfold(string id)
+    {
+        this.unfolded = this.unfolded == id ? null : id;
+        this.Render();
+    }
+
+    private Border? Powers(InventoryItem item)
+    {
+        if (item.Id != this.unfolded)
+        {
+            return null;
+        }
+
+        var editor = new ActionListEditor(this.game, item.Powers, powers => this.Set([.. this.items.Select(i => i.Id == item.Id ? i with { Powers = powers } : i)], false), true);
+        return Ui.Card(Ui.Column(8, Ui.Label(Tr($"What {item.Name} can do")), editor), 12);
+    }
 
     private Grid Line(InventoryItem item)
     {
@@ -62,11 +80,12 @@ public sealed partial class InventoryEditor : UserControl
             name.Tip(known.Text);
         }
 
-        return Ui.Columns("72,*,Auto,Auto,Auto,Auto", 8,
+        return Ui.Columns("72,*,Auto,Auto,Auto,Auto,Auto", 8,
             Ui.Number(item.Quantity, n => Change(i => i with { Quantity = Math.Max(0, (int)(n ?? 1)) }), width: 72),
-            Ui.Column(0, name, Ui.Soft(details, 11)),
+            Ui.Column(0, [name, Ui.Soft(details, 11), .. item.Powers.Select(p => Ui.Soft($"✦ {p.Name}", 11).Tip(p.Text.Length > 0 ? p.Text : p.Name))]),
             Ui.Input(item.Notes, t => Change(i => i with { Notes = t }), Tr("Note")).At(width: 130),
             known?.Weapon is not null || known?.Armor is not null ? Ui.Tick(Tr("Equipped"), item.IsEquipped, on => Change(i => i with { IsEquipped = on }, true)) : null,
+            this.game.IsDungeonMaster ? Ui.IconButton(Glyph.Star, Tr($"What {item.Name} can do"), () => this.Unfold(item.Id)) : null,
             this.give is { } hand ? Ui.IconButton(Glyph.Send, Tr($"Give {item.Name} to somebody"), () => hand(item)) : null,
             Ui.IconButton(Glyph.Clear, Tr($"Remove {item.Name}"), async () =>
             {
