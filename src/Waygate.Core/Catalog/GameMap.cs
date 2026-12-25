@@ -15,4 +15,9 @@ public sealed record GameMap : Document
     public IReadOnlyList<Cell> Walls { get; init; } = [];
 
     public IReadOnlyList<Cell> DifficultTerrain { get; init; } = [];
+
+    public bool HasFog { get; init; }
+
+    // Only counts while there is fog; everything else is dark for the players, also what lies outside of the grid.
+    public IReadOnlyList<Cell> Uncovered { get; init; } = [];
 }
