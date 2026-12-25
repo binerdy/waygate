@@ -30,7 +30,7 @@ public sealed partial class HomeView : UserControl
 
     private static TextBlock Legal()
     {
-        var line = Ui.Soft(Tr("Waygate is free and open source. Rules text of the base pack: System Reference Document 5.1, Wizards of the Coast LLC, CC BY 4.0."), 12);
+        var line = Ui.Soft(Tr("Waygate is free and open source. Rules text of the base pack: System Reference Documents 5.1 and 5.2.1, Wizards of the Coast LLC, CC BY 4.0."), 12);
         line.MaxWidth = 300;
         line.HorizontalAlignment = HorizontalAlignment.Left;
         return line;
