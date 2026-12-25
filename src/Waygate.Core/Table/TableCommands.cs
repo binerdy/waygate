@@ -233,6 +233,11 @@ internal static class TableCommands
         var outcome = isSuccess is null ? string.Empty : $" – {OutcomeText(isSuccess)}";
         var source = command.PhysicalRoll is null ? string.Empty : " (physical die)";
         context.Log(LogKind.Check, string.Create(CultureInfo.InvariantCulture, $"{character.Name}: {check.Title} {roll.Total}{outcome}{source}"), [character.Id], roll: roll);
+        if (changed.Results.Count == changed.CharacterIds.Count)
+        {
+            Conclude(context, changed);
+        }
+
         context.Label = $"{character.Name} rolls {check.Title}";
     }
 
@@ -272,8 +277,24 @@ internal static class TableCommands
     private static void Close(CommandContext context, string checkId)
     {
         context.RequireDungeonMaster();
-        context.Put(context.Require<Check>(checkId) with { IsOpen = false });
+        var check = context.Require<Check>(checkId);
+        context.Put(check with { IsOpen = false });
+        if (check.IsOpen)
+        {
+            Conclude(context, check);
+        }
+
         context.Label = "Close a check";
+    }
+
+    // Everybody saw the dice; whether it was enough stays with those involved.
+    private static void Conclude(CommandContext context, Check check)
+    {
+        if (check.Results.Count > 0)
+        {
+            var results = check.Results.Select(r => string.Create(CultureInfo.InvariantCulture, $"{context.Find<Character>(r.CharacterId)?.Name} {r.Roll.Total}"));
+            context.Log(LogKind.Check, $"{check.Title}: {string.Join(", ", results)}", [], true);
+        }
     }
 
     private static void RollFree(CommandContext context, RollDice command)
