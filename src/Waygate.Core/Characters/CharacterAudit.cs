@@ -39,7 +39,7 @@ public static class CharacterAudit
             AddIf(issues, !chosen.SequenceEqual([8, 10, 12, 13, 14, 15]), "The ability scores were neither rolled nor taken from the fixed scores.");
         }
 
-        AddIf(issues, sheet.ImprovementPoints < 0, string.Create(CultureInfo.InvariantCulture, $"{Quantity.Of(character.FeatIds.Count, "feat")} chosen; the level grants {(sheet.ImprovementPoints / 2) + character.FeatIds.Count}."));
+        AddIf(issues, sheet.ImprovementPoints < 0 || character.FeatIds.Count < sheet.GrantedFeats, string.Create(CultureInfo.InvariantCulture, $"{Quantity.Of(character.FeatIds.Count, "feat")} chosen; the level grants {(sheet.ImprovementPoints / 2) + Math.Max(character.FeatIds.Count, sheet.GrantedFeats)}."));
         var free = sheet.Species?.FreeBonusCount ?? 0;
         AddIf(issues, character.FreeSpeciesBonuses.Count != free, string.Create(CultureInfo.InvariantCulture, $"{character.FreeSpeciesBonuses.Count} of {free} free ability bonuses are assigned."));
         AddIf(issues, character.Improvements.Count != Math.Max(0, sheet.ImprovementPoints), string.Create(CultureInfo.InvariantCulture, $"{character.Improvements.Count} of {Math.Max(0, sheet.ImprovementPoints)} ability improvement points are assigned."));
@@ -48,32 +48,22 @@ public static class CharacterAudit
     private static void ReviewClass(CharacterSheet sheet, ClassDefinition chosen, List<string> issues)
     {
         var character = sheet.Character;
-        var level = character.Level;
-        AddIf(issues, level >= chosen.SubclassLevel && chosen.Subclasses.Count > 0 && sheet.Subclass is null, $"No {Lower(chosen.SubclassTerm)} chosen.");
+        AddIf(issues, character.Level >= chosen.SubclassLevel && chosen.Subclasses.Count > 0 && sheet.Subclass is null, $"No {Lower(chosen.SubclassTerm)} chosen.");
         AddIf(issues, character.SkillIds.Count != sheet.SkillChoices, string.Create(CultureInfo.InvariantCulture, $"{Quantity.Of(character.SkillIds.Count, "skill")} chosen, {sheet.SkillChoices} to choose."));
         AddIf(issues, character.ExpertiseIds.Count != sheet.ExpertiseChoices, string.Create(CultureInfo.InvariantCulture, $"Expertise in {Quantity.Of(character.ExpertiseIds.Count, "skill")} chosen, {sheet.ExpertiseChoices} to choose."));
         issues.AddRange(sheet.Choices.Where(c => c.ChosenIds.Count != c.Count).Select(c => string.Create(CultureInfo.InvariantCulture, $"{c.Name}: {c.ChosenIds.Count} of {c.Count} chosen.")));
         var foreign = character.SkillIds.Where(s => chosen.SkillChoices.Count > 0 && !chosen.SkillChoices.Contains(s)).Select(s => sheet.Pack.FindSkill(s)?.Name ?? s).ToList();
         AddIf(issues, foreign.Count > sheet.SkillChoices - chosen.SkillChoiceCount, $"Not on the class skill list: {string.Join(", ", foreign)}.");
         var spells = character.SpellIds.Select(sheet.Pack.FindSpell).OfType<Spell>().ToList();
-        CountSpells(issues, "cantrip", spells.Count(s => s.Level == 0), chosen.CantripsKnown, level, sheet.FeatureEffects.Sum(e => e.CantripChoices));
-        CountSpells(issues, "spell", spells.Count(s => s.Level > 0), chosen.SpellsKnown, level, sheet.FeatureEffects.Sum(e => e.SpellChoices));
+        CountSpells(issues, "cantrip", spells.Count(s => s.Level == 0), sheet.CantripChoices);
+        CountSpells(issues, "spell", spells.Count(s => s.Level > 0), sheet.SpellChoices);
         var highest = sheet.Slots.Select(s => s.Level).DefaultIfEmpty(0).Max();
         var tooHigh = spells.Where(s => s.Level > highest).Select(s => s.Name).ToList();
         AddIf(issues, tooHigh.Count > 0, $"No slots for these spells yet: {string.Join(", ", tooHigh)}.");
     }
 
-    private static void CountSpells(List<string> issues, string label, int count, IReadOnlyList<int> limits, int level, int extra)
-    {
-        // Classes that prepare their spells every day have no limit here.
-        if (extra == 0 && limits.Count < level)
-        {
-            return;
-        }
-
-        var granted = extra + (limits.Count >= level ? limits[level - 1] : 0);
-        AddIf(issues, count != granted, string.Create(CultureInfo.InvariantCulture, $"{Quantity.Of(count, label)} chosen, {granted} to choose."));
-    }
+    private static void CountSpells(List<string> issues, string label, int count, int? granted) =>
+        AddIf(issues, granted is not null && count != granted, string.Create(CultureInfo.InvariantCulture, $"{Quantity.Of(count, label)} chosen, {granted} to choose."));
 
     private static void AddIf(List<string> issues, bool condition, string text)
     {

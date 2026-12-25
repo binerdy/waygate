@@ -8,6 +8,9 @@ namespace Waygate.Core.Characters;
 public sealed partial class CharacterSheet
 {
     public const string ImprovementFeature = "Ability Score Improvement";
+
+    // Some origins grant a feat from the first level on.
+    public const string FeatFeature = "Feat";
     private const int MaxScore = 20;
 
     private readonly List<(RuleFeature Feature, string Source)> sourced;
@@ -61,6 +64,10 @@ public sealed partial class CharacterSheet
 
     public int SkillChoices => (this.Class?.SkillChoiceCount ?? 0) + this.FeatureEffects.Sum(e => e.SkillChoices);
 
+    public int? CantripChoices => this.Known(this.Class?.CantripsKnown, this.FeatureEffects.Sum(e => e.CantripChoices)) ?? (this.FeatureEffects.Sum(e => e.CantripChoices) is > 0 and var extra ? extra : null);
+
+    public int? SpellChoices => this.Known(this.Class?.SpellsKnown, this.FeatureEffects.Sum(e => e.SpellChoices));
+
     public int ExpertiseChoices => this.FeatureEffects.Sum(e => e.ExpertiseChoices);
 
     public IReadOnlyList<ChoiceLine> Choices =>
@@ -96,7 +103,11 @@ public sealed partial class CharacterSheet
 
     public int SpellSaveDc => 8 + this.SpellAttack;
 
-    public int ImprovementPoints => 2 * (this.Features.Count(f => f.Name.Contains(ImprovementFeature, StringComparison.OrdinalIgnoreCase)) - this.Character.FeatIds.Count);
+    public int ImprovementPoints => 2 * (this.Features.Count(f => f.Name.Contains(ImprovementFeature, StringComparison.OrdinalIgnoreCase)) - Math.Max(0, this.Character.FeatIds.Count - this.GrantedFeats));
+
+    public int GrantedFeats => this.Features.Count(f => f.Name.Equals(FeatFeature, StringComparison.OrdinalIgnoreCase));
+
+    public int FeatsLeft => Math.Max(0, this.GrantedFeats - this.Character.FeatIds.Count) + Math.Max(0, (this.ImprovementPoints - this.Character.Improvements.Count) / 2);
 
     public int PassivePerception => 10 + (this.Skills.FirstOrDefault(s => s.Id == "perception")?.Bonus ?? this.Abilities.Modifier(Ability.Wisdom));
 
@@ -331,6 +342,13 @@ public sealed partial class CharacterSheet
             .Replace("level", Number(this.Character.Level), StringComparison.Ordinal)
             .Replace("modifier", Number(this.SpellAttack - this.Proficiency), StringComparison.Ordinal);
         return Enum.GetValues<Ability>().Aggregate(filled, (text, ability) => text.Replace(ability.ToString(), Number(this.Abilities.Modifier(ability)), StringComparison.OrdinalIgnoreCase));
+    }
+
+    // Classes that prepare their spells every day have no limit here.
+    private int? Known(IReadOnlyList<int>? byLevel, int extra)
+    {
+        var level = this.Character.Level;
+        return byLevel?.Count >= level ? byLevel[level - 1] + extra : null;
     }
 
     private bool IsInUse(InventoryItem carried) => carried.Quantity > 0 && (carried.IsEquipped || this.Pack.FindItem(carried.ItemId) is null or { Armor: null, Weapon: null });

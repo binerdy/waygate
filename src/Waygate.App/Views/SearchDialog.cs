@@ -9,10 +9,10 @@ public static class SearchDialog
     public static async Task<T?> ChooseAsync<T>(string title, IReadOnlyList<T> items, Func<T, string> name, Func<T, string> details, Func<T, string> text)
         where T : class => await ShowAsync(title, items, name, details, text, 1) is [var chosen, ..] ? chosen : null;
 
-    public static Task<IReadOnlyList<T>> ChooseManyAsync<T>(string title, IReadOnlyList<T> items, Func<T, string> name, Func<T, string> details, Func<T, string> text)
-        where T : class => ShowAsync(title, items, name, details, text, int.MaxValue);
+    public static Task<IReadOnlyList<T>> ChooseManyAsync<T>(string title, IReadOnlyList<T> items, Func<T, string> name, Func<T, string> details, Func<T, string> text, Func<T, IReadOnlyList<T>, bool>? fits = null)
+        where T : class => ShowAsync(title, items, name, details, text, int.MaxValue, fits);
 
-    private static async Task<IReadOnlyList<T>> ShowAsync<T>(string title, IReadOnlyList<T> items, Func<T, string> name, Func<T, string> details, Func<T, string> text, int limit)
+    private static async Task<IReadOnlyList<T>> ShowAsync<T>(string title, IReadOnlyList<T> items, Func<T, string> name, Func<T, string> details, Func<T, string> text, int limit, Func<T, IReadOnlyList<T>, bool>? fits = null)
         where T : class
     {
         var chosen = new List<T>();
@@ -41,7 +41,7 @@ public static class SearchDialog
             var lines = found.Take(Shown).Select(i =>
             {
                 var isChosen = chosen.Contains(i);
-                return (UIElement)Ui.Pick(Ui.Columns("18,*,Auto", 8, isChosen ? Ui.Icon(Glyph.Check, 13, "AccentBrush") : new Grid(), Ui.Text(name(i)), Ui.Soft(details(i), 12, false).At(maxWidth: 190)), isChosen, () => Choose(i), name(i));
+                return (UIElement)Ui.Pick(Ui.Columns("18,*,Auto", 8, isChosen ? Ui.Icon(Glyph.Check, 13, "AccentBrush") : new Grid(), Ui.Text(name(i)), Ui.Soft(details(i), 12, false).At(maxWidth: 190)), isChosen, () => Choose(i), name(i)).Enabled(isChosen || fits?.Invoke(i, chosen) != false);
             });
             list.Content = Ui.Scroll(Ui.Column(1, [.. lines, found.Count > Shown ? Ui.Soft(Tr($"{found.Count - Shown} more. Type to narrow it down.")) : null])).At(height: 330);
         }

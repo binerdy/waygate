@@ -144,7 +144,7 @@ public sealed partial class HeroBuilder : UserControl
             added.Count > 0 ? Ui.Section(Tr("New for you"), Features(string.Empty, added)) : null,
             this.Choices(sheet),
             sheet.ImprovementPoints > 0 || this.Hero.FeatIds.Count > 0 ? Ui.Section(Tr("Abilities"), Ui.Column(10, this.Improvements(sheet))) : null,
-            sheet.ImprovementPoints > 0 || this.Hero.FeatIds.Count > 0 ? this.Extras() : null,
+            sheet.ImprovementPoints > 0 || this.Hero.FeatIds.Count > 0 ? this.Extras(sheet) : null,
             this.Hero.SkillIds.Count != sheet.SkillChoices ? this.Skills(sheet) : null,
             this.Expertise(sheet),
             this.Spells(sheet));
@@ -161,7 +161,7 @@ public sealed partial class HeroBuilder : UserControl
             this.Skills(sheet),
             this.Expertise(sheet),
             this.Spells(sheet),
-            this.Extras(),
+            this.Extras(sheet),
             Ui.Section(Tr("Equipment"), Ui.Column(8, Hint(sheet.Class?.EquipmentText), Hint(sheet.Background?.EquipmentText), this.Packages(sheet), new InventoryEditor(this.game, this.Hero.Inventory, i => this.Edit(c => c with { Inventory = i })), Ui.Number(this.Hero.Gold, n => this.Edit(c => c with { Gold = Math.Max(0, (int)(n ?? 0)) }), Tr("Gold")))),
             this.Story());
 
@@ -396,17 +396,22 @@ public sealed partial class HeroBuilder : UserControl
             return null;
         }
 
-        var level = this.Hero.Level;
-        var cantrips = (chosen.CantripsKnown.Count >= level ? chosen.CantripsKnown[level - 1] : 0) + sheet.FeatureEffects.Sum(e => e.CantripChoices);
-        var known = chosen.SpellsKnown.Count >= level ? chosen.SpellsKnown[level - 1] + sheet.FeatureEffects.Sum(e => e.SpellChoices) : (int?)null;
+        var cantrips = sheet.CantripChoices ?? 0;
+        var known = sheet.SpellChoices;
         var highest = sheet.Slots.Select(s => s.Level).DefaultIfEmpty(0).Max();
         var mine = this.Hero.SpellIds.Select(this.Pack.FindSpell).OfType<Spell>().OrderBy(s => s.Level).ThenBy(s => s.Name, StringComparer.CurrentCulture).ToList();
         var lines = mine.Select(s => (UIElement)Ui.Columns("70,*,Auto", 8, Ui.Soft(s.Level == 0 ? Tr("Cantrip") : Tr($"Level {s.Level}"), 12), Ui.Column(0, Ui.Text(s.Name), Prose.Folded(s.Text, 12)), Ui.IconButton(Glyph.Clear, Tr($"Forget {s.Name}"), () => this.Edit(c => c with { SpellIds = [.. c.SpellIds.Where(x => x != s.Id)] }, true))));
+        bool Fits(Spell spell, IReadOnlyList<Spell> added)
+        {
+            var isCantrip = spell.Level == 0;
+            return this.game.IsDungeonMaster || (isCantrip ? sheet.CantripChoices : known) is not { } most || mine.Concat(added).Count(s => s.Level == 0 == isCantrip) < most;
+        }
+
         var limit = known is { } number ? Tr($"{mine.Count(s => s.Level > 0)} of {number} spells") : Tr($"{mine.Count(s => s.Level > 0)} spells");
         return Ui.Section(Tr($"Spells · {mine.Count(s => s.Level == 0)} of {cantrips} cantrips, {limit}"), Ui.Column(6, [.. lines, .. sheet.GrantedSpells.Select(s => Ui.Columns("70,*", 8, Ui.Soft(Tr("Always"), 12), Ui.Column(0, Ui.Text(s.Name), Prose.Folded(s.Text, 12))))]), Ui.Button(Tr("Learn spells"), async () =>
         {
             var offered = this.Pack.Spells.Where(s => !this.Hero.SpellIds.Contains(s.Id) && (this.game.IsDungeonMaster || (s.Level <= highest && (s.Classes.Count == 0 || sheet.FeatureEffects.Any(e => e.LearnsFromAnyClass) || s.Classes.Contains(chosen.Id) || s.Classes.Contains(chosen.Name))))).OrderBy(s => s.Level).ThenBy(s => s.Name, StringComparer.CurrentCulture).ToList();
-            var learned = await SearchDialog.ChooseManyAsync(Tr("Learn spells"), offered, s => s.Name, s => s.Level == 0 ? Tr("Cantrip") : Tr($"Level {s.Level}"), s => $"{s.CastingTime} · {s.Range} · {s.Duration}\n\n{s.Text}");
+            var learned = await SearchDialog.ChooseManyAsync(Tr("Learn spells"), offered, s => s.Name, s => s.Level == 0 ? Tr("Cantrip") : Tr($"Level {s.Level}"), s => $"{s.CastingTime} · {s.Range} · {s.Duration}\n\n{s.Text}", Fits);
             if (learned.Count > 0)
             {
                 this.Edit(c => c with { SpellIds = [.. c.SpellIds.Union(learned.Select(l => l.Id))] }, true);
@@ -414,7 +419,7 @@ public sealed partial class HeroBuilder : UserControl
         }, Glyph.Add));
     }
 
-    private Border? Extras()
+    private Border? Extras(CharacterSheet sheet)
     {
         if (this.Pack.Feats.Count == 0 && this.Pack.Powers.Count == 0)
         {
@@ -424,8 +429,10 @@ public sealed partial class HeroBuilder : UserControl
         var feats = this.Pack.Feats.Where(f => this.Hero.FeatIds.Contains(f.Id)).Select(f => Extra(f.Name, f.Text, () => this.Edit(c => c with { FeatIds = [.. c.FeatIds.Where(x => x != f.Id)] }, true)));
         var powers = this.Pack.Powers.Where(p => this.Hero.PowerIds.Contains(p.Id)).Select(p => Extra(p.Name, p.Text, () => this.Edit(c => c with { PowerIds = [.. c.PowerIds.Where(x => x != p.Id)] }, true)));
         var term = this.Pack.Term("power", Tr("Power"));
-        return Ui.Section(this.Pack.Powers.Count > 0 ? Tr($"Feats and {term}") : Tr("Feats"), Ui.Column(8, [.. feats, .. powers]),
-            this.Pack.Feats.Count > 0 ? this.FeatButton() : null,
+        var mayChoose = this.game.IsDungeonMaster || sheet.FeatsLeft > 0;
+        var hint = mayChoose || this.Pack.Feats.Count == 0 ? null : Ui.Soft(Tr($"At level {this.Hero.Level} there is no further feat to choose. Your Dungeon Master can give you one."), 12);
+        return Ui.Section(this.Pack.Powers.Count > 0 ? Tr($"Feats and {term}") : Tr("Feats"), Ui.Column(8, [.. feats, hint, .. powers]),
+            this.Pack.Feats.Count > 0 && mayChoose ? this.FeatButton() : null,
             this.Pack.Powers.Count > 0 ? this.PowerButton(term) : null);
     }
 

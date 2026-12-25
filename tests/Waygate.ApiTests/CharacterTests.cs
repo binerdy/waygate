@@ -119,4 +119,23 @@ public sealed class CharacterTests
 
         Assert.Equal(["1 feat chosen; the level grants 0.", "Expertise in 1 skill chosen, 0 to choose."], after.Except(before));
     }
+
+    [Fact]
+    public void AFeatNeedsTheLevelOrAnOriginThatGrantsIt()
+    {
+        var pack = this.table.Engine.Pack with { Feats = [new Feat { Id = "tough", Name = "Tough" }] };
+        var gifted = pack with { Species = [new Species { Id = "human", Name = "Human", Features = [new RuleFeature { Id = "gift", Name = "Feat", Level = 1 }] }] };
+        var beginner = TestTable.Hero("x", null, "fighter") with { SpeciesId = "human", Level = 1 };
+        var veteran = beginner with { Level = 4 };
+
+        Assert.Equal(0, new CharacterSheet(beginner, pack).FeatsLeft);
+        Assert.Equal(1, new CharacterSheet(veteran, pack).FeatsLeft);
+        Assert.Equal(0, new CharacterSheet(veteran with { FeatIds = ["tough"] }, pack).FeatsLeft);
+        Assert.Equal(0, new CharacterSheet(veteran with { Improvements = [Ability.Strength] }, pack).FeatsLeft);
+        Assert.Equal(1, new CharacterSheet(beginner, gifted).FeatsLeft);
+        Assert.Contains("0 feats chosen; the level grants 1.", CharacterAudit.Review(new CharacterSheet(beginner, gifted)));
+
+        var chosen = new CharacterSheet(veteran with { FeatIds = ["tough"] }, gifted);
+        Assert.Equal((1, 2), (chosen.FeatsLeft, chosen.ImprovementPoints));
+    }
 }
