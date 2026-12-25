@@ -318,7 +318,7 @@ internal sealed class ResultPlate(ThemePalette palette)
         var words = natural > 0 ? Tr($"NATURAL {RollText.Text(natural)}") : string.Empty;
         if (thrown.Outcome is { Length: > 0 } outcome)
         {
-            words = words.Length > 0 ? $"{words} · {outcome}" : outcome;
+            words = words.Length > 0 ? $"{words} · {Read(outcome)}" : Read(outcome);
         }
 
         if (thrown.IsSecret)

@@ -22,7 +22,7 @@ internal static class RollText
 
         var parts = new List<(string Text, bool IsDropped)>
         {
-            (kept.Count > MostListed ? $"{Text(kept.Count)} dice: {Text(kept.Sum())}" : string.Join(" + ", kept.Select(Text)), false),
+            (kept.Count > MostListed ? Tr($"{Text(kept.Count)} dice: {Text(kept.Sum())}") : string.Join(" + ", kept.Select(Text)), false),
         };
         var dropped = roll.Dice.Where(d => d.IsDropped).Select(d => d.Value).ToList();
         if (dropped.Count is > 0 and <= MostListed)
