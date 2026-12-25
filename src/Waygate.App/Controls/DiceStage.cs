@@ -18,7 +18,7 @@ public sealed partial class DiceStage : AnimatedCanvas
 
     public event EventHandler<DiceSettledEventArgs>? Settled;
 
-    public void Throw(DiceThrow diceThrow)
+    public void Throw(DiceThrow diceThrow, bool isOwn)
     {
         ArgumentNullException.ThrowIfNull(diceThrow);
         if (!this.IsLoaded || diceThrow.Roll.Dice.Count == 0)
@@ -27,7 +27,7 @@ public sealed partial class DiceStage : AnimatedCanvas
             return;
         }
 
-        this.queue.Add(diceThrow);
+        this.queue.Add(diceThrow, isOwn);
 
         // Throws of one group arrive within the same tick and should be seen together.
         this.DispatcherQueue.TryEnqueue(() => _ = this.StartNextAsync());
@@ -64,15 +64,16 @@ public sealed partial class DiceStage : AnimatedCanvas
 
     private async Task StartNextAsync()
     {
-        if (this.isPreparing || this.queue.Count == 0 || this.running.Exists(p => !p.IsLeaving))
+        if (this.isPreparing || this.queue.Count == 0 || this.running.Exists(p => !p.IsLeaving && !(this.queue.IsOwnNext && p.Show.IsSmall)))
         {
             return;
         }
 
         this.isPreparing = true;
+        var isSmall = !this.queue.IsOwnNext;
         var throws = this.queue.Take();
         var palette = ThemeService.Current;
-        var show = await Task.Run(() => new DiceShow(throws, palette));
+        var show = await Task.Run(() => new DiceShow(throws, palette, isSmall));
         this.isPreparing = false;
         this.running.Add(new Performance(show));
         if (this.Pace == Pace.Still)

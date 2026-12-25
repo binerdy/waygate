@@ -41,13 +41,13 @@ public sealed class HostingService(CampaignSession session, TunnelProgram progra
     {
         try
         {
-            this.Host ??= await HubHost.StartAsync(session);
+            this.Host ??= await HubHost.StartAsync(session, fogPainter: new FogPainter());
             this.Problem = null;
         }
         catch (IOException)
         {
             // The usual port is taken, for example by a second campaign on this machine.
-            this.Host = await HubHost.StartAsync(session, 0);
+            this.Host = await HubHost.StartAsync(session, 0, fogPainter: new FogPainter());
             this.Problem = "The usual port 5230 is in use, so another one was chosen. Port forwarding must point to it.";
         }
 

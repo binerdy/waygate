@@ -60,6 +60,15 @@ internal sealed class Viewport(double smallest, double largest)
         this.targetScale = scale;
     }
 
+    // The middle of the screen always shows a part of the world, so it cannot get lost.
+    public void KeepOn(SKRect world, SKSize size)
+    {
+        this.targetX = Inside(this.targetX, world.Left, world.Right, size.Width, this.targetScale);
+        this.targetY = Inside(this.targetY, world.Top, world.Bottom, size.Height, this.targetScale);
+        this.X = Inside(this.X, world.Left, world.Right, size.Width, this.Scale);
+        this.Y = Inside(this.Y, world.Top, world.Bottom, size.Height, this.Scale);
+    }
+
     public void Center(double x, double y, SKSize size)
     {
         this.targetX = (size.Width / 2) - (x * this.targetScale);
@@ -73,4 +82,6 @@ internal sealed class Viewport(double smallest, double largest)
         this.targetScale = Math.Clamp(Math.Min(wide, high), smallest, largest);
         this.Center(world.MidX, world.MidY, size);
     }
+
+    private static double Inside(double offset, double from, double to, double length, double scale) => Math.Clamp(offset, (length / 2) - (to * scale), (length / 2) - (from * scale));
 }

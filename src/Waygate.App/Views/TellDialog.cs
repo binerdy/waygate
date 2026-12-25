@@ -15,8 +15,7 @@ public static class TellDialog
             Ui.Soft(Tr("Remove what your players must not read.")),
             new ReferenceBox(game, text, t => text = t, Tr("Something happens…"), 180),
             Ui.Label(Tr("For whom?")),
-            new HeroPicker(game, chosen),
-            Ui.Soft(Tr("Nobody chosen means the whole table."))).At(width: 520);
+            new HeroPicker(game, chosen, isNobodyEverybody: true)).At(width: 520);
         if (await Ask.ShowAsync(entry.Name, Ui.Scroll(form).At(maxWidth: 540), Tr("Tell it")) && text.Trim().Length > 0)
         {
             await game.SendAsync(new TellStory(text.Trim(), [.. chosen]));

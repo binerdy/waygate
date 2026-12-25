@@ -39,6 +39,7 @@ internal static class EmblemPainter
                 DrawFire(canvas, paint, time);
                 break;
             case MomentKind.Defeat:
+            case MomentKind.Fallen:
                 DrawBrokenBlade(canvas, paint);
                 break;
             case MomentKind.Over:

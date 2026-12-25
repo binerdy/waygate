@@ -1,6 +1,7 @@
 ﻿using Waygate.App.Controls;
 using Waygate.App.Sounds;
 using Waygate.App.Theming;
+using Waygate.App.Views;
 using Waygate.Core.Battles;
 using Waygate.Core.Dice;
 using Waygate.Core.Table;
@@ -96,9 +97,11 @@ public sealed class SignalPlayer
         {
             if (signals[i].Throw is null)
             {
-                var isOwn = this.IsOwn(signals[i]);
+                var fighter = this.FighterOf(signals[i]);
+                var isOwn = fighter?.CharacterId is { } id && this.IsOwn(id);
                 this.Sound(SignalSounds.Of(signals[i], isOwn));
-                this.moments.Play(signals[i], isOwn);
+                this.moments.Play(signals[i], isOwn, fighter?.CharacterId is null ? null : fighter.Name);
+                this.NoticeClearField(signals[i], fighter);
                 this.Animated?.Invoke(this, new AnimatedEventArgs(signals[i]));
                 await Task.Delay(DurationOf(signals[i]));
                 i++;
@@ -119,7 +122,7 @@ public sealed class SignalPlayer
         this.Sound(SoundKind.Dice);
         foreach (var dice in thrown)
         {
-            this.stage.Throw(dice);
+            this.stage.Throw(dice, dice.CharacterId is { } id ? this.IsOwn(id) : this.game.IsDungeonMaster);
         }
 
         try
@@ -134,11 +137,16 @@ public sealed class SignalPlayer
         this.Sound(VerdictOf(thrown));
     }
 
-    private bool IsOwn(TableSignal signal)
+    private Combatant? FighterOf(TableSignal signal) => this.game.Session.State.Get<Battle>(signal.BattleId)?.Find(signal.TargetId ?? signal.SourceId);
+
+    private bool IsOwn(string characterId) => this.game.OwnHeroes.Any(h => h.Id == characterId);
+
+    private void NoticeClearField(TableSignal signal, Combatant? fighter)
     {
-        var battle = this.game.Session.State.Get<Battle>(signal.BattleId);
-        var fighter = battle?.Find(signal.TargetId ?? signal.SourceId);
-        return fighter?.CharacterId is { } id && this.game.OwnHeroes.Any(h => h.Id == id);
+        if (signal.Kind is SignalKind.Down or SignalKind.Death && fighter is { Side: Side.Foes, CharacterId: null } && this.game.Session.State.Get<Battle>(signal.BattleId) is { Status: BattleStatus.Running } battle && BattleView.IsWon(battle))
+        {
+            this.moments.ClearField();
+        }
     }
 
     private void Sound(SoundKind? kind)

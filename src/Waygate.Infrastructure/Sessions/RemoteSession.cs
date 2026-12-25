@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
 using Waygate.Core;
+using Waygate.Core.Battles;
 using Waygate.Core.Campaigns;
 using Waygate.Core.Characters;
 using Waygate.Core.Rules;
@@ -140,7 +141,11 @@ public sealed class RemoteSession : IGameSession
             }
 
             var content = new PictureContent(response.Content.Headers.ContentType?.MediaType ?? "image/png", await response.Content.ReadAsByteArrayAsync(cancellationToken));
-            this.cache.PutPicture(pictureId, content.MediaType, content.Bytes);
+            if (!Fog.IsPicture(pictureId))
+            {
+                this.cache.PutPicture(pictureId, content.MediaType, content.Bytes);
+            }
+
             return content;
         }
         catch (HttpRequestException)

@@ -143,6 +143,27 @@ public sealed class HostingTests
     }
 
     [Fact]
+    public async Task APictureUnderFogIsPaintedForThePlayers()
+    {
+        await using var table = await HostedTable.StartAsync();
+        var (anna, ben) = (await table.JoinAsync("Anna", "anna"), await table.JoinAsync("Ben", "ben"));
+        var original = await table.Session.AddPictureAsync(HostedTable.Pixel(), "Cellar", []);
+        var map = new GameMap { Id = "cellar", PictureId = original, HasFog = true, Uncovered = [new Cell(0, 0), new Cell(1, 0)] };
+        await table.Session.SendAsync(new PutDocument(map));
+        await table.Session.SendAsync(new ShowScene(SceneKind.Map, map.Id, string.Empty, []));
+        await HostedTable.WaitAsync(() => anna.State.Get<GameMap>(map.Id) is not null && ben.State.Get<GameMap>(map.Id) is not null, "the map");
+        var shown = anna.State.Get<GameMap>(map.Id)!.PictureId!;
+
+        Assert.Null(await anna.GetPictureAsync(original));
+        Assert.Equal([2], (await anna.GetPictureAsync(shown))!.Bytes);
+        Assert.Equal([2], (await ben.GetPictureAsync(shown))!.Bytes);
+        Assert.Equal(1, table.Fog.Painted);
+
+        await table.Session.SendAsync(new PutDocument(map with { Uncovered = [] }));
+        Assert.Null(await anna.GetPictureAsync(shown));
+    }
+
+    [Fact]
     public async Task PlayersReconnectAndDeliverOfflineNotes()
     {
         await using var table = await HostedTable.StartAsync();

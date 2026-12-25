@@ -10,8 +10,8 @@ public static class ShowDialog
     public static async Task OpenAsync(GameContext game, SceneKind kind, string targetId, string caption)
     {
         var chosen = new HashSet<string>();
-        var people = new HeroPicker(game, chosen);
-        var form = Ui.Column(14, Ui.Input(caption, t => caption = t, Tr("A line of text below it (optional)"), header: Tr("Caption")), Ui.Label(Tr("For whom?")), people, Ui.Soft(Tr("Nobody chosen means the whole table."))).At(width: 420);
+        var people = new HeroPicker(game, chosen, isNobodyEverybody: true);
+        var form = Ui.Column(14, Ui.Input(caption, t => caption = t, Tr("A line of text below it (optional)"), header: Tr("Caption")), Ui.Label(Tr("For whom?")), people).At(width: 420);
         if (await Ask.ShowAsync(Tr("Show it to your players"), form, Tr("Show")))
         {
             await game.SendAsync(new ShowScene(kind, targetId, caption.Trim(), [.. chosen]));

@@ -28,12 +28,15 @@ public sealed partial class PlayerView(CampaignState state, string memberId)
 
     public bool CanSeePicture(string pictureId) =>
         this.IsShown(state.Scene, SceneKind.Picture, pictureId) ||
-        state.All<GameMap>().Any(m => m.PictureId == pictureId && this.CanSeeMap(m.Id)) ||
+        this.FoggedMap(pictureId) is not null ||
+        state.All<GameMap>().Any(m => !m.HasFog && m.PictureId == pictureId && this.CanSeeMap(m.Id)) ||
         state.All<Character>().Any(c => c.IsActive && c.PortraitId == pictureId) ||
         state.Get<Picture>(pictureId)?.IsFrom(memberId) == true ||
         state.All<CatalogEntry>().Any(e => e.PictureIds.Contains(pictureId) && e.IsUnlocked(pictureId, this.own)) ||
-        this.VisibleBattle()?.Combatants.Any(c => !c.IsHidden && c.PictureId == pictureId) == true ||
+        (this.VisibleBattle() is { } battle && this.Seen(battle).Any(c => c.PictureId == pictureId)) ||
         (state.Info is { Theme: CampaignInfo.OwnTheme, Look.PictureId: { } background } && background == pictureId);
+
+    public GameMap? FoggedMap(string pictureId) => Fog.IsPicture(pictureId) ? state.All<GameMap>().FirstOrDefault(m => m.HasFog && this.CanSeeMap(m.Id) && Fog.PictureIdOf(m) == pictureId) : null;
 
     // Knowing an id is not enough: a portrait is public, so only what was shown or uploaded may become one.
     public bool MayUsePicture(string pictureId) =>
@@ -41,7 +44,7 @@ public sealed partial class PlayerView(CampaignState state, string memberId)
         (this.CanSeePicture(pictureId) || state.All<LogEntry>().Any(l => l.PictureId == pictureId && this.IsAddressed(l.CharacterIds, l.IsForEveryone)));
 
     public IReadOnlyList<TableSignal> Signals(IReadOnlyList<TableSignal> signals) =>
-        [.. signals.Where(s => !s.IsForDungeonMasterOnly && (s.CharacterIds is null || s.CharacterIds.Any(this.own.Contains))).Select(this.ProjectSignal)];
+        [.. signals.Where(s => !s.IsForDungeonMasterOnly && (s.CharacterIds is null || s.CharacterIds.Any(this.own.Contains))).Select(this.OutOfFog).OfType<TableSignal>().Select(this.ProjectSignal)];
 
     public string PlainText(string text) => ReferenceText.ToPlainText(this.Narrate(text));
 
@@ -221,15 +224,47 @@ public sealed partial class PlayerView(CampaignState state, string memberId)
         };
     }
 
-    private GameMap ProjectMap(GameMap map) => map with
+    private GameMap ProjectMap(GameMap map)
     {
-        Name = string.Empty,
-        Markers = [.. map.Markers.Where(m => !m.IsHidden).Select(m => m with { Label = this.Rename(m.Label), TargetId = m.TargetId is not null && this.KnowsTarget(m.TargetId) ? m.TargetId : null })],
-    };
+        var fog = new Fog(map);
+        return map with
+        {
+            Name = string.Empty,
+            PictureId = Fog.PictureIdOf(map),
+            Walls = fog.IsThere ? [.. map.Walls.Where(c => !fog.Covers(c))] : map.Walls,
+            DifficultTerrain = fog.IsThere ? [.. map.DifficultTerrain.Where(c => !fog.Covers(c))] : map.DifficultTerrain,
+            Markers = [.. map.Markers.Where(m => !m.IsHidden && !fog.Hides(m)).Select(m => m with { Label = this.Rename(m.Label), TargetId = m.TargetId is not null && this.KnowsTarget(m.TargetId) ? m.TargetId : null })],
+        };
+    }
+
+    private IEnumerable<Combatant> Seen(Battle battle)
+    {
+        var fog = new Fog(state.Get<GameMap>(battle.MapId));
+        return battle.Combatants.Where(c => !c.IsHidden && !fog.Hides(c));
+    }
+
+    // A path must not show where somebody went after stepping into the fog.
+    private TableSignal? OutOfFog(TableSignal signal)
+    {
+        if (signal.Path.Count == 0 || state.Get<Battle>(signal.BattleId) is not { } battle)
+        {
+            return signal;
+        }
+
+        var fog = new Fog(state.Get<GameMap>(battle.MapId));
+        var mover = signal.Kind == SignalKind.Move ? battle.Find(signal.SourceId) : null;
+        if (!fog.IsThere || mover is { CharacterId: not null })
+        {
+            return signal;
+        }
+
+        IReadOnlyList<Cell> seen = mover is null ? [.. signal.Path.Where(c => !fog.Covers(c))] : [.. signal.Path.TakeWhile(c => !fog.Covers(c, mover.Size))];
+        return seen.Count > 0 ? signal with { Path = seen } : null;
+    }
 
     private Battle ProjectBattle(Battle battle)
     {
-        var visible = battle.Combatants.Where(c => !c.IsHidden).ToList();
+        var visible = this.Seen(battle).ToList();
         var ids = visible.Select(c => c.Id).ToHashSet();
         return battle with
         {

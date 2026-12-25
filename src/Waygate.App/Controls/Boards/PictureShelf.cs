@@ -1,4 +1,5 @@
 ﻿using SkiaSharp;
+using Waygate.Core.Battles;
 
 namespace Waygate.App.Controls.Boards;
 
@@ -70,7 +71,15 @@ internal sealed class PictureShelf(Action changed)
             return;
         }
 
-        this.ready[id] = await Task.Run(() => Decode(bytes));
+        var picture = await Task.Run(() => Decode(bytes));
+        foreach (var old in this.ready.Keys.Where(k => k != id && Fog.AreSameMap(k, id)).ToList())
+        {
+            this.ready[old]?.Full.Dispose();
+            this.ready[old]?.Portrait.Dispose();
+            this.ready.Remove(old);
+        }
+
+        this.ready[id] = picture;
         changed();
     }
 }

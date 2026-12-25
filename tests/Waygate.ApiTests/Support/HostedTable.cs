@@ -16,6 +16,8 @@ public sealed class HostedTable : IAsyncDisposable
 
     public HubHost Hub { get; private set; } = null!;
 
+    internal PaleFog Fog { get; } = new();
+
     public static byte[] Pixel() => Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
 
     public static PlayerIdentity Identity(string name) => new($"member{name}00000000", $"secret-{name}", name, "arcane");
@@ -48,7 +50,7 @@ public sealed class HostedTable : IAsyncDisposable
 
     public void OpenSession() => this.Session = new CampaignSession(CampaignStore.Open(this.files.Combine("campaign.waygate")), TestPack.Create(), TimeProvider.System);
 
-    public async Task HostAsync(int port = 0) => this.Hub = await HubHost.StartAsync(this.Session, port, isLocalOnly: true);
+    public async Task HostAsync(int port = 0) => this.Hub = await HubHost.StartAsync(this.Session, port, isLocalOnly: true, fogPainter: this.Fog);
 
     public string PathOf(string name) => this.files.Combine(name);
 

@@ -193,6 +193,32 @@ public sealed class PlayerViewTests
     }
 
     [Fact]
+    public void EverybodyReadsWhatACheckCameTo()
+    {
+        this.table.Dice.Then(11, 4);
+        this.table.Dm(new CallCheck(new Check { Id = "check", Title = "Stealth", TargetNumber = 12, CharacterIds = ["anna", "ben"] }));
+        this.table.As(TestTable.BenMember, new RollCheck("check", "ben"));
+        this.table.As(TestTable.AnnaMember, new RollCheck("check", "anna"));
+        this.table.Dm(new CloseCheck("check"));
+
+        var summary = Assert.Single(this.table.State.All<LogEntry>(), l => l is { Kind: LogKind.Check, IsForEveryone: true });
+        Assert.StartsWith("Stealth: Ben ", summary.Text, StringComparison.Ordinal);
+        Assert.Contains(", Anna ", summary.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain("Success", summary.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ACheckClosedEarlyTellsWhatWasRolled()
+    {
+        this.table.Dm(new CallCheck(new Check { Id = "check", Title = "Stealth", CharacterIds = ["anna", "ben"] }));
+        this.table.As(TestTable.BenMember, new RollCheck("check", "ben"));
+        this.table.Dm(new CloseCheck("check"));
+
+        Assert.Single(this.table.State.All<LogEntry>(), l => l is { Kind: LogKind.Check, IsForEveryone: true });
+        Assert.DoesNotContain("check", this.table.ViewOf("member-guest").Keys);
+    }
+
+    [Fact]
     public void KeptEnemyRollsAreNotInTheReactionQuestion()
     {
         var battle = this.table.StartBattle();

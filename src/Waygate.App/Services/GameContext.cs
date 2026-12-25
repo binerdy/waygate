@@ -1,5 +1,6 @@
 ﻿using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Media.Imaging;
+using Waygate.Core.Battles;
 using Waygate.Core.Catalog;
 using Waygate.Core.Characters;
 using Waygate.Core.Rules;
@@ -97,7 +98,7 @@ public sealed class GameContext : IAsyncDisposable
         _ when this.State.Get<CatalogEntry>(id) is { } entry => Words.NameOf(entry),
         _ when this.State.Get<Character>(id) is { } character => character.Name,
         _ when this.State.Get<GameMap>(id) is { } map => map.Name,
-        _ when this.State.Get<Core.Battles.Battle>(id) is { } battle => battle.Name,
+        _ when this.State.Get<Battle>(id) is { } battle => battle.Name,
         _ => Tr("Unknown"),
     };
 
@@ -119,6 +120,12 @@ public sealed class GameContext : IAsyncDisposable
     {
         if (!this.pictures.TryGetValue(id, out var loading) || loading.IsFaulted || (loading.IsCompletedSuccessfully && await loading is null))
         {
+            // Fog that was there before is never shown again.
+            foreach (var old in this.pictures.Keys.Where(k => Fog.AreSameMap(k, id)).ToList())
+            {
+                this.pictures.Remove(old);
+            }
+
             loading = this.LoadAsync(id);
             this.pictures[id] = loading;
         }

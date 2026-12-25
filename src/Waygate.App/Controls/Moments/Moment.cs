@@ -9,6 +9,7 @@ internal sealed record Moment(MomentKind Kind, double Start, string Title, strin
     public double Length => this.Kind switch
     {
         MomentKind.Round => 1.3,
+        MomentKind.Turn => 2,
         MomentKind.Hurt or MomentKind.Healed => 0.9,
         MomentKind.Dying => 1.6,
         MomentKind.Death => 2.4,

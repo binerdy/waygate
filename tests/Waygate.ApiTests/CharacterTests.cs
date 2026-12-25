@@ -63,7 +63,7 @@ public sealed class CharacterTests
     }
 
     [Fact]
-    public void ChecksAreRolledByTheHubAndLoggedForThoseInvolved()
+    public void ChecksAreRolledByTheHubAndOnlyThoseInvolvedLearnWhetherItWasEnough()
     {
         this.table.Dm(new CallCheck(new Check { Id = "check", Kind = CheckKind.Ability, Ability = Ability.Strength, TargetNumber = 15, CharacterIds = ["anna"] }));
         this.table.Refused(TestTable.BenMember, new RollCheck("check", "anna"));
@@ -77,7 +77,7 @@ public sealed class CharacterTests
         Assert.Equal(15, check.Results[0].Roll.Total);
         Assert.Equal("ember", Assert.Single(outcome.Signals).Throw!.SkinId);
         Assert.Contains(this.table.ViewOf(TestTable.AnnaMember).Values.OfType<LogEntry>(), l => l.Kind == LogKind.Check);
-        Assert.DoesNotContain(this.table.ViewOf(TestTable.BenMember).Values.OfType<LogEntry>(), l => l.Kind == LogKind.Check);
+        Assert.Equal("Strength check: Anna 15", Assert.Single(this.table.ViewOf(TestTable.BenMember).Values.OfType<LogEntry>(), l => l.Kind == LogKind.Check).Text);
         this.table.Refused(TestTable.AnnaMember, new RollCheck("check", "anna"));
     }
 

@@ -11,6 +11,12 @@ public sealed record BoardToken
     // An emoji for markers; empty means initials or the picture.
     public string Icon { get; init; } = string.Empty;
 
+    public string Kind { get; init; } = string.Empty;
+
+    public bool IsMarker { get; init; }
+
+    public bool IsHero { get; init; }
+
     public string Color { get; init; } = "#2F6FB0";
 
     public string? PictureId { get; init; }
@@ -34,6 +40,8 @@ public sealed record BoardToken
 
     // Down, but neither dead nor stable.
     public bool IsDying { get; init; }
+
+    public bool IsStable { get; init; }
 
     public int DeathSaveSuccesses { get; init; }
 

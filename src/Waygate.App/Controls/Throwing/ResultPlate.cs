@@ -8,6 +8,10 @@ namespace Waygate.App.Controls.Throwing;
 
 internal sealed class ResultPlate(ThemePalette palette)
 {
+    private const double HeadHeight = 30;
+    private const float RowHeight = 24;
+    private const int MostRows = 5;
+
     private readonly Tone panel = Tone.Of(palette.Panel);
     private readonly Tone raised = Tone.Of(palette.PanelRaised);
     private readonly Tone deep = Tone.Of(palette.StageDeep);
@@ -25,11 +29,56 @@ internal sealed class ResultPlate(ThemePalette palette)
         _ => "Cambria",
     };
 
-    public static double Covers(SKSize size, int throws)
+    public static double Covers(SKSize size, IReadOnlyList<DiceThrow> throws)
     {
         var unit = Math.Clamp(size.Height / 900, 0.62, 1.4);
-        var (_, rows) = Grid(throws);
-        return throws == 1 ? (0.015 * size.Height) + (232 * unit) : ((rows * 34) + 66) * unit;
+        var (_, rows) = Grid(throws.Count);
+        var head = IsFromOne(throws) ? HeadHeight : 0;
+        return throws.Count == 1 ? (0.015 * size.Height) + (232 * unit) : ((rows * 34) + 66 + head) * unit;
+    }
+
+    public static bool IsFromOne(IReadOnlyList<DiceThrow> throws) => throws.All(t => t.Thrower == throws[0].Thrower);
+
+    public static float CaptionHeight(IReadOnlyList<DiceThrow> throws) => 12 + (RowHeight * Math.Min(throws.Count, MostRows));
+
+    public void DrawCard(SKCanvas canvas, SKRect card) => this.DrawPanel(canvas, card, 0.7, this.accent, -1);
+
+    public void DrawCaption(SKCanvas canvas, SKRect box, IReadOnlyList<DiceThrow> throws, double age)
+    {
+        const float Side = 16;
+        using var name = Fonts.For(string.Concat(throws.Select(t => t.Thrower)), Fonts.Reading, 14, true);
+        using var label = Fonts.Of(Fonts.Reading, 12.5);
+        using var number = Fonts.Of(NumberFont(palette), 20, true);
+        using var paint = new SKPaint { IsAntialias = true };
+        var y = box.Top + 4 + (RowHeight / 2);
+        foreach (var (index, thrown) in throws.Take(MostRows).Index())
+        {
+            var total = age > 0 ? RollText.Text(thrown.Roll.Total) : "…";
+            if (index == MostRows - 1 && throws.Count > MostRows)
+            {
+                paint.Color = this.soft.ToColor();
+                canvas.DrawText($"+{throws.Count - index}", box.Left + Side, y + (float)Fonts.Baseline(label), SKTextAlign.Left, label, paint);
+                break;
+            }
+
+            paint.Color = (age > 0 ? this.RowTone(thrown) : this.soft).ToColor();
+            canvas.DrawText(total, box.Right - Side, y + (float)Fonts.Baseline(number), SKTextAlign.Right, number, paint);
+            var left = box.Left + Side;
+            var free = box.Width - (2 * Side) - number.MeasureText(total) - 10;
+            if (index == 0 || !IsFromOne(throws))
+            {
+                var who = Fonts.Shorten(thrown.Thrower, name, free * 0.6);
+                paint.Color = Tone.Mix(this.accent, this.text, 0.15).ToColor();
+                canvas.DrawText(who, left, y + (float)Fonts.Baseline(name), SKTextAlign.Left, name, paint);
+                var width = name.MeasureText(who) + 8;
+                left += width;
+                free -= width;
+            }
+
+            paint.Color = this.soft.ToColor();
+            canvas.DrawText(Fonts.Shorten(Said(thrown, age > 0), label, free), left, y + (float)Fonts.Baseline(label), SKTextAlign.Left, label, paint);
+            y += RowHeight;
+        }
     }
 
     public void Draw(SKCanvas canvas, SKSize size, DiceThrow thrown, int natural, double age)
@@ -106,8 +155,17 @@ internal sealed class ResultPlate(ThemePalette palette)
         using var number = Fonts.Of(NumberFont(palette), 23 * unit, true);
         using var layer = new SKPaint { Color = SKColors.White.WithAlpha((byte)(255 * Ease.Clamp(age / 0.2))) };
         canvas.SaveLayer(layer);
-        this.DrawPanel(canvas, SKRect.Inflate(box, (float)(16 * unit), (float)(12 * unit)), unit, this.accent, -1);
+        var frame = SKRect.Inflate(box, (float)(16 * unit), (float)(12 * unit));
+        var isFromOne = IsFromOne(throws);
+        frame.Top -= isFromOne ? (float)(HeadHeight * unit) : 0;
+        this.DrawPanel(canvas, frame, unit, this.accent, -1);
         using var paint = new SKPaint { IsAntialias = true };
+        if (isFromOne)
+        {
+            paint.Color = Tone.Mix(this.accent, this.text, 0.15).ToColor();
+            canvas.DrawText(throws[0].Thrower, frame.MidX, box.Top - (float)(8 * unit), SKTextAlign.Center, name, paint);
+        }
+
         for (var i = 0; i < throws.Count; i++)
         {
             var shown = Ease.Out((age - (i * 0.04)) / 0.25);
@@ -118,11 +176,11 @@ internal sealed class ResultPlate(ThemePalette palette)
             paint.Color = this.RowTone(thrown).ToColor(shown);
             canvas.DrawText(RollText.Text(thrown.Roll.Total), right, middle + (float)Fonts.Baseline(number), SKTextAlign.Right, number, paint);
             paint.Color = this.text.ToColor(shown);
-            var who = Fonts.Shorten(thrown.Thrower, name, cell.Width * 0.46);
+            var who = isFromOne ? string.Empty : Fonts.Shorten(thrown.Thrower, name, cell.Width * 0.46);
             canvas.DrawText(who, left, middle + (float)Fonts.Baseline(name), SKTextAlign.Left, name, paint);
             paint.Color = this.soft.ToColor(shown);
-            var at = left + name.MeasureText(who) + (float)(8 * unit);
-            canvas.DrawText(Fonts.Shorten(Read(thrown.Outcome ?? thrown.Label) + (thrown.IsSecret ? $" · {Tr("secret")}" : string.Empty), label, right - at - (44 * unit)), at, middle + (float)Fonts.Baseline(label), SKTextAlign.Left, label, paint);
+            var at = left + (isFromOne ? 0 : name.MeasureText(who) + (float)(8 * unit));
+            canvas.DrawText(Fonts.Shorten(Said(thrown, true), label, right - at - (44 * unit)), at, middle + (float)Fonts.Baseline(label), SKTextAlign.Left, label, paint);
         }
 
         canvas.Restore();
@@ -139,6 +197,8 @@ internal sealed class ResultPlate(ThemePalette palette)
         paint.Color = this.text.ToColor(opacity);
         canvas.DrawText(shown, at.X, at.Y + (height / 2) + (float)Fonts.Baseline(font), SKTextAlign.Center, font, paint);
     }
+
+    private static string Said(DiceThrow thrown, bool isKnown) => Read((isKnown ? thrown.Outcome : null) ?? thrown.Label) + (thrown.IsSecret ? $" · {Tr("secret")}" : string.Empty);
 
     private static (int Columns, int Rows) Grid(int count)
     {

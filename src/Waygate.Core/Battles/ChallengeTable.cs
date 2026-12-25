@@ -20,5 +20,18 @@ public static class ChallengeTable
 
     public static double ChallengeFor(double experience) => Steps.MinBy(s => Math.Abs(Math.Log(Math.Max(1, experience) / s.Experience))).Challenge;
 
+    // Like the challenge, but between the steps too, so that a small difference in experience is not lost.
+    public static double StrengthFor(double experience)
+    {
+        var index = Array.FindLastIndex(Steps, s => s.Experience <= experience);
+        if (index < 0 || index == Steps.Length - 1)
+        {
+            return Steps[Math.Max(0, index)].Challenge;
+        }
+
+        var (from, to) = (Steps[index], Steps[index + 1]);
+        return from.Challenge + ((to.Challenge - from.Challenge) * (experience - from.Experience) / (to.Experience - from.Experience));
+    }
+
     public static int Budget(IEnumerable<int> levels, Difficulty difficulty) => levels.Sum(l => Budgets[Math.Clamp(l, 1, 20) - 1][(int)difficulty]);
 }

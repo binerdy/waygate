@@ -10,6 +10,13 @@ internal sealed class DiceShow
 {
     public const double FadeTime = 0.35;
 
+    private const float CornerWidth = 292;
+    private const float CornerHeight = 150;
+    private const float CornerMargin = 14;
+
+    // Above the place where everybody types and picks dice.
+    private const float CornerBottom = 176;
+
     private readonly ThemePalette palette;
     private readonly List<ShownDie> dice;
     private readonly Flight flight;
@@ -23,9 +30,10 @@ internal sealed class DiceShow
     private readonly CriticalMoment? critical;
     private readonly Vec focus;
 
-    public DiceShow(IReadOnlyList<DiceThrow> throws, ThemePalette palette)
+    public DiceShow(IReadOnlyList<DiceThrow> throws, ThemePalette palette, bool isSmall)
     {
         this.Throws = throws;
+        this.IsSmall = isSmall;
         this.palette = palette;
         this.dice = DiceCast.For(throws, ResultPlate.NumberFont(palette));
         this.plate = new ResultPlate(palette);
@@ -46,6 +54,8 @@ internal sealed class DiceShow
     public IReadOnlyList<DiceThrow> Throws { get; }
 
     public int Natural { get; }
+
+    public bool IsSmall { get; }
 
     public double SettledAt => this.clock.RestShown + 0.1;
 
@@ -81,7 +91,15 @@ internal sealed class DiceShow
             canvas.SaveLayer(layer);
         }
 
-        this.DrawScene(canvas, size, shown);
+        if (this.IsSmall)
+        {
+            this.DrawCorner(canvas, size, shown);
+        }
+        else
+        {
+            this.DrawScene(canvas, size, shown);
+        }
+
         if (fade < 1)
         {
             canvas.Restore();
@@ -145,13 +163,33 @@ internal sealed class DiceShow
         return source.All;
     }
 
+    private void DrawCorner(SKCanvas canvas, SKSize size, double shown)
+    {
+        var grown = this.Natural == 20 ? 1.4f : 1;
+        var tray = new SKSize(Math.Min(CornerWidth * grown, size.Width - (2 * CornerMargin)), CornerHeight * grown);
+        var card = SKRect.Create(size.Width - tray.Width - CornerMargin, size.Height - tray.Height - ResultPlate.CaptionHeight(this.Throws) - CornerBottom, tray.Width, tray.Height + ResultPlate.CaptionHeight(this.Throws));
+        this.plate.DrawCard(canvas, card);
+        canvas.Save();
+        using var round = new SKRoundRect(SKRect.Inflate(card, -2, -2), 12);
+        canvas.ClipRoundRect(round, SKClipOperation.Intersect, true);
+        canvas.ClipRect(SKRect.Create(card.Left, card.Top, tray.Width, tray.Height));
+        canvas.Translate(card.Left, card.Top);
+        this.DrawScene(canvas, tray, shown);
+        canvas.Restore();
+        this.plate.DrawCaption(canvas, SKRect.Create(card.Left, card.Top + tray.Height, card.Width, card.Height - tray.Height), this.Throws, shown - this.SettledAt);
+    }
+
     private void DrawScene(SKCanvas canvas, SKSize size, double shown)
     {
         var time = this.clock.ToFlight(shown);
         var age = time - this.flight.RestAt;
         var lens = this.Aim(size, time);
         var moment = new StageMoment(canvas, size, lens, time, this.flight.RestAt, 1);
-        this.DrawScrim(canvas, size);
+        if (!this.IsSmall)
+        {
+            this.DrawScrim(canvas, size);
+        }
+
         this.set.DrawFloor(moment, this.flight.Impacts);
         this.critical?.DrawBehind(moment, age);
         var painter = new ParticlePainter(canvas, lens, this.set.Light);
@@ -162,7 +200,10 @@ internal sealed class DiceShow
         painter.Draw(this.sparks, time, 1);
         this.set.DrawAir(moment);
         this.critical?.DrawFront(moment, age);
-        this.DrawResults(moment, shown - this.SettledAt);
+        if (!this.IsSmall)
+        {
+            this.DrawResults(moment, shown - this.SettledAt);
+        }
     }
 
     private Lens Aim(SKSize size, double time)
@@ -171,7 +212,7 @@ internal sealed class DiceShow
         var (tilt, roll) = this.set.Sway(time);
         var distance = 9 + (this.arena.HalfDepth * 1.9);
         var wide = Math.Min(size.Width * 0.47 / this.arena.HalfWidth, size.Height * 0.36 / this.arena.HalfDepth) * distance;
-        var covered = ResultPlate.Covers(size, this.Throws.Count);
+        var covered = this.IsSmall ? 0 : ResultPlate.Covers(size, this.Throws);
         var free = (size.Height - covered) * 0.97;
         var close = Math.Min(wide * 1.12, Math.Min(size.Width * 0.94 / this.landing.Width, free / this.landing.Depth) * distance);
         var settle = Ease.Smooth((time - (this.flight.RestAt * 0.35)) / (this.flight.RestAt * 0.65));
@@ -272,11 +313,12 @@ internal sealed class DiceShow
         }
 
         var unit = Math.Clamp(moment.Size.Height / 900, 0.62, 1.4);
-        for (var i = 0; i < this.dice.Count && age > 0; i++)
+        var isFromMany = !ResultPlate.IsFromOne(this.Throws);
+        foreach (var own in this.dice.Select((d, i) => (Die: d, At: this.flight.Tracks[i].At(moment.Time).Position)).Where(_ => isFromMany && age > 0).GroupBy(d => d.Die.ThrowIndex))
         {
-            var rest = this.flight.Tracks[i].At(moment.Time).Position;
-            var below = moment.Lens.Project(rest + new Vec(0, -this.dice[i].Look.Solid.Radius * 1.05, 0));
-            this.plate.DrawTag(moment.Canvas, below, this.Throws[this.dice[i].ThrowIndex].Thrower, unit, Ease.Clamp(age / 0.2));
+            var (die, rest) = own.MinBy(d => d.At.Y);
+            var below = moment.Lens.Project(rest + new Vec(0, -die.Look.Solid.Radius * 1.05, 0));
+            this.plate.DrawTag(moment.Canvas, below, this.Throws[own.Key].Thrower, unit, Ease.Clamp(age / 0.2));
         }
 
         this.plate.DrawList(moment.Canvas, moment.Size, this.Throws, age);

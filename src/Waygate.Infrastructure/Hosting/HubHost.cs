@@ -37,7 +37,7 @@ public sealed class HubHost : IAsyncDisposable
 
     public IReadOnlyList<Uri> LocalAddresses => [.. LocalNetworkAddresses().Select(a => new UriBuilder(Uri.UriSchemeHttp, a.ToString(), this.Port).Uri)];
 
-    public static async Task<HubHost> StartAsync(CampaignSession session, int port = DefaultPort, bool isLocalOnly = false, CancellationToken cancellationToken = default)
+    public static async Task<HubHost> StartAsync(CampaignSession session, int port = DefaultPort, bool isLocalOnly = false, IFogPainter? fogPainter = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(session);
         var campaignId = Setting(session.Store, "campaign-id");
@@ -54,6 +54,7 @@ public sealed class HubHost : IAsyncDisposable
         });
         builder.Services.AddSingleton(session);
         builder.Services.AddSingleton(new HubOptionsSnapshot(campaignId, inviteSecret, packVersion));
+        builder.Services.AddSingleton(new FogPictures(session.Store, fogPainter));
         builder.Services.AddSingleton<TableService>();
         builder.Services
             .AddSignalR(o =>
@@ -108,7 +109,7 @@ public sealed class HubHost : IAsyncDisposable
 
     private static Core.Campaigns.Member? Member(HttpContext http, TableService table) => table.MemberFor(http.Request.Headers[TokenHeader].ToString());
 
-    private static IResult GetPicture(string id, HttpContext http, TableService table)
+    private static IResult GetPicture(string id, HttpContext http, TableService table, FogPictures fog)
     {
         if (Member(http, table) is not { } member)
         {
@@ -116,8 +117,18 @@ public sealed class HubHost : IAsyncDisposable
         }
 
         // Same answer for hidden and unknown pictures, so nobody can probe for what exists.
-        var picture = new PlayerView(table.Session.State, member.Id).CanSeePicture(id) ? table.Session.Store.GetPicture(id) : null;
+        var picture = PictureFor(new PlayerView(table.Session.State, member.Id), id, table.Session.Store, fog);
         return picture is null ? Results.NotFound() : Results.Bytes(picture.Bytes, picture.MediaType);
+    }
+
+    private static PictureContent? PictureFor(PlayerView view, string id, CampaignStore store, FogPictures fog)
+    {
+        if (view.FoggedMap(id) is { } map)
+        {
+            return fog.Get(map);
+        }
+
+        return view.CanSeePicture(id) ? store.GetPicture(id) : null;
     }
 
     private static async Task<IResult> AddPictureAsync(HttpContext http, TableService table)

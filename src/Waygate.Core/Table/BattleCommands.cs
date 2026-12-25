@@ -173,7 +173,7 @@ internal static class BattleCommands
         var level = action is null ? 0 : Expenses.LevelFor(context, combatant.CharacterId, action, use.SpellLevel);
         if (!context.Actor.IsDungeonMaster)
         {
-            RequireFairUse(battle, use);
+            RequireFairUse(new Fog(context.Find<GameMap>(battle.MapId)).Shroud(battle), use);
         }
 
         if (action is not null && !ignoresRules)
@@ -297,7 +297,12 @@ internal static class BattleCommands
             Turn = change.RestoresTurn ? new TurnResources { FeetLeft = changed.Speed } : changed.Turn,
             HasReaction = change.RestoresTurn || changed.HasReaction,
         };
-        Run(context, current, turn => turn.Replace(edited));
+        Run(context, current, turn => turn.Replace(new Fog(context.Find<GameMap>(battle.MapId)).Shroud(edited)));
+        if (change.IsHidden is not null)
+        {
+            context.Put(context.Require<Battle>(battle.Id).With(context.Require<Battle>(battle.Id).Find(combatant.Id)! with { IsHidden = edited.IsHidden }));
+        }
+
         if (change.LeavesBattle)
         {
             Run(context, context.Require<Battle>(battle.Id), turn => turn.Remove(combatant.Id));
@@ -322,7 +327,7 @@ internal static class BattleCommands
             context.Put(new Scene());
         }
 
-        context.Signal(new TableSignal { Kind = SignalKind.BattleEnded, BattleId = battle.Id, Text = battle.Name, Amount = OutcomeOf(battle), CharacterIds = isForEveryone ? null : characterIds });
+        context.Signal(new TableSignal { Kind = SignalKind.BattleEnded, BattleId = battle.Id, Text = battle.Name, Amount = OutcomeOf(new Fog(context.Find<GameMap>(battle.MapId)).Shroud(battle)), CharacterIds = isForEveryone ? null : characterIds });
         context.Log(LogKind.Battle, $"The battle is over: {battle.Name}.", characterIds, isForEveryone);
         context.Label = $"End {battle.Name}";
     }
@@ -343,7 +348,8 @@ internal static class BattleCommands
 
     private static Battle Play(CommandContext context, Battle battle, Action<BattleTurn> play)
     {
-        var turn = new BattleTurn(battle, context.Find<GameMap>(battle.MapId), context.Dice) { SkinOf = c => context.SkinFor(c.CharacterId), IsForPlayer = !context.Actor.IsDungeonMaster, RollsOwnSaves = c => context.Find<Character>(c.CharacterId)?.MemberId is not null };
+        var map = context.Find<GameMap>(battle.MapId);
+        var turn = new BattleTurn(new Fog(map).Shroud(battle), map, context.Dice) { SkinOf = c => context.SkinFor(c.CharacterId), IsForPlayer = !context.Actor.IsDungeonMaster, RollsOwnSaves = c => context.Find<Character>(c.CharacterId)?.MemberId is not null };
         play(turn);
         var (isForEveryone, characterIds) = AudienceOf(context, battle);
         foreach (var signal in turn.Signals)
@@ -356,8 +362,9 @@ internal static class BattleCommands
             context.Log(LogKind.Battle, line.Text, line.IsSecret ? [] : characterIds, isForEveryone && !line.IsSecret, line.Roll);
         }
 
-        context.Put(turn.Battle);
-        return turn.Battle;
+        var played = turn.Battle with { Combatants = [.. turn.Battle.Combatants.Select(c => battle.Find(c.Id) is { } before ? c with { IsHidden = before.IsHidden } : c)] };
+        context.Put(played);
+        return played;
     }
 
     // Whoever is shown the battle follows it; while something else is on the table, those who fight do.
