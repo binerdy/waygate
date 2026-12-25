@@ -15,15 +15,44 @@ public sealed partial class EntryCard : UserControl
     {
         this.game = game;
         this.id = id;
-        this.Content = new Live(game, () => LiveKey.Of(game.State.Get<CatalogEntry>(id), game.State.Get<Character>(id)), this.Render);
+        this.Content = new Live(game, () => LiveKey.Of(game.State.Get<CatalogEntry>(id), game.State.Get<Character>(id), NotesView.Mentioning(game, id)), this.Render);
+    }
+
+    public static StackPanel Notes(GameContext game, string id, string name)
+    {
+        var notes = NotesView.Mentioning(game, id).ToList();
+        return Ui.Column(4, [
+            notes.Count > 0 ? Ui.Label(Tr("In your notes")) : null,
+            .. notes.Select(n => NotesView.Line(game, n, false, () => game.Open(n.Id))),
+            game.IsDungeonMaster || game.Hero is not null
+                ? Ui.Link(Tr("Write a note about it"), async () =>
+                {
+                    if (await NotesView.AddAsync(game, name, $"{ReferenceText.Write(name, id)}: ") is { } note)
+                    {
+                        game.Open(note.Id);
+                    }
+                }).Align(HorizontalAlignment.Left)
+                : null,
+        ]);
+    }
+
+    public static StackPanel Hero(GameContext game, Character hero, bool isNamed = true)
+    {
+        var sheet = game.SheetOf(hero);
+        var player = game.State.Get<Core.Campaigns.Member>(hero.MemberId)?.Name;
+        var what = $"{sheet.Species?.Name} {sheet.Class?.Name}".Trim();
+        return Ui.Column(12,
+            hero.PortraitId is null ? null : new PictureView(game, hero.PortraitId, Stretch.Uniform).At(height: 280),
+            isNamed ? Ui.Heading(hero.Name) : null,
+            Ui.Row(6, what.Length > 0 ? Ui.Chip(what) : null, what.Length > 0 ? Ui.Chip(Tr($"Level {hero.Level}")) : null, player is null ? null : Ui.Soft(Tr($"played by {player}"))),
+            Ui.Rich(hero.Appearance.Length > 0 ? hero.Appearance : Tr("Nothing is known about their looks yet."), game.Open, 15, hero.Appearance.Length > 0 ? "TextBrush" : "TextSoftBrush"));
     }
 
     private UIElement Render()
     {
         if (this.game.State.Get<Character>(this.id) is { } hero)
         {
-            var sheet = this.game.SheetOf(hero);
-            return Ui.Column(12, new PictureView(this.game, hero.PortraitId).At(height: 220), Ui.Heading(hero.Name), Ui.Soft($"{sheet.Species?.Name} {sheet.Class?.Name}".Trim()), Ui.Text(hero.Appearance));
+            return Ui.Column(14, Hero(this.game, hero), Notes(this.game, hero.Id, hero.Name));
         }
 
         if (this.game.State.Get<CatalogEntry>(this.id) is not { } entry)
@@ -31,13 +60,16 @@ public sealed partial class EntryCard : UserControl
             return Ui.Soft(Tr("You do not know this yet."));
         }
 
+        var fresh = this.game.Marks?.NewTexts(entry.Id);
+        this.game.Marks?.Read(entry.Id);
         var links = entry.Relations.Select(r => (UIElement)Ui.Row(6, Ui.Soft(r.Label.Length > 0 ? r.Label : Tr("connected with")), Ui.Link(this.game.NameOf(r.TargetId), () => this.game.Open(r.TargetId)))).ToList();
         return Ui.Column(14, [
             Ui.Column(4, Ui.Heading(Words.NameOf(entry)), Ui.Row(6, Ui.Chip(Tr(entry.Kind)), entry.ParentId is { } parent && this.game.NameOf(parent) is { } place ? Ui.Link(place, () => this.game.Open(parent)) : null)),
-            .. entry.PictureIds.Select(p => new PictureView(this.game, p, Stretch.Uniform).At(height: 230)),
-            .. entry.Snippets.Where(s => s.Text.Length + s.Title.Length > 0).Select(s => Ui.Column(4, s.Title.Length > 0 ? Ui.Text(s.Title, isBold: true) : null, Ui.Rich(s.Text, this.game.Open))),
+            .. entry.PictureIds.Select(p => PictureDialog.Opener(this.game, p, Words.NameOf(entry), 230)),
+            .. entry.Snippets.Where(s => s.Text.Length + s.Title.Length > 0).Select(s => Ui.Column(4, Ui.Row(8, s.Title.Length > 0 ? Ui.Text(s.Title, isBold: true) : null, fresh?.Contains(s.Id) == true ? NewChip.Make() : null), Ui.Rich(s.Text, this.game.Open))),
             links.Count > 0 ? Ui.Label(Tr("Connections")) : null,
             .. links,
+            Notes(this.game, entry.Id, Words.NameOf(entry)),
         ]);
     }
 }

@@ -12,10 +12,17 @@ public sealed partial class EntryEditor : UserControl
     private readonly GameContext game;
     private readonly Draft<CatalogEntry> draft;
     private readonly HashSet<string> open = [];
+    private readonly Action close;
 
-    public EntryEditor(GameContext game, CatalogEntry entry)
+    public EntryEditor(GameContext game, CatalogEntry entry, string? textId, Action close)
     {
         this.game = game;
+        this.close = close;
+        if (textId is not null)
+        {
+            this.open.Add(textId);
+        }
+
         this.draft = new Draft<CatalogEntry>(game, entry, e => new PutDocument(e, $"Edit {e.Name}"));
         foreach (var snippet in entry.Snippets.Where(s => s.Text.Length == 0))
         {
@@ -39,11 +46,11 @@ public sealed partial class EntryEditor : UserControl
     {
         var name = Ui.Input(entry.Name, t => this.draft.Edit(e => e with { Name = t }), Tr("Name"), header: Tr("Name"));
         name.FontSize = 20;
-        var places = this.game.State.All<CatalogEntry>().Where(e => e.Id != entry.Id && e.Kind is EntryKind.Location or EntryKind.Faction or EntryKind.Quest or EntryKind.Session).OrderBy(e => e.Name, StringComparer.CurrentCulture).ToList();
+        var places = this.game.State.All<CatalogEntry>().Where(e => e.Id != entry.Id && e.Kind is EntryKind.Location or EntryKind.Faction or EntryKind.Quest or EntryKind.Session).OrderBy(e => e.Name, Words.Order).ToList();
         CatalogEntry?[] parents = [null, .. places];
         var kinds = EntryKind.BuiltIn.Contains(entry.Kind) ? EntryKind.BuiltIn : [.. EntryKind.BuiltIn, entry.Kind];
         return Ui.Card(Ui.Column(12,
-            Ui.Columns("*,Auto", 12, name, Ui.Row(4, this.LockFor(Unlock.Name, Tr("The name")), Ui.IconButton(Glyph.Delete, Tr("Remove"), this.RemoveAsync)).Align(HorizontalAlignment.Right, VerticalAlignment.Bottom)),
+            Ui.Columns("*,Auto", 12, name, Ui.Row(4, Ui.Primary(Tr("Done"), this.CloseAsync, Glyph.Check), this.LockFor(Unlock.Name, Tr("The name")), Ui.IconButton(Glyph.Delete, Tr("Remove"), this.RemoveAsync)).Align(HorizontalAlignment.Right, VerticalAlignment.Bottom)),
             Ui.Flow(12,
                 Ui.Choice(kinds, entry.Kind, Tr, k => this.draft.Edit(e => e with { Kind = k }), Tr("Kind")),
                 Ui.Choice(parents, places.Find(p => p.Id == entry.ParentId), p => p?.Name ?? Tr("Nowhere"), p => this.draft.Edit(e => e with { ParentId = p?.Id }), Tr("Part of")),
@@ -53,6 +60,13 @@ public sealed partial class EntryEditor : UserControl
     }
 
     private UnlockButton LockFor(string partId, string what) => new(this.game, this.Id, partId, what, this.draft.FlushAsync);
+
+    // Closing replaces this form, so it waits until the click is over.
+    private async Task CloseAsync()
+    {
+        await this.draft.FlushAsync();
+        this.DispatcherQueue.TryEnqueue(() => this.close());
+    }
 
     private async Task RemoveAsync()
     {
@@ -131,7 +145,7 @@ public sealed partial class EntryEditor : UserControl
             Ui.Link(this.game.NameOf(r.TargetId), () => this.game.Open(r.TargetId)),
             this.LockFor(r.Id, Tr("This connection")),
             Ui.IconButton(Glyph.Clear, Tr("Remove"), () => this.draft.Edit(e => e with { Relations = [.. e.Relations.Where(o => o.Id != r.Id)] }, true))));
-        var others = this.game.State.All<CatalogEntry>().Where(e => e.Id != entry.Id).Select(e => (e.Id, e.Name)).Concat(this.game.Heroes.Select(h => (h.Id, h.Name))).OrderBy(e => e.Name, StringComparer.CurrentCulture).ToList();
+        var others = this.game.State.All<CatalogEntry>().Where(e => e.Id != entry.Id).Select(e => (e.Id, e.Name)).Concat(this.game.Heroes.Select(h => (h.Id, h.Name))).OrderBy(e => e.Name, Words.Order).ToList();
         var add = Ui.Choice(others, default, o => o.Name, o => this.draft.Edit(e => e with { Relations = [.. e.Relations, new Relation { TargetId = o.Id }] }, true), placeholder: Tr("Connect with…")).At(width: 220);
         var graph = CampaignGraph.Build(this.game.State);
         var incoming = graph.Edges.Where(e => e.ToId == entry.Id).DistinctBy(e => e.FromId).Select(e => (UIElement)Ui.Link(this.game.NameOf(e.FromId), () => this.game.Open(e.FromId))).ToList();

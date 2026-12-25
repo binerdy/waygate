@@ -42,6 +42,7 @@ public static class QuickEntry
 
         if (tells && text.Trim().Length > 0)
         {
+            await game.SendAsync(new SetUnlocks(entry.Id, [Unlock.Name, .. entry.Snippets.Select(s => s.Id)], [.. game.Heroes.Select(h => h.Id)]));
             await game.SendAsync(new TellStory(text.Trim(), []));
         }
 
