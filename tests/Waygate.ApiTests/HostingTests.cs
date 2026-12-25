@@ -16,6 +16,7 @@ using Waygate.Core.Table;
 using Waygate.Infrastructure.Hosting;
 using Waygate.Infrastructure.Sessions;
 using Waygate.Infrastructure.Storage;
+using Waygate.Infrastructure.Storage.Disk;
 
 namespace Waygate.ApiTests;
 
@@ -117,14 +118,14 @@ public sealed class HostingTests
         await table.Session.SendAsync(new TellStory("Night falls.", []));
         await HostedTable.WaitAsync(() => ben.State.All<LogEntry>().Any(l => l.Text == "Night falls."), "a later message");
 
-        Assert.Contains("crow", ReadAll(table.PathOf("Anna-0.waygate")), StringComparison.Ordinal);
+        await HostedTable.WaitAsync(() => ReadAll(table.PathOf("Anna-0.waygate")).Contains("crow", StringComparison.Ordinal), "the secret in the file");
         Assert.DoesNotContain("crow", ReadAll(table.PathOf("Ben-1.waygate")), StringComparison.Ordinal);
         Assert.DoesNotContain("The Order", ReadAll(table.PathOf("Anna-0.waygate")), StringComparison.Ordinal);
 
         await table.Session.SendAsync(new SetUnlocks("secret", ["s"], ["ben"]));
         await HostedTable.WaitAsync(() => ben.State.Get<CatalogEntry>("secret") is not null, "the shared secret");
 
-        static string ReadAll(string path) => string.Concat(Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories).Where(f => !f.EndsWith("open.lock", StringComparison.Ordinal)).Select(File.ReadAllText));
+        static string ReadAll(string path) => string.Concat(new DiskFolder(path).Files(string.Empty).Where(f => !f.Path.EndsWith("open.lock", StringComparison.Ordinal)).Select(f => new DiskFolder(path).ReadText(f.Path)));
     }
 
     [Fact]

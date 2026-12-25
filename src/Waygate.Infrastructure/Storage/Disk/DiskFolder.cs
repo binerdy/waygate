@@ -25,13 +25,13 @@ internal sealed class DiskFolder(string root)
         var target = this.FullPath(path);
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
         var temporary = target + Unfinished;
-        using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None, 4096, FileOptions.WriteThrough))
-        {
-            stream.Write(content);
-        }
-
         return Patience.Try(() =>
         {
+            using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None, 4096, FileOptions.WriteThrough))
+            {
+                stream.Write(content);
+            }
+
             File.Move(temporary, target, true);
             return this.StampOf(path)!.Value;
         });

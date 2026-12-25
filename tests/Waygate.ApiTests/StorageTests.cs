@@ -8,6 +8,7 @@ using Waygate.Core.Table;
 using Waygate.Infrastructure.Ai;
 using Waygate.Infrastructure.Sessions;
 using Waygate.Infrastructure.Storage;
+using Waygate.Infrastructure.Storage.Disk;
 
 namespace Waygate.ApiTests;
 
@@ -147,6 +148,19 @@ public sealed class StorageTests : IDisposable
         Assert.Equal(["Bad", "Good"], library.List().Select(c => c.Name).Order(StringComparer.Ordinal));
         Assert.Contains("line 2", library.List().Single(c => c.Name == "Bad").Problem, StringComparison.Ordinal);
         Assert.Contains("line 2", Assert.Throws<RuleException>(() => library.Open(path, [TestPack.Create()])).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AFileThatAnotherProgramHoldsForAMomentIsWrittenAnyway()
+    {
+        var disk = new DiskFolder(this.folder.Path);
+        var held = new FileStream(this.folder.Combine("known.yaml.new~"), FileMode.Create, FileAccess.Write, FileShare.None);
+        var writing = Task.Run(() => disk.WriteText("known.yaml", "crow"), TestContext.Current.CancellationToken);
+        await Task.Delay(40, TestContext.Current.CancellationToken);
+        await held.DisposeAsync();
+        await writing;
+
+        Assert.Equal("crow", disk.ReadText("known.yaml"));
     }
 
     [Fact]
