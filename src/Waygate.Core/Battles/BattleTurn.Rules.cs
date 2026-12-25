@@ -140,7 +140,7 @@ public sealed partial class BattleTurn
             AttackActionId = action.Id,
             Damage = damage,
             SaveAbility = action.Save?.Ability,
-            Question = $"{source.Name} uses {action.Name}. Resist?",
+            Question = $"{source.Name}: {action.Name}. Resist?",
         };
         if (target.CharacterId is not null && !target.IsDown && !source.IsHidden && this.RollsOwnSaves(target))
         {

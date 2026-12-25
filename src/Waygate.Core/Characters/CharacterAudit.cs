@@ -16,7 +16,7 @@ public static class CharacterAudit
         AddIf(issues, sheet.Class is null, $"No {Lower(pack.Term("class", "Class"))} chosen.");
         AddIf(issues, sheet.Background is null && pack.Backgrounds.Count > 0, $"No {Lower(pack.Term("background", "Background"))} chosen.");
         AddIf(issues, string.IsNullOrWhiteSpace(character.Backstory), "The background story is empty.");
-        AddIf(issues, character.Weaknesses.Count == 0, "No role-playing weakness is set.");
+        AddIf(issues, character.Weaknesses.All(string.IsNullOrWhiteSpace), "No role-playing weakness is set.");
         ReviewAbilities(sheet, issues);
         if (sheet.Class is { } chosen)
         {
@@ -36,7 +36,7 @@ public static class CharacterAudit
         }
         else
         {
-            AddIf(issues, !chosen.SequenceEqual([8, 10, 12, 13, 14, 15]), "The ability scores were neither rolled nor taken from the standard array.");
+            AddIf(issues, !chosen.SequenceEqual([8, 10, 12, 13, 14, 15]), "The ability scores were neither rolled nor taken from the fixed scores.");
         }
 
         AddIf(issues, sheet.ImprovementPoints < 0, string.Create(CultureInfo.InvariantCulture, $"{Quantity.Of(character.FeatIds.Count, "feat")} chosen; the level grants {(sheet.ImprovementPoints / 2) + character.FeatIds.Count}."));
@@ -50,8 +50,8 @@ public static class CharacterAudit
         var character = sheet.Character;
         var level = character.Level;
         AddIf(issues, level >= chosen.SubclassLevel && chosen.Subclasses.Count > 0 && sheet.Subclass is null, $"No {Lower(chosen.SubclassTerm)} chosen.");
-        AddIf(issues, character.SkillIds.Count != sheet.SkillChoices, string.Create(CultureInfo.InvariantCulture, $"{Quantity.Of(character.SkillIds.Count, "skill")} chosen; the class grants {sheet.SkillChoices}."));
-        AddIf(issues, character.ExpertiseIds.Count != sheet.ExpertiseChoices, string.Create(CultureInfo.InvariantCulture, $"Expertise in {Quantity.Of(character.ExpertiseIds.Count, "skill")} chosen; the class grants {sheet.ExpertiseChoices}."));
+        AddIf(issues, character.SkillIds.Count != sheet.SkillChoices, string.Create(CultureInfo.InvariantCulture, $"{Quantity.Of(character.SkillIds.Count, "skill")} chosen, {sheet.SkillChoices} to choose."));
+        AddIf(issues, character.ExpertiseIds.Count != sheet.ExpertiseChoices, string.Create(CultureInfo.InvariantCulture, $"Expertise in {Quantity.Of(character.ExpertiseIds.Count, "skill")} chosen, {sheet.ExpertiseChoices} to choose."));
         issues.AddRange(sheet.Choices.Where(c => c.ChosenIds.Count != c.Count).Select(c => string.Create(CultureInfo.InvariantCulture, $"{c.Name}: {c.ChosenIds.Count} of {c.Count} chosen.")));
         var foreign = character.SkillIds.Where(s => chosen.SkillChoices.Count > 0 && !chosen.SkillChoices.Contains(s)).Select(s => sheet.Pack.FindSkill(s)?.Name ?? s).ToList();
         AddIf(issues, foreign.Count > sheet.SkillChoices - chosen.SkillChoiceCount, $"Not on the class skill list: {string.Join(", ", foreign)}.");
@@ -72,7 +72,7 @@ public static class CharacterAudit
         }
 
         var granted = extra + (limits.Count >= level ? limits[level - 1] : 0);
-        AddIf(issues, count != granted, string.Create(CultureInfo.InvariantCulture, $"{Quantity.Of(count, label)} chosen; the class grants {granted}."));
+        AddIf(issues, count != granted, string.Create(CultureInfo.InvariantCulture, $"{Quantity.Of(count, label)} chosen, {granted} to choose."));
     }
 
     private static void AddIf(List<string> issues, bool condition, string text)
@@ -83,5 +83,5 @@ public static class CharacterAudit
         }
     }
 
-    private static string Lower(string text) => text.Length == 0 ? text : char.ToLowerInvariant(text[0]) + text[1..];
+    private static string Lower(string text) => string.Concat(text.Select(char.ToLowerInvariant));
 }

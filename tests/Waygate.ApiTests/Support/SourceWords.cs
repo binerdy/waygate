@@ -10,7 +10,7 @@ internal static class SourceWords
 {
     private static readonly string[] Speakers = ["RuleException", "UnreadableFileException", "Log", "Say", "Throw", "AddIf", "Rejected", "Refused", "SubmitResponse", "Failed"];
 
-    private static readonly string[] SpeakingFiles = ["ActionMenu.cs", "BasicActions.cs", "VersionNotice.cs", "AiErrors.cs", "WaygateYaml.cs"];
+    private static readonly string[] SpeakingFiles = ["ActionDefinition.cs", "ActionMenu.cs", "BasicActions.cs", "VersionNotice.cs", "AiErrors.cs", "WaygateYaml.cs"];
 
     private static readonly string[] SpeakingProperties = ["Question", "LastError", "Problem", "TunnelProblem"];
 

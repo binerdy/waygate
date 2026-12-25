@@ -92,7 +92,7 @@ internal static class AdventureCommands
 
         Expenses.Spend(context, user.Id, action, level);
         var audience = targets.Select(t => t.Id).Append(user.Id).Distinct().ToList();
-        context.Log(LogKind.Character, $"{user.Name} uses {action.Name}.", audience);
+        context.Log(LogKind.Character, action.UsedBy(user.Name), audience);
         Heal(context, user, action, targets, level);
         Fortify(context, user, action, targets, level);
         Relieve(context, action, targets);

@@ -181,7 +181,7 @@ public sealed partial class BattleTurn(Battle battle, GameMap? map, IDiceSource 
         this.ShowUse(actor, action, areaCell, level);
         if (!action.IsAttack)
         {
-            this.Say(actor, action.Automation == Automation.Text ? $"{Called(actor)} uses {action.Name}. The Dungeon Master decides what happens." : $"{Called(actor)} uses {action.Name}.");
+            this.Say(actor, action.Automation == Automation.Text ? $"{Called(actor)}: {action.Name}. The Dungeon Master decides what happens." : action.UsedBy(Called(actor)));
         }
 
         if (action.NeedsConcentration)

@@ -12,7 +12,7 @@ public static class GiveDialog
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(item);
-        var heroes = game.Heroes.Where(h => h.Id != from?.Id).ToList();
+        var heroes = game.Heroes.Where(h => h.Id != from?.Id && (h.MemberId is not null || h.Status == CharacterStatus.Approved)).ToList();
         if (heroes.Count == 0)
         {
             Toaster.Fail(Tr("There is nobody else."));
@@ -20,7 +20,7 @@ public static class GiveDialog
         }
 
         var to = heroes[0];
-        var quantity = item.Quantity;
+        var quantity = 1;
         var form = Ui.Column(12,
             Ui.Choice(heroes, to, h => h.Name, h => to = h, Tr("To")),
             item.Quantity > 1 ? Ui.Number(quantity, n => quantity = Math.Clamp((int)(n ?? 1), 1, item.Quantity), Tr($"How many of {item.Quantity}")) : null);

@@ -89,4 +89,6 @@ public sealed record ActionDefinition
 
     // Works while resting, not in a battle.
     public bool IsForRests { get; init; }
+
+    public string UsedBy(string who) => this.IsSpell ? $"{who} casts {this.Name}." : $"{who} uses {this.Name}.";
 }

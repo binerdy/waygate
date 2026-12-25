@@ -117,6 +117,6 @@ public sealed class CharacterTests
         var before = CharacterAudit.Review(new CharacterSheet(honest, pack));
         var after = CharacterAudit.Review(new CharacterSheet(honest with { FeatIds = ["tough"], ExpertiseIds = ["athletics"] }, pack));
 
-        Assert.Equal(["1 feat chosen; the level grants 0.", "Expertise in 1 skill chosen; the class grants 0."], after.Except(before));
+        Assert.Equal(["1 feat chosen; the level grants 0.", "Expertise in 1 skill chosen, 0 to choose."], after.Except(before));
     }
 }

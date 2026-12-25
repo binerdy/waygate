@@ -98,7 +98,7 @@ public sealed partial class HeroesPage : UserControl
         menu.Flyout = this.Menu(hero);
         var row = Ui.Columns("56,190,210,*,Auto,Auto", 14,
             new PictureView(this.game, hero.PortraitId).At(width: 56, height: 56),
-            Ui.Column(2, Ui.Text(hero.Name, 16, isBold: true), Ui.Soft(Tr($"Level {hero.Level} {sheet.Class?.Name} · {player}"), 12)),
+            Ui.Column(2, Ui.Text(hero.Name, 16, isBold: true), Ui.Soft($"{Tr($"Level {hero.Level}")} {sheet.Class?.Name}".TrimEnd() + $" · {player}", 12)),
             health,
             info,
             hero.Status == CharacterStatus.Submitted ? Ui.Primary(Tr("Review"), () => this.ReviewAsync(hero.Id)) : Ui.Button(Tr("Open"), () => this.Select(hero.Id, hero.Status == CharacterStatus.Draft ? "edit" : "sheet")),

@@ -18,7 +18,7 @@ public static class SearchDialog
         var chosen = new List<T>();
         var query = string.Empty;
         var list = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch, IsTabStop = false };
-        var about = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch, IsTabStop = false };
+        var about = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch, IsTabStop = false, Height = 150, Content = Ui.Soft(Tr("Choose one to read about it.")) };
         void Choose(T item)
         {
             if (!chosen.Remove(item))
@@ -31,7 +31,7 @@ public static class SearchDialog
                 chosen.Add(item);
             }
 
-            about.Content = Ui.Scroll(Ui.Column(4, Ui.Text(name(item), isBold: true), Ui.Soft(text(item)))).At(height: 150);
+            about.Content = Ui.Scroll(Ui.Column(4, Ui.Text(name(item), isBold: true), Ui.Soft(text(item))));
             Fill();
         }
 
