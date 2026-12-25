@@ -26,18 +26,6 @@ public sealed partial class InitiativeBar : UserControl
         this.Content = new Live(game, () => LiveKey.Of(this.Battle(), game.State.Scene.TargetId, page()), this.Render);
     }
 
-    private static string Initials(string name)
-    {
-        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var first = words.Length > 0 ? char.ToUpper(words[0][0], Words.Culture).ToString() : "?";
-        if (words is not [_, .., var last])
-        {
-            return first;
-        }
-
-        return first + (last.All(char.IsDigit) ? last : char.ToUpper(last[0], Words.Culture));
-    }
-
     private static Border Bar(UIElement content, bool isCalling, double height = double.NaN) => new()
     {
         Height = height,
@@ -122,11 +110,11 @@ public sealed partial class InitiativeBar : UserControl
             BorderBrush = Ui.Brush(BorderOf(isCurrent, isDying)),
             BorderThickness = new Thickness(isCurrent || isDying ? 3 : 1),
             Opacity = OpacityOf(battle, combatant),
-            Child = Ui.Text(Initials(combatant.Name), 14, isBold: true, wraps: false).Align(HorizontalAlignment.Center),
+            Child = Ui.Text(Avatar.Initials(combatant.Name), 14, isBold: true, wraps: false).Align(HorizontalAlignment.Center),
         };
         if (combatant.PictureId is { } picture)
         {
-            _ = this.PaintAsync(circle, picture);
+            _ = Avatar.PaintAsync(this.game, circle, picture);
         }
 
         var name = Ui.Text(combatant.Name, 11, isCurrent ? "AccentBrush" : "TextSoftBrush", isCurrent, false).At(maxWidth: 72).Align(HorizontalAlignment.Center);
@@ -165,15 +153,6 @@ public sealed partial class InitiativeBar : UserControl
             }
 
             return combatant.Initiative is null && battle.Status == BattleStatus.Initiative ? 0.55 : 1;
-        }
-    }
-
-    private async Task PaintAsync(Border circle, string pictureId)
-    {
-        if (await this.game.ImageAsync(pictureId) is { } image)
-        {
-            circle.Background = new ImageBrush { ImageSource = image, Stretch = Stretch.UniformToFill };
-            circle.Child = null;
         }
     }
 }

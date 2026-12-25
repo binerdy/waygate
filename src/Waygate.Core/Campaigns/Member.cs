@@ -10,4 +10,6 @@ public sealed record Member : Document
     public bool IsApproved { get; init; }
 
     public string DiceSkinId { get; init; } = Dice.DiceSkin.DefaultId;
+
+    public string? PictureId { get; init; }
 }

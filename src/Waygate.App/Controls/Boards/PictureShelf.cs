@@ -29,11 +29,27 @@ internal sealed class PictureShelf(Action changed)
 
         var share = Math.Min(1f, LargestSide / (float)Math.Max(encoded.Width, encoded.Height));
         var full = Draw(encoded, Math.Max(1, (int)(encoded.Width * share)), Math.Max(1, (int)(encoded.Height * share)), SKRect.Create(encoded.Width, encoded.Height));
-        var side = Math.Min(encoded.Width, encoded.Height);
+        return (full, Draw(encoded, PortraitSide, PortraitSide, FaceOf(encoded)), new SKSize(encoded.Width, encoded.Height));
+    }
 
-        // Faces are usually near the top of a tall portrait.
-        var top = (encoded.Height - side) * 0.2f;
-        return (full, Draw(encoded, PortraitSide, PortraitSide, SKRect.Create((encoded.Width - side) / 2f, top, side, side)), new SKSize(encoded.Width, encoded.Height));
+    internal static byte[]? Face(byte[] bytes, int side)
+    {
+        using var encoded = SKImage.FromEncodedData(bytes);
+        if (encoded is null)
+        {
+            return null;
+        }
+
+        using var face = Draw(encoded, side, side, FaceOf(encoded));
+        using var png = face.Encode(SKEncodedImageFormat.Png, 100);
+        return png.ToArray();
+    }
+
+    // Faces are usually near the top of a tall portrait.
+    private static SKRect FaceOf(SKImage image)
+    {
+        var side = Math.Min(image.Width, image.Height);
+        return SKRect.Create((image.Width - side) / 2f, (image.Height - side) * 0.2f, side, side);
     }
 
     private static SKImage Draw(SKImage image, int width, int height, SKRect source)

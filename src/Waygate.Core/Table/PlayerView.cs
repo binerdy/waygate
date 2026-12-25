@@ -33,6 +33,8 @@ public sealed partial class PlayerView(CampaignState state, string memberId)
         this.FoggedMap(pictureId) is not null ||
         state.All<GameMap>().Any(m => !m.HasFog && m.PictureId == pictureId && this.CanSeeMap(m.Id)) ||
         state.All<Character>().Any(c => c.IsActive && c.PortraitId == pictureId) ||
+        state.Info.DungeonMasterPictureId == pictureId ||
+        state.All<Member>().Any(m => m.IsApproved && m.PictureId == pictureId) ||
         state.Get<Picture>(pictureId)?.IsFrom(memberId) == true ||
         state.All<CatalogEntry>().Any(e => e.PictureIds.Contains(pictureId) && e.IsUnlocked(pictureId, this.own)) ||
         (this.VisibleBattle() is { } battle && this.Seen(battle).Any(c => c.PictureId == pictureId)) ||
@@ -60,7 +62,7 @@ public sealed partial class PlayerView(CampaignState state, string memberId)
     {
         CampaignInfo info => info with { Name = this.Rename(info.Name), Summary = this.Rename(info.Summary), Look = info.Theme == CampaignInfo.OwnTheme ? info.Look : null },
         Scene scene => this.IsAddressed(scene.CharacterIds, scene.CharacterIds.Count == 0) ? this.ProjectScene(scene) : new Scene(),
-        Member member => new Member { Id = member.Id, Name = member.Name, IsApproved = member.IsApproved, DiceSkinId = member.DiceSkinId },
+        Member member => new Member { Id = member.Id, Name = member.Name, IsApproved = member.IsApproved, DiceSkinId = member.DiceSkinId, PictureId = member.PictureId },
         Character character => this.ProjectCharacter(character),
         Note note => this.ProjectNote(note),
         SessionRecord record => record.IsPublished ? record with { Title = this.Rename(record.Title), Text = this.Rename(record.Text) } : null,

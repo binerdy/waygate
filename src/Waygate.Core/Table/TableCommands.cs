@@ -20,6 +20,7 @@ internal static class TableCommands
             case IntroduceDungeonMaster introduce: Introduce(context, introduce); break;
             case ApproveMember approve: Approve(context, approve); break;
             case ChooseDiceSkin choose: ChooseSkin(context, choose); break;
+            case ChooseAvatar choose: ChooseFace(context, choose.PictureId); break;
             case SetUnlocks unlock: Unlock(context, unlock); break;
             case ShowScene show: Show(context, show); break;
             case RollDice free: RollFree(context, free); break;
@@ -128,6 +129,27 @@ internal static class TableCommands
         var member = context.Require<Member>(context.Actor.MemberId);
         context.Put(member with { DiceSkinId = DiceSkin.Find(choose.SkinId).Id });
         context.Label = "Choose dice";
+        context.IsUndoable = false;
+    }
+
+    private static void ChooseFace(CommandContext context, string? pictureId)
+    {
+        if (context.Actor.IsDungeonMaster)
+        {
+            context.Put(context.Require<CampaignInfo>(CampaignInfo.FixedId) with { DungeonMasterPictureId = pictureId is null ? null : context.Require<Picture>(pictureId).Id });
+        }
+        else
+        {
+            var member = context.Require<Member>(context.Actor.MemberId);
+            if (pictureId is not null && !context.ViewOfPlayer().MayUsePicture(pictureId))
+            {
+                throw new RuleException("Upload a picture or choose one you were shown.");
+            }
+
+            context.Put(member with { PictureId = pictureId });
+        }
+
+        context.Label = "Choose a picture";
         context.IsUndoable = false;
     }
 

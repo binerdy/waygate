@@ -18,7 +18,7 @@ public sealed partial class PlayersPage : UserControl
         this.hosting = game.Hosting!;
         var reach = new Live(game, () => LiveKey.Of(this.hosting.Host, this.hosting.IsOverInternet, this.hosting.IsTunnelOpen, this.hosting.TunnelProgress, this.hosting.TunnelProblem), this.Reach);
         var invite = new Live(game, () => LiveKey.Of(this.hosting.Host, this.hosting.IsTunnelOpen, this.hosting.TunnelProgress is null, this.hosting.OwnAddresses, this.hosting.Problem, game.State.Info.Name), this.Invite);
-        var members = new Live(game, () => LiveKey.Of(game.State.All<Member>(), game.Heroes.Select(h => (h.Id, h.Name, h.MemberId)), game.Session.OnlineMemberIds), this.Members);
+        var members = new Live(game, () => LiveKey.Of(game.State.All<Member>(), game.Heroes.Select(h => (h.Id, h.Name, h.MemberId, h.PortraitId)), game.Session.OnlineMemberIds), this.Members);
         var column = Ui.Column(18, Ui.Title(Tr("Players")), reach, invite, members);
         column.MaxWidth = 860;
         this.Content = Ui.Scroll(column, 24);
@@ -151,7 +151,7 @@ public sealed partial class PlayersPage : UserControl
             ? Ui.Danger(Tr("Lock out"), () => this.game.SendAsync(new ApproveMember(member.Id, false)))
             : Ui.Primary(Tr("Let in"), () => this.game.SendAsync(new ApproveMember(member.Id, true)), Glyph.Check);
         var presence = isOnline ? "online" : "offline";
-        return Ui.Card(Ui.Columns("180,*,Auto", 12, Ui.Column(2, Ui.Text(member.Name, 15, isBold: true), Ui.Soft(member.IsApproved ? presence : Tr("wants to join"))), seats, action), 12, "PanelRaisedBrush");
+        return Ui.Card(Ui.Columns("Auto,180,*,Auto", 12, Avatar.Build(this.game, Avatar.PictureOf(this.game, member), member.Name, 40), Ui.Column(2, Ui.Text(member.Name, 15, isBold: true), Ui.Soft(member.IsApproved ? presence : Tr("wants to join"))), seats, action), 12, "PanelRaisedBrush");
     }
 
     private StackPanel Taken(Character hero) => Ui.Row(0, Ui.Link(hero.Name, () => this.game.Open(hero.Id)), Ui.IconButton(Glyph.Clear, Tr($"Take {hero.Name} back"), () => this.game.SendAsync(new ClaimCharacter(hero.Id))));

@@ -1,5 +1,6 @@
 ﻿using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Media.Imaging;
+using Waygate.App.Controls.Boards;
 using Waygate.Core.Battles;
 using Waygate.Core.Campaigns;
 using Waygate.Core.Catalog;
@@ -13,9 +14,12 @@ namespace Waygate.App.Services;
 // One open campaign as the screens see it, always on the UI thread.
 public sealed class GameContext : IAsyncDisposable
 {
+    private const int FaceSide = 96;
+
     private readonly DispatcherQueue dispatcher = DispatcherQueue.GetForCurrentThread();
     private readonly Dictionary<string, Task<byte[]?>> pictures = [];
     private readonly Dictionary<string, Task<ImageSource?>> images = [];
+    private readonly Dictionary<string, Task<ImageSource?>> faces = [];
     private readonly Dictionary<string, (Character Character, CharacterSheet Sheet)> sheets = [];
     private bool isRefreshQueued;
     private int holds;
@@ -139,16 +143,9 @@ public sealed class GameContext : IAsyncDisposable
         return await loading;
     }
 
-    public async Task<ImageSource?> ImageAsync(string id)
-    {
-        if (!this.images.TryGetValue(id, out var loading) || loading.IsFaulted || (loading.IsCompletedSuccessfully && await loading is null))
-        {
-            loading = this.DecodeAsync(id);
-            this.images[id] = loading;
-        }
+    public Task<ImageSource?> ImageAsync(string id) => RememberAsync(this.images, id, async () => await this.PictureBytesAsync(id) is { } bytes ? await DecodeAsync(bytes) : null);
 
-        return await loading;
-    }
+    public Task<ImageSource?> FaceAsync(string id) => RememberAsync(this.faces, id, async () => await this.PictureBytesAsync(id) is { } bytes && await Task.Run(() => PictureShelf.Face(bytes, FaceSide)) is { } face ? await DecodeAsync(face) : null);
 
     public async Task<string> AddPictureAsync(byte[] content, string name)
     {
@@ -198,20 +195,26 @@ public sealed class GameContext : IAsyncDisposable
         await this.Session.DisposeAsync();
     }
 
-    private async Task<byte[]?> LoadAsync(string id) => (await this.Session.GetPictureAsync(id))?.Bytes;
-
-    private async Task<ImageSource?> DecodeAsync(string id)
+    private static async Task<ImageSource?> RememberAsync(Dictionary<string, Task<ImageSource?>> known, string id, Func<Task<ImageSource?>> load)
     {
-        if (await this.PictureBytesAsync(id) is not { } bytes)
+        if (!known.TryGetValue(id, out var loading) || loading.IsFaulted || (loading.IsCompletedSuccessfully && await loading is null))
         {
-            return null;
+            loading = load();
+            known[id] = loading;
         }
 
+        return await loading;
+    }
+
+    private static async Task<ImageSource?> DecodeAsync(byte[] bytes)
+    {
         using var stream = new MemoryStream(bytes);
         var image = new BitmapImage();
         await image.SetSourceAsync(stream.AsRandomAccessStream());
         return image;
     }
+
+    private async Task<byte[]?> LoadAsync(string id) => (await this.Session.GetPictureAsync(id))?.Bytes;
 
     private void OnRefused(object? sender, RefusedEventArgs e) => this.dispatcher.TryEnqueue(() => Toaster.Fail(e.Message));
 
