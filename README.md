@@ -8,6 +8,11 @@ computer, players join with an invitation. Voice stays where it already is, for 
   assistant that only ever suggests. You can change every number, any time.
 - **For players** – build a character, get it reviewed, throw your own dice, see on the map what you can do on your
   turn, and keep notes about everything you have discovered.
+- **Decide fast** – when it is your turn to roll, attack or react, you see your options as a graph: every way open to
+  you, what helps, and what it changes. Feats, class features, spells and items speak up by themselves when their moment
+  comes, and the Dungeon Master can give a hero or an item a trigger of its own.
+- **What happened so far** – after an evening the Dungeon Master turns the log into a record, by hand or with the
+  assistant, and publishes it to the players.
 - **A look for every campaign** – Tavern, Pirate, Wizard, or your own picture, colours, moving air, dice and sounds. What
   happens in the rules can be seen and heard. Players always see the look the Dungeon Master chose.
 - **English, German, French and Italian** – the app follows your computer or your choice. Rule texts stay in English.
