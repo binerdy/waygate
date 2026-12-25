@@ -1,6 +1,6 @@
 ﻿namespace Waygate.Core.Rules;
 
-// What a feature changes by itself. Whatever is missing here stays text that people have to remember.
+// What is always there. Whatever needs a moment is a trigger; the rest stays text that people have to remember.
 public sealed record FeatureEffect
 {
     public IReadOnlyList<string> Skills { get; init; } = [];
@@ -19,13 +19,6 @@ public sealed record FeatureEffect
     public IReadOnlyList<string> Spells { get; init; } = [];
 
     public IReadOnlyList<Ability> Saves { get; init; } = [];
-
-    public IReadOnlyList<Ability> SaveAdvantages { get; init; } = [];
-
-    public IReadOnlyList<Ability> SpellSaveAdvantages { get; init; } = [];
-
-    // Conditions and damage types that saving throws against them have advantage for.
-    public IReadOnlyList<string> AdvantageAgainst { get; init; } = [];
 
     public IReadOnlyList<string> Resistances { get; init; } = [];
 
@@ -58,25 +51,6 @@ public sealed record FeatureEffect
 
     // The lowest result of the die that is a critical hit with a weapon.
     public int CriticalFrom { get; init; } = 20;
-
-    public int ExtraCriticalDice { get; init; }
-
-    public IReadOnlyList<int> SneakAttackDiceByLevel { get; init; } = [];
-
-    // Extra damage of every weapon hit.
-    public DamagePart? WeaponDamage { get; init; }
-
-    // Extra damage of the first weapon hit in each own turn.
-    public DamagePart? WeaponBonus { get; init; }
-
-    public bool IsWeaponBonusForWounded { get; init; }
-
-    public bool RerollsOnes { get; init; }
-
-    public bool Evades { get; init; }
-
-    // The resource that keeps somebody on their feet with 1 hit point.
-    public string? StaysUpWith { get; init; }
 
     // The resource that brings back spell slots during a short rest.
     public string? RecoversSlotsWith { get; init; }

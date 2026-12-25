@@ -13,7 +13,7 @@ public sealed class TableService : IDisposable
     private static readonly HashSet<Type> PlayerCommands =
     [
         typeof(ChooseDiceSkin), typeof(ClaimCharacter), typeof(RollAbilityScores), typeof(SaveCharacter), typeof(SubmitCharacter), typeof(RollHitPoints), typeof(TrackCharacter), typeof(UseAbility), typeof(HandOver), typeof(LeaveCharacter),
-        typeof(RollCheck), typeof(RollDice), typeof(SaveNote), typeof(RemoveNote), typeof(RollInitiative), typeof(MoveCombatant), typeof(UseAction), typeof(AnswerReaction), typeof(RollDeathSave), typeof(EndTurn),
+        typeof(RollCheck), typeof(TurnCheck), typeof(SuggestWay), typeof(RollDice), typeof(SaveNote), typeof(RemoveNote), typeof(RollInitiative), typeof(MoveCombatant), typeof(UseAction), typeof(AnswerReaction), typeof(RollDeathSave), typeof(EndTurn),
     ];
 
     private readonly IHubContext<TableHub, ITableClient> hub;

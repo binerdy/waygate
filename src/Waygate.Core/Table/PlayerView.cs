@@ -89,7 +89,7 @@ public sealed partial class PlayerView(CampaignState state, string memberId)
         };
     }
 
-    private static PendingReaction Outline(PendingReaction pending) => new() { Id = pending.Id, Trigger = pending.Trigger, ReactorId = pending.ReactorId, SourceId = pending.SourceId };
+    private static PendingReaction Outline(PendingReaction pending) => new() { Id = pending.Id, Moment = pending.Moment, ReactorId = pending.ReactorId, SourceId = pending.SourceId };
 
     private static string NumberOf(string name) => TrailingNumber().Match(name).Value;
 
@@ -188,7 +188,7 @@ public sealed partial class PlayerView(CampaignState state, string memberId)
                 Backstory = this.Rename(character.Backstory),
                 Personality = this.Rename(character.Personality),
                 Weaknesses = [.. character.Weaknesses.Select(this.Rename)],
-                Inventory = [.. character.Inventory.Select(i => i with { Name = this.Rename(i.Name), Notes = this.Rename(i.Notes) })],
+                Inventory = [.. character.Inventory.Select(i => i with { Name = this.Rename(i.Name), Notes = this.Rename(i.Notes), Powers = [.. i.Powers.Select(this.Rename)] })],
                 Comments = [.. character.Comments.Select(c => c with { Topic = this.Rename(c.Topic), Text = this.Rename(c.Text), Reply = this.Rename(c.Reply) })],
                 ExtraActions = [.. character.ExtraActions.Select(this.Rename)],
             };
@@ -235,7 +235,9 @@ public sealed partial class PlayerView(CampaignState state, string memberId)
         {
             Title = this.Rename(check.Title),
             TargetNumber = check.ShowsTargetNumber ? check.TargetNumber : null,
-            Results = [.. check.Results.Where(r => isInvolved || r.IsSuccess is null || check.ShowsTargetNumber)],
+            OtherWays = [.. check.OtherWays.Where(w => w.CharacterId is null || this.own.Contains(w.CharacterId)).Select(w => w with { TargetNumber = check.ShowsTargetNumber ? w.TargetNumber : null })],
+            Ideas = [.. check.Ideas.Where(i => this.own.Contains(i.CharacterId))],
+            Results = [.. check.Results.Where(r => isInvolved || r.IsSuccess is null || check.ShowsTargetNumber).Select(r => this.own.Contains(r.CharacterId) || r.Way is null ? r : r with { Way = r.Way with { Text = string.Empty } })],
         };
     }
 
@@ -316,12 +318,26 @@ public sealed partial class PlayerView(CampaignState state, string memberId)
 
     private PendingReaction ProjectReaction(PendingReaction pending, Battle battle)
     {
-        var source = battle.Find(pending.SourceId)!;
+        if (pending.About is not { } about)
+        {
+            return pending;
+        }
+
+        var source = battle.Find(about.SourceId);
+        var isOwnRoll = about.Ability is not null || source is null || this.IsOwn(source);
         return pending with
         {
-            Question = source.Name.Length > 0 ? pending.Question.Replace(source.Name, this.NameOf(source), StringComparison.Ordinal) : pending.Question,
-            Damage = [],
-            AttackRoll = battle.HidesFoeRolls && source.Side != Side.Heroes ? null : pending.AttackRoll,
+            About = new Occasion
+            {
+                SourceId = about.SourceId,
+                TargetId = about.TargetId,
+                ActionId = isOwnRoll ? about.ActionId : null,
+                Title = this.Rename(about.Title),
+                Roll = battle.HidesFoeRolls && !isOwnRoll && source!.Side != Side.Heroes ? null : about.Roll,
+                WasSuccess = about.WasSuccess,
+                Ability = about.Ability,
+                SpellLevel = about.SpellLevel,
+            },
         };
     }
 

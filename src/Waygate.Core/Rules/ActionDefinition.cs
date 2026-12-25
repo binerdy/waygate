@@ -19,6 +19,9 @@ public sealed record ActionDefinition
 
     public int? AttackBonus { get; init; }
 
+    // Rolls with this ability alone, as when throwing a flask.
+    public Ability? AttackAbility { get; init; }
+
     public int RangeFeet { get; init; } = 5;
 
     public int? LongRangeFeet { get; init; }
@@ -55,7 +58,23 @@ public sealed record ActionDefinition
 
     public bool Stabilizes { get; init; }
 
-    public ReactionTrigger Trigger { get; init; }
+    // Without one it is a choice on the own turn.
+    public Trigger? Trigger { get; init; }
+
+    public RollChange? Change { get; init; }
+
+    public bool IsForOthers { get; init; }
+
+    // Ends the lasting effect it belongs to.
+    public bool EndsEffect { get; init; }
+
+    // The carried item it belongs to, and whether one is gone afterwards.
+    public string? ItemId { get; init; }
+
+    public bool UsesUpItem { get; init; }
+
+    // Where it comes from, for whoever has to choose.
+    public string Source { get; init; } = string.Empty;
 
     public int ArmorClassBonus { get; init; }
 
@@ -70,6 +89,9 @@ public sealed record ActionDefinition
     public string? ResourceId { get; init; }
 
     public int ResourceCost { get; init; } = 1;
+
+    // For blocks of their own that bring their own number of uses.
+    public ResourceDefinition? Limit { get; init; }
 
     // Goes on for the targets, or for whoever uses it when there are none.
     public LastingEffect? Effect { get; init; }

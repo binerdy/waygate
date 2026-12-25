@@ -39,10 +39,12 @@ public static partial class CombatantFactory
             Conditions = character.Conditions,
             Actions = [.. sheet.Actions, .. BonusBasics(sheet.Features)],
             Traits = sheet.Features,
-            Talents = sheet.Talents,
+            CriticalFrom = sheet.CriticalFrom,
+            Gear = sheet.Gear,
             Resistances = sheet.Resistances,
             ConditionImmunities = [.. sheet.FeatureEffects.SelectMany(e => e.ConditionImmunities).Distinct()],
             Skills = sheet.Skills.ToDictionary(s => s.Id, s => s.Bonus),
+            TrainedSkills = [.. sheet.Skills.Where(s => s.IsProficient).Select(s => s.Id)],
             PassivePerception = sheet.PassivePerception,
             Effects = character.Effects,
         };
@@ -77,7 +79,7 @@ public static partial class CombatantFactory
             ConditionImmunities = creature.ConditionImmunities,
             Skills = SkillsFrom(creature.SkillsText),
             PassivePerception = NumberAfter(creature.SensesText, "passive perception") ?? (10 + creature.Abilities.Modifier(Ability.Wisdom)),
-            Actions = [.. creature.Actions, .. BonusBasics(creature.Traits)],
+            Actions = [.. creature.Actions, .. creature.Traits.SelectMany(t => t.AllActions), .. BonusBasics(creature.Traits)],
             Traits = creature.Traits,
         };
     }

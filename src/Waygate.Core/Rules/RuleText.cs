@@ -10,4 +10,12 @@ public sealed record RuleText
     public string Category { get; init; } = string.Empty;
 
     public string Text { get; init; } = string.Empty;
+
+    public ActionDefinition? Action { get; init; }
+
+    public IReadOnlyList<ActionDefinition> Triggers { get; init; } = [];
+
+    public FeatureEffect? Effect { get; init; }
+
+    public ResourceDefinition? Resource { get; init; }
 }

@@ -44,6 +44,7 @@ internal static class WeaponActions
             Name = "Unarmed strike",
             Automation = Automation.Full,
             IsAttack = true,
+            IsUnarmedStrike = true,
             UsesStrength = modifier == strength,
             AttackBonus = modifier + sheet.Proficiency,
             Damage = [new DamagePart(trained is null ? Math.Max(0, 1 + strength).ToString(CultureInfo.InvariantCulture) : CharacterSheet.Damage(trained[Math.Clamp(sheet.Character.Level, 1, trained.Count) - 1], modifier), "bludgeoning")],

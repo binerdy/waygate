@@ -17,4 +17,12 @@ public sealed record Item
     public WeaponProfile? Weapon { get; init; }
 
     public ArmorProfile? Armor { get; init; }
+
+    public ActionDefinition? Action { get; init; }
+
+    public IReadOnlyList<ActionDefinition> Triggers { get; init; } = [];
+
+    public FeatureEffect? Effect { get; init; }
+
+    public ResourceDefinition? Resource { get; init; }
 }

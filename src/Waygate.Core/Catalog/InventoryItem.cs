@@ -1,4 +1,6 @@
-﻿namespace Waygate.Core.Catalog;
+﻿using Waygate.Core.Rules;
+
+namespace Waygate.Core.Catalog;
 
 public sealed record InventoryItem
 {
@@ -13,4 +15,9 @@ public sealed record InventoryItem
     public bool IsEquipped { get; init; }
 
     public string Notes { get; init; } = string.Empty;
+
+    // What it can do beyond the rules, given to it by the Dungeon Master.
+    public IReadOnlyList<ActionDefinition> Powers { get; init; } = [];
+
+    public bool Is(string id) => this.ItemId == id || this.Id == id;
 }

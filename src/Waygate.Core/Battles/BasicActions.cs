@@ -18,6 +18,7 @@ public static class BasicActions
     public const string UseObject = "basic-object";
     public const string Improvise = "basic-improvise";
     public const string StandUp = "basic-stand";
+    public const string Opportunity = "basic-opportunity";
     public const string BonusSuffix = "-bonus";
     public const string Hidden = "hidden";
 
@@ -28,7 +29,7 @@ public static class BasicActions
         Define(Dash, "Dash", "Gain extra movement equal to your speed for this turn."),
         Define(Disengage, "Disengage", "Your movement does not provoke opportunity attacks this turn."),
         Define(Dodge, "Dodge", "Attacks against you have disadvantage until your next turn."),
-        Define(Help, "Help", "An ally next to you has advantage on their next attack.") with { IsSelfOnly = false },
+        Define(Help, "Help", "An ally next to you has advantage on their next attack.") with { IsSelfOnly = false, IsForOthers = true },
         Define(Hide, "Hide", "Roll Stealth against what your enemies notice. Hidden, you attack with advantage and are hard to hit."),
         Define(Grapple, "Grapple", "Athletics against an enemy next to you. Held, they cannot move away. Counts as one attack.") with { IsSelfOnly = false },
         Define(Trip, "Knock down", "Athletics against an enemy next to you. On the ground, they are easier to hit up close. Counts as one attack.") with { IsSelfOnly = false },
@@ -39,6 +40,11 @@ public static class BasicActions
         Define(UseObject, "Use an object", "Pull a lever, drink a potion, throw a rope."),
         Define(Improvise, "Something else", "Whatever you can think of. Tell your Dungeon Master."),
         Define(StandUp, "Stand up", "Costs half of your speed.") with { Cost = ActionCost.Free },
+    ];
+
+    public static IReadOnlyList<ActionDefinition> Triggered { get; } =
+    [
+        new() { Id = Opportunity, Name = "Opportunity attack", Text = "Strike somebody who leaves your reach.", Cost = ActionCost.Reaction, Automation = Automation.Full, Trigger = new Trigger(Moment.LeavesReach), Change = new RollChange { Strikes = true } },
     ];
 
     public static bool IsContest(ActionDefinition action)

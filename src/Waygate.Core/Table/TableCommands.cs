@@ -1,7 +1,6 @@
 ﻿using System.Globalization;
 using Waygate.Core.Campaigns;
 using Waygate.Core.Catalog;
-using Waygate.Core.Characters;
 using Waygate.Core.Dice;
 
 namespace Waygate.Core.Table;
@@ -23,12 +22,9 @@ internal static class TableCommands
             case ChooseDiceSkin choose: ChooseSkin(context, choose); break;
             case SetUnlocks unlock: Unlock(context, unlock); break;
             case ShowScene show: Show(context, show); break;
-            case CallCheck call: Call(context, call.Check); break;
-            case RollCheck roll: Roll(context, roll); break;
-            case OverrideCheck change: Override(context, change); break;
-            case CloseCheck close: Close(context, close.CheckId); break;
             case RollDice free: RollFree(context, free); break;
             case TellStory tell: Tell(context, tell); break;
+            case RevealLogEntry reveal: Reveal(context, reveal.EntryId); break;
             case SaveNote save: Save(context, save.Note); break;
             case RemoveNote remove: RemoveNote(context, remove.NoteId); break;
             default: return false;
@@ -187,120 +183,6 @@ internal static class TableCommands
         }
     }
 
-    private static void Call(CommandContext context, Check check)
-    {
-        context.RequireDungeonMaster();
-        if (check.CharacterIds.Count == 0)
-        {
-            throw new RuleException("Choose who has to roll.");
-        }
-
-        var title = check.Title.Length > 0 ? check.Title : NameOf(context, check);
-        context.Put(check with { Title = title, Results = [], IsOpen = true, At = context.Now });
-        context.CreatedId = check.Id;
-        context.Label = $"Call {title}";
-    }
-
-    private static string NameOf(CommandContext context, Check check) => check.Kind switch
-    {
-        CheckKind.Skill => context.Pack.FindSkill(check.SkillId)?.Name ?? $"{check.Ability} check",
-        CheckKind.Save => $"{check.Ability} save",
-        _ => $"{check.Ability} check",
-    };
-
-    private static void Roll(CommandContext context, RollCheck command)
-    {
-        var character = context.RequireOwnCharacter(command.CharacterId);
-        var check = context.Require<Check>(command.CheckId);
-        if (!check.IsOpen || !check.CharacterIds.Contains(character.Id))
-        {
-            throw new RuleException("This roll is not open for you.");
-        }
-
-        if (check.ResultOf(character.Id) is not null)
-        {
-            throw new RuleException("You already rolled.");
-        }
-
-        var sheet = context.Sheet(character);
-        var bonus = check.Kind switch
-        {
-            CheckKind.Save => sheet.SaveBonus(check.Ability),
-            CheckKind.Skill => sheet.CheckBonus(check.Ability, check.SkillId),
-            _ => sheet.CheckBonus(check.Ability, null),
-        };
-        var roll = command.PhysicalRoll is { } natural ? Physical(context, natural, bonus) : DiceExpression.D20(bonus).Roll(context.Dice, check.Mode);
-        bool? isSuccess = check.TargetNumber is { } target ? roll.Total >= target : null;
-        var changed = check with { Results = [.. check.Results, new CheckResult(character.Id, roll, isSuccess, command.PhysicalRoll is not null)] };
-        context.Put(changed with { IsOpen = changed.Results.Count < changed.CharacterIds.Count });
-        context.Throw(roll, character.Name, check.Title, character.Id, OutcomeText(isSuccess), hidesOutcome: !check.ShowsTargetNumber);
-        var outcome = isSuccess is null ? string.Empty : $" – {OutcomeText(isSuccess)}";
-        var source = command.PhysicalRoll is null ? string.Empty : " (physical die)";
-        context.Log(LogKind.Check, string.Create(CultureInfo.InvariantCulture, $"{character.Name}: {check.Title} {roll.Total}{outcome}{source}"), [character.Id], roll: roll);
-        if (changed.Results.Count == changed.CharacterIds.Count)
-        {
-            Conclude(context, changed);
-        }
-
-        context.Label = $"{character.Name} rolls {check.Title}";
-    }
-
-    private static string? OutcomeText(bool? isSuccess) => isSuccess switch
-    {
-        true => "Success",
-        false => "Failure",
-        _ => null,
-    };
-
-    private static DiceRoll Physical(CommandContext context, int natural, int bonus)
-    {
-        if (context.Find<CampaignInfo>(CampaignInfo.FixedId)?.AllowsPhysicalDice == false && !context.Actor.IsDungeonMaster)
-        {
-            throw new RuleException("Physical dice are not allowed in this campaign.");
-        }
-
-        if (natural is < 1 or > 20)
-        {
-            throw new RuleException("A d20 shows 1 to 20.");
-        }
-
-        return new DiceRoll(DiceExpression.D20(bonus).ToString(), [new DieResult(20, natural)], bonus, natural + bonus);
-    }
-
-    private static void Override(CommandContext context, OverrideCheck change)
-    {
-        context.RequireDungeonMaster();
-        var check = context.Require<Check>(change.CheckId);
-        context.Put(check with { Results = [.. check.Results.Select(r => r.CharacterId == change.CharacterId ? r with { IsSuccess = change.IsSuccess, IsOverridden = true } : r)] });
-        var name = context.Find<Character>(change.CharacterId)?.Name;
-        var verdict = change.IsSuccess ? "success" : "failure";
-        context.Log(LogKind.Check, $"{name}: {check.Title} counts as {verdict}.", [change.CharacterId]);
-        context.Label = "Decide a check";
-    }
-
-    private static void Close(CommandContext context, string checkId)
-    {
-        context.RequireDungeonMaster();
-        var check = context.Require<Check>(checkId);
-        context.Put(check with { IsOpen = false });
-        if (check.IsOpen)
-        {
-            Conclude(context, check);
-        }
-
-        context.Label = "Close a check";
-    }
-
-    // Everybody saw the dice; whether it was enough stays with those involved.
-    private static void Conclude(CommandContext context, Check check)
-    {
-        if (check.Results.Count > 0)
-        {
-            var results = check.Results.Select(r => string.Create(CultureInfo.InvariantCulture, $"{context.Find<Character>(r.CharacterId)?.Name} {r.Roll.Total}"));
-            context.Log(LogKind.Check, $"{check.Title}: {string.Join(", ", results)}", [], true);
-        }
-    }
-
     private static void RollFree(CommandContext context, RollDice command)
     {
         var character = command.CharacterId is null ? null : context.RequireOwnCharacter(command.CharacterId);
@@ -323,6 +205,13 @@ internal static class TableCommands
         context.RequireDungeonMaster();
         context.Log(LogKind.Story, Limit(tell.Text, 4000), tell.CharacterIds, tell.CharacterIds.Count == 0);
         context.Label = "Tell the story";
+    }
+
+    private static void Reveal(CommandContext context, string entryId)
+    {
+        context.RequireDungeonMaster();
+        context.Put(context.Require<LogEntry>(entryId) with { IsForEveryone = true });
+        context.Label = "Reveal a log entry";
     }
 
     private static void Save(CommandContext context, Note note)

@@ -173,10 +173,28 @@
       "id": "guidance",
       "name": "Guidance",
       "cost": "Action",
-      "automation": "Text",
+      "automation": "Full",
       "isSpell": true,
       "rangeFeet": 5,
-      "needsConcentration": true
+      "needsConcentration": true,
+      "effect": {
+        "id": "guidance",
+        "name": "Guidance",
+        "triggers": [
+          {
+            "id": "guidance-die",
+            "name": "Guidance",
+            "text": "Add 1d4 to the check you just rolled.",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": "CheckFails",
+            "change": {
+              "bonus": "1d4"
+            },
+            "endsEffect": true
+          }
+        ]
+      }
     }
   },
   {
@@ -400,10 +418,29 @@
       "id": "resistance",
       "name": "Resistance",
       "cost": "Action",
-      "automation": "Text",
+      "automation": "Full",
       "isSpell": true,
       "rangeFeet": 5,
-      "needsConcentration": true
+      "needsConcentration": true,
+      "effect": {
+        "id": "resistance",
+        "name": "Resistance",
+        "triggers": [
+          {
+            "id": "resistance-die",
+            "name": "Resistance",
+            "text": "Add 1d4 to the saving throw you just rolled.",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": "SaveFails",
+            "change": {
+              "bonus": "1d4"
+            },
+            "endsEffect": true
+          }
+        ],
+        "endsWithBattle": true
+      }
     }
   },
   {
@@ -824,10 +861,25 @@
       "effect": {
         "id": "divine-favor",
         "name": "Divine Favor",
-        "weaponDamage": {
-          "dice": "1d4",
-          "type": "radiant"
-        },
+        "triggers": [
+          {
+            "id": "divine-favor-damage",
+            "name": "Divine Favor",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "AttackHits",
+              "isAutomatic": true,
+              "kinds": ["Weapon"]
+            },
+            "damage": [
+              {
+                "dice": "1d4",
+                "type": "radiant"
+              }
+            ]
+          }
+        ],
         "endsWithBattle": true
       }
     }
@@ -918,7 +970,21 @@
       "effect": {
         "id": "faerie-fire",
         "name": "Faerie Fire",
-        "isExposed": true,
+        "triggers": [
+          {
+            "id": "faerie-fire-light",
+            "name": "Faerie Fire",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "Attacked",
+              "isAutomatic": true
+            },
+            "change": {
+              "mode": "Advantage"
+            }
+          }
+        ],
         "endsWithBattle": true
       }
     }
@@ -1026,7 +1092,22 @@
       "effect": {
         "id": "guiding-bolt",
         "name": "Guiding Bolt",
-        "isExposed": true,
+        "triggers": [
+          {
+            "id": "guiding-bolt-light",
+            "name": "Guiding Bolt",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "Attacked",
+              "isAutomatic": true
+            },
+            "change": {
+              "mode": "Advantage"
+            },
+            "endsEffect": true
+          }
+        ],
         "endsNextTurn": true
       }
     }
@@ -1069,7 +1150,7 @@
       "id": "hellish-rebuke",
       "name": "Hellish Rebuke",
       "cost": "Reaction",
-      "automation": "Assisted",
+      "automation": "Full",
       "isSpell": true,
       "rangeFeet": 60,
       "save": {
@@ -1083,7 +1164,11 @@
         }
       ],
       "spellLevel": 1,
-      "higherLevelDice": "1d10"
+      "higherLevelDice": "1d10",
+      "trigger": {
+        "when": "WhenDamaged",
+        "foeWithinFeet": 60
+      }
     }
   },
   {
@@ -2145,7 +2230,22 @@
       "effect": {
         "id": "beacon-of-hope",
         "name": "Beacon of Hope",
-        "saveAdvantages": ["Wisdom"],
+        "triggers": [
+          {
+            "id": "beacon-of-hope-save",
+            "name": "Beacon of Hope",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "SavingThrow",
+              "isAutomatic": true,
+              "abilities": ["Wisdom"]
+            },
+            "change": {
+              "mode": "Advantage"
+            }
+          }
+        ],
         "endsWithBattle": true
       }
     }
@@ -2203,10 +2303,18 @@
       "id": "counterspell",
       "name": "Counterspell",
       "cost": "Reaction",
-      "automation": "Text",
+      "automation": "Full",
       "isSpell": true,
       "rangeFeet": 60,
-      "spellLevel": 3
+      "spellLevel": 3,
+      "trigger": {
+        "when": "FoeCasts",
+        "foeWithinFeet": 60
+      },
+      "change": {
+        "counters": true,
+        "bonus": "modifier"
+      }
     }
   },
   {
@@ -2370,7 +2478,22 @@
         "id": "haste",
         "name": "Haste",
         "armorClassBonus": 2,
-        "saveAdvantages": ["Dexterity"],
+        "triggers": [
+          {
+            "id": "haste-save",
+            "name": "Haste",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "SavingThrow",
+              "isAutomatic": true,
+              "abilities": ["Dexterity"]
+            },
+            "change": {
+              "mode": "Advantage"
+            }
+          }
+        ],
         "endsWithBattle": true
       }
     }

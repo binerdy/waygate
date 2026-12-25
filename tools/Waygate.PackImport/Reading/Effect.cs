@@ -70,7 +70,7 @@ internal sealed record Effect
             IsSelfOnly = isAnswer || this.IsAroundSelf,
             MaxTargets = this.MaxTargets,
             Conditions = this.Conditions,
-            Trigger = isAnswer ? ReactionTrigger.WhenHit : ReactionTrigger.None,
+            Trigger = isAnswer ? new Trigger(Moment.WhenHit) : null,
             ArmorClassBonus = this.ArmorClassBonus,
             HalvesDamage = this.HalvesDamage,
             HigherLevelDice = this.HigherLevelDice,

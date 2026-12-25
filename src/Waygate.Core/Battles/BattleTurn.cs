@@ -31,6 +31,11 @@ public sealed partial class BattleTurn(Battle battle, GameMap? map, IDiceSource 
     // Whoever has a player rolls their own saving throws.
     public Func<Combatant, bool> RollsOwnSaves { get; init; } = _ => false;
 
+    public IPurse Purse { get; init; } = EndlessPurse.Instance;
+
+    // Conditions of the rules that bring triggers of their own.
+    public IReadOnlyList<RuleText> Conditions { get; init; } = [];
+
     private Board Board => new(this.Battle, map, this.IsForPlayer);
 
     // A reference instead of the bare name: every reader sees the name they know.
@@ -38,6 +43,18 @@ public sealed partial class BattleTurn(Battle battle, GameMap? map, IDiceSource 
     {
         ArgumentNullException.ThrowIfNull(combatant);
         return combatant.EntryId is null ? combatant.Name : ReferenceText.Write(combatant.Name, combatant.EntryId);
+    }
+
+    public static DiceExpression WithHigherLevel(ActionDefinition action, string text, int level, bool isFirst)
+    {
+        var expression = DiceExpression.TryParse(text, out var parsed) ? parsed : new DiceExpression([], 0);
+        var extra = level - action.SpellLevel;
+        if (!isFirst || extra <= 0 || !DiceExpression.TryParse(action.HigherLevelDice, out var perLevel))
+        {
+            return expression;
+        }
+
+        return new DiceExpression([.. expression.Terms, .. perLevel.Terms.Select(t => t with { Count = t.Count * extra })], expression.Modifier + (perLevel.Modifier * extra));
     }
 
     public void RollInitiative(string combatantId, int? physicalRoll = null)
@@ -60,6 +77,11 @@ public sealed partial class BattleTurn(Battle battle, GameMap? map, IDiceSource 
 
         this.Battle = this.Battle with { Status = BattleStatus.Running, Pending = [], Suspended = null };
         this.StartRound(1);
+        foreach (var combatant in this.Battle.InOrder.Where(c => !c.IsDead).ToList())
+        {
+            this.TriggerFor(Moment.BattleStarts, combatant);
+        }
+
         this.StartTurn(this.Battle.InOrder.First(c => !c.IsDead));
     }
 
@@ -128,6 +150,7 @@ public sealed partial class BattleTurn(Battle battle, GameMap? map, IDiceSource 
         });
         this.Battle = this.Battle with { CurrentId = combatant.Id };
         this.animated.Add(new TableSignal { Kind = SignalKind.TurnStarted, BattleId = this.Battle.Id, SourceId = combatant.Id, IsForDungeonMasterOnly = combatant.IsHidden });
+        this.TriggerFor(Moment.TurnStarts, combatant);
     }
 
     public void Move(string combatantId, Cell destination)
@@ -184,80 +207,9 @@ public sealed partial class BattleTurn(Battle battle, GameMap? map, IDiceSource 
             this.Say(actor, action.Automation == Automation.Text ? $"{Called(actor)}: {action.Name}. The Dungeon Master decides what happens." : action.UsedBy(Called(actor)));
         }
 
-        if (action.NeedsConcentration)
-        {
-            this.LoseFocus(actor.Id);
-            this.Change(this.Require(actor.Id) with { ConcentratesOn = action.Name });
-            this.Signal(SignalKind.Focus, actor, actor, text: action.Name);
-        }
-
-        if (action.GrantsAction)
-        {
-            var again = this.Require(actor.Id);
-            this.Change(again with { Turn = again.Turn with { HasAction = true, AttacksLeft = 0 } });
-        }
-
-        if (action.HitPointPool is not null)
-        {
-            this.ShareOut(actor, action, targets, level);
-        }
-        else if (action.IsAttack)
-        {
-            this.AttackAll(actor.Id, action, targets, level);
-        }
-        else
-        {
-            this.Affect(actor, action, targets, level);
-        }
-
-        // An attack or a saving throw has to succeed first.
-        if (action is { Save: null, IsAttack: false })
-        {
-            this.Lay(actor, action, targets);
-        }
-
-        if (this.Require(actor.Id) is var seen && seen.Has(BasicActions.Hidden))
-        {
-            this.Change(seen.Without(BasicActions.Hidden));
-        }
-
+        var cast = new Occasion { SourceId = actor.Id, TargetId = targets is [var first, ..] ? first.Id : actor.Id, ActionId = action.Id, Title = action.Name, SpellLevel = level, TargetIds = [.. targets.Select(t => t.Id)] };
+        this.Cast(cast);
         return action;
-    }
-
-    public void Answer(string reactionId, string? actionId)
-    {
-        var pending = this.Battle.Pending.FirstOrDefault(p => p.Id == reactionId) ?? throw new RuleException("This reaction is no longer possible.");
-        this.Battle = this.Battle with { Pending = [.. this.Battle.Pending.Where(p => p.Id != reactionId)] };
-        var reactor = this.Require(pending.ReactorId);
-        var action = actionId is null ? null : reactor.Actions.FirstOrDefault(a => a.Id == actionId && pending.ActionIds.Contains(a.Id)) ?? throw new RuleException("This reaction does not exist.");
-        if (action is not null)
-        {
-            this.Change(reactor with { HasReaction = false });
-        }
-
-        if (pending.Trigger == ReactionTrigger.LeavesReach)
-        {
-            if (action is not null)
-            {
-                this.Signal(SignalKind.Reaction, reactor, reactor, text: "Opportunity attack");
-                this.Say(reactor, $"{Called(reactor)} takes an opportunity attack.");
-                this.Attack(this.Require(reactor.Id), action, pending.SourceId, action.SpellLevel);
-            }
-            else if (this.Battle.Suspended is { } move)
-            {
-                this.Battle = this.Battle with { Suspended = move with { PassedIds = [.. move.PassedIds, reactor.Id] } };
-            }
-        }
-        else if (pending.Trigger == ReactionTrigger.SavingThrow)
-        {
-            this.FinishSave(pending);
-        }
-        else
-        {
-            this.FinishHit(pending, action);
-        }
-
-        this.ContinueSuspendedMove();
     }
 
     public void RollDeathSave(string combatantId)
@@ -335,18 +287,6 @@ public sealed partial class BattleTurn(Battle battle, GameMap? map, IDiceSource 
 
         this.ShowConditions(changed, SignalKind.Condition, changed.Conditions.Except(known.Conditions));
         this.ShowConditions(changed, SignalKind.ConditionEnded, known.Conditions.Except(changed.Conditions));
-    }
-
-    internal static DiceExpression WithHigherLevel(ActionDefinition action, string text, int level, bool isFirst)
-    {
-        var expression = DiceExpression.TryParse(text, out var parsed) ? parsed : new DiceExpression([], 0);
-        var extra = level - action.SpellLevel;
-        if (!isFirst || extra <= 0 || !DiceExpression.TryParse(action.HigherLevelDice, out var perLevel))
-        {
-            return expression;
-        }
-
-        return new DiceExpression([.. expression.Terms, .. perLevel.Terms.Select(t => t with { Count = t.Count * extra })], expression.Modifier + (perLevel.Modifier * extra));
     }
 
     private static string DeathSaveText(Combatant combatant)
@@ -432,7 +372,7 @@ public sealed partial class BattleTurn(Battle battle, GameMap? map, IDiceSource 
             }
         }
 
-        var list = string.Join(" and ", dealt.Where(d => d.Amount > 0).Select(d => string.Create(CultureInfo.InvariantCulture, $"{d.Amount} {d.Type}").TrimEnd()));
+        var list = string.Join(" and ", dealt.Where(d => d.Amount > 0).GroupBy(d => d.Type).Select(g => string.Create(CultureInfo.InvariantCulture, $"{g.Sum(d => d.Amount)} {g.Key}").TrimEnd()));
         this.Say(target, total == 0 ? $"{Called(target)} takes no damage." : $"{Called(target)} takes {list} damage.");
         if (hitPoints == 0 && total > 0)
         {
@@ -515,14 +455,7 @@ public sealed partial class BattleTurn(Battle battle, GameMap? map, IDiceSource 
         while (this.Battle.Pending is [var next, ..])
         {
             this.Battle = this.Battle with { Pending = [.. this.Battle.Pending.Skip(1)] };
-            if (next.Trigger == ReactionTrigger.WhenHit)
-            {
-                this.FinishHit(next, null);
-            }
-            else if (next.Trigger == ReactionTrigger.SavingThrow)
-            {
-                this.FinishSave(next);
-            }
+            this.Pass(next);
         }
     }
 
@@ -530,7 +463,7 @@ public sealed partial class BattleTurn(Battle battle, GameMap? map, IDiceSource 
     {
         if (this.Battle.Pending is [var first, ..])
         {
-            throw new RuleException(first.Trigger == ReactionTrigger.SavingThrow ? $"{Called(this.Require(first.ReactorId))} still has to roll a saving throw." : "Somebody still has to answer a reaction.");
+            throw new RuleException(first.Moment == Moment.SavingThrow ? $"{Called(this.Require(first.ReactorId))} still has to roll a saving throw." : "Somebody still has to answer a reaction.");
         }
     }
 
@@ -569,61 +502,6 @@ public sealed partial class BattleTurn(Battle battle, GameMap? map, IDiceSource 
             IsCritical = isCritical,
             IsForDungeonMasterOnly = isSecret || source.IsHidden || target.IsHidden,
         });
-
-    private void Walk(string combatantId, IReadOnlyList<Cell> path, IReadOnlyList<string> passedIds)
-    {
-        var mover = this.Require(combatantId);
-        var walked = new List<Cell>();
-        if (mover.Cell is { } start)
-        {
-            walked.Add(start);
-        }
-
-        var feetLeft = mover.Turn.FeetLeft;
-        for (var i = 0; i < path.Count; i++)
-        {
-            var here = this.Require(combatantId);
-            var reactors = here.Turn.IsDisengaged ? [] : this.OpportunityAttackers(here, path[i]).FindAll(r => !passedIds.Contains(r.Id));
-            if (reactors.Count > 0)
-            {
-                this.Battle = this.Battle with
-                {
-                    Pending = [.. this.Battle.Pending, .. reactors.Select(r => this.OpportunityFor(r, here))],
-                    Suspended = new SuspendedMove(combatantId, [.. path.Skip(i)]) { PassedIds = passedIds },
-                };
-                break;
-            }
-
-            feetLeft = Math.Max(0, feetLeft - this.Board.StepFeet(here, path[i]));
-            walked.Add(path[i]);
-            this.Change(here with { Cell = path[i], Turn = here.Turn with { FeetLeft = feetLeft } });
-        }
-
-        if (walked.Count > 1)
-        {
-            this.Signal(SignalKind.Move, mover, mover, path: walked);
-        }
-    }
-
-    private List<Combatant> OpportunityAttackers(Combatant mover, Cell next)
-    {
-        var board = this.Board;
-        return
-        [
-            .. this.Battle.Combatants.Where(c =>
-                Battles.Board.AreHostile(c, mover) && c.HasReaction && ActionMenu.CanAct(c) && c.Cell is { } at && mover.Cell is { } from &&
-                c.Actions.Any(a => IsBlow(a) && board.DistanceFeet(at, c.Size, from, mover.Size) <= a.RangeFeet && board.DistanceFeet(at, c.Size, next, mover.Size) > a.RangeFeet)),
-        ];
-    }
-
-    private PendingReaction OpportunityFor(Combatant reactor, Combatant mover) => new()
-    {
-        Trigger = ReactionTrigger.LeavesReach,
-        ReactorId = reactor.Id,
-        SourceId = mover.Id,
-        ActionIds = [.. reactor.Actions.Where(a => IsBlow(a) && this.Board.DistanceFeet(reactor, mover) <= a.RangeFeet).Select(a => a.Id)],
-        Question = $"{mover.Name} is leaving your reach. Attack?",
-    };
 
     private void ContinueSuspendedMove()
     {
@@ -707,92 +585,6 @@ public sealed partial class BattleTurn(Battle battle, GameMap? map, IDiceSource 
         return tooFar is null ? targets : throw new RuleException($"{Called(tooFar)} is out of reach.");
     }
 
-    private void Attack(Combatant actor, ActionDefinition action, string targetId, int spellLevel)
-    {
-        var target = this.Require(targetId);
-        var mode = this.ModeFor(actor, action, target);
-        var roll = this.D20(actor, action.AttackBonus ?? 0, mode);
-        var armorClass = target.ArmorClass + target.ArmorClassBonusUntilTurn;
-        var isHit = roll.Natural == 20 || (roll.Natural != 1 && roll.Total >= armorClass);
-        this.Change(actor with { HelpedById = null });
-        this.Throw(actor, roll, $"{action.Name} → {Called(target)}", isHit ? "Hit" : "Miss", target);
-        this.Say(actor, $"{Called(actor)} attacks {Called(target)} with {action.Name}: {roll.Total}, {(isHit ? "hit" : "miss")}.", roll, target);
-        if (!isHit)
-        {
-            this.Signal(SignalKind.Miss, actor, target, text: action.Name, look: action);
-            return;
-        }
-
-        var answers = target.HasReaction && ActionMenu.CanAct(target) ? target.Actions.Where(a => a.Trigger == ReactionTrigger.WhenHit).Select(a => a.Id).ToList() : [];
-        var pending = new PendingReaction
-        {
-            Trigger = ReactionTrigger.WhenHit,
-            ReactorId = target.Id,
-            SourceId = actor.Id,
-            ActionIds = answers,
-            AttackActionId = action.Id,
-            AttackRoll = roll,
-            SpellLevel = spellLevel,
-            Question = this.KeepsRolls(actor) ? $"{actor.Name} hits you. React?" : $"{actor.Name} hits you with {roll.Total}. React?",
-        };
-        if (answers.Count > 0)
-        {
-            this.Battle = this.Battle with { Pending = [.. this.Battle.Pending, pending] };
-            return;
-        }
-
-        this.FinishHit(pending, null);
-    }
-
-    private void FinishHit(PendingReaction pending, ActionDefinition? reaction)
-    {
-        var actor = this.Require(pending.SourceId);
-        var target = this.Require(pending.ReactorId);
-        var action = actor.Actions.First(a => a.Id == pending.AttackActionId);
-        var roll = pending.AttackRoll!;
-        if (reaction is not null)
-        {
-            this.Signal(SignalKind.Reaction, target, target, text: reaction.Name);
-            if (reaction.ArmorClassBonus > 0 || reaction.HalvesDamage)
-            {
-                this.Signal(SignalKind.Shield, target, target);
-            }
-
-            this.Say(target, $"{Called(target)} reacts with {reaction.Name}.");
-            target = target with { ArmorClassBonusUntilTurn = target.ArmorClassBonusUntilTurn + reaction.ArmorClassBonus };
-            this.Change(target);
-        }
-
-        if (roll.Natural != 20 && roll.Total < target.ArmorClass + target.ArmorClassBonusUntilTurn)
-        {
-            this.Signal(SignalKind.Miss, actor, target, text: action.Name, look: action);
-            this.Say(target, $"The attack misses {Called(target)} after all.");
-            return;
-        }
-
-        var isHelpless = (target.Has("paralyzed") || target.Has("unconscious")) && this.Board.DistanceFeet(actor, target) <= 5;
-        var isCritical = roll.Natural == 20 || isHelpless || (action is { IsAttack: true, IsSpell: false } && roll.Natural >= actor.Talents.CriticalFrom);
-        this.Signal(SignalKind.Strike, actor, target, text: action.Name, look: action, isCritical: isCritical && !this.KeepsRolls(actor));
-        if (isCritical)
-        {
-            this.Say(actor, $"A critical hit by {Called(actor)}!", other: target);
-        }
-
-        var damage = action.Damage.Select((part, i) => (part.Type, Roll: this.RollDamage(actor, action, part, pending.SpellLevel, i == 0, isCritical, target))).ToList();
-        damage.AddRange(this.ExtraDamage(actor, action, target, roll.Mode, isCritical));
-        this.Hurt(target.Id, [.. damage.Select(d => (d.Type, reaction?.HalvesDamage == true ? d.Roll / 2 : d.Roll))], isCritical);
-
-        if (action.Save is not null)
-        {
-            this.AskForSave(actor, action, this.Require(target.Id), []);
-        }
-        else
-        {
-            this.Afflict(target.Id, action, actor);
-            this.Lay(actor, action, [target]);
-        }
-    }
-
     private void Affect(Combatant actor, ActionDefinition action, List<Combatant> targets, int spellLevel)
     {
         if (action.Healing is { } healing)
@@ -830,7 +622,7 @@ public sealed partial class BattleTurn(Battle battle, GameMap? map, IDiceSource 
             if (damage.Count > 0)
             {
                 this.Signal(SignalKind.Strike, actor, target, text: action.Name, look: action);
-                this.Hurt(target.Id, damage, false);
+                this.HurtBy(new Occasion { SourceId = actor.Id, TargetId = target.Id, ActionId = action.Id, Title = action.Name }, damage, false);
             }
 
             this.Afflict(target.Id, action, actor);
@@ -855,16 +647,20 @@ public sealed partial class BattleTurn(Battle battle, GameMap? map, IDiceSource 
         this.Say(target, $"{Called(target)} is now {string.Join(", ", added)}.");
     }
 
-    private int RollDamage(Combatant actor, ActionDefinition action, DamagePart part, int spellLevel, bool isFirst, bool isCritical, Combatant? target = null)
+    private int RollDamage(Combatant actor, ActionDefinition action, DamagePart part, int spellLevel, bool isFirst, bool isCritical, Combatant? target = null, int weaponDice = 0)
     {
         var expression = WithHigherLevel(action, part.Dice, spellLevel, isFirst);
-        if (isCritical && isFirst && actor.Talents.ExtraCriticalDice > 0 && action is { IsAttack: true, IsSpell: false, IsRanged: false } && expression.Terms is [var weaponDie, ..])
+        if (isCritical)
         {
-            var extra = weaponDie with { Count = actor.Talents.ExtraCriticalDice };
-            return this.ThrowDamage(actor, action, part, expression.WithDoubledDice() with { Terms = [.. expression.WithDoubledDice().Terms, extra] }, true, target);
+            expression = expression.WithDoubledDice();
         }
 
-        return this.ThrowDamage(actor, action, part, isCritical ? expression.WithDoubledDice() : expression, isCritical, target);
+        if (weaponDice > 0 && isFirst && expression.Terms is [var weaponDie, ..])
+        {
+            expression = expression with { Terms = [.. expression.Terms, weaponDie with { Count = weaponDice }] };
+        }
+
+        return this.ThrowDamage(actor, action, part, expression, isCritical, target);
     }
 
     private int ThrowDamage(Combatant actor, ActionDefinition action, DamagePart part, DiceExpression expression, bool isCritical, Combatant? target)
@@ -880,11 +676,12 @@ public sealed partial class BattleTurn(Battle battle, GameMap? map, IDiceSource 
 
     private Combatant GoDown(Combatant target, bool wasDown, int excess, bool isCritical)
     {
-        if (!wasDown && target.Talents.StaysUpWith is not null && excess < target.MaxHitPoints)
+        if (!wasDown && excess < target.MaxHitPoints && this.Automatic(Moment.WhenFalling, target, new Occasion { SourceId = target.Id, TargetId = target.Id }).Find(r => r.Change?.StaysUp == true) is { } rescue)
         {
+            this.Purse.Pay(target, rescue, rescue.SpellLevel);
             this.Signal(SignalKind.Revived, target, target);
             this.Say(target, $"{Called(target)} refuses to fall and stays up with 1 hit point!");
-            return target with { HitPoints = 1, Talents = target.Talents with { StaysUpWith = null } };
+            return this.Marked(target, rescue) with { HitPoints = 1 };
         }
 
         if (!wasDown)
@@ -949,19 +746,15 @@ public sealed partial class BattleTurn(Battle battle, GameMap? map, IDiceSource 
         }
     }
 
-    private RollMode ModeFor(Combatant actor, ActionDefinition action, Combatant target)
+    private RollMode ModeFor(Combatant actor, ActionDefinition action, Combatant target, Occasion occasion)
     {
+        var modes = this.Charged(Moment.Attacks, actor, occasion).Concat(this.Charged(Moment.Attacked, target, occasion)).Select(r => r.Change?.Mode ?? RollMode.Normal).Append(occasion.Mode).ToList();
         var distance = this.Board.DistanceFeet(actor, target);
         var isThreatened = action.IsRanged && this.Battle.Combatants.Any(c => Battles.Board.AreHostile(c, actor) && !c.IsHidden && ActionMenu.CanAct(c) && c.Cell is not null && this.Board.DistanceFeet(c, actor) <= 5);
-        var isWorse = actor.Has("blinded") || target.Has(BasicActions.Hidden) || actor.Has("poisoned") || actor.Has(Prone) || actor.Has(Restrained) || actor.Has("frightened") ||
+        var isWorse = modes.Contains(RollMode.Disadvantage) || actor.Has("blinded") || target.Has(BasicActions.Hidden) || actor.Has("poisoned") || actor.Has(Prone) || actor.Has(Restrained) || actor.Has("frightened") ||
             target.IsDodging || target.Has("invisible") || isThreatened || (action.LongRangeFeet is not null && distance > action.RangeFeet) || (target.Has(Prone) && distance > 5);
-        var isBetter = actor.Has(BasicActions.Hidden) || actor.HelpedById is not null || target.Effects.Any(e => e.IsExposed) || (action.UsesStrength && !action.IsRanged && actor.Effects.Any(e => e.HasMeleeAdvantage)) || actor.Has("invisible") || actor.IsHidden || (target.Has(Prone) && distance <= 5) ||
+        var isBetter = modes.Contains(RollMode.Advantage) || actor.Has(BasicActions.Hidden) || actor.HelpedById is not null || actor.Has("invisible") || actor.IsHidden || (target.Has(Prone) && distance <= 5) ||
             Exposed.Any(target.Has);
-        return (isBetter, isWorse) switch
-        {
-            (true, false) => RollMode.Advantage,
-            (false, true) => RollMode.Disadvantage,
-            _ => RollMode.Normal,
-        };
+        return ModeOf(isBetter, isWorse);
     }
 }

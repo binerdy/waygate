@@ -28,21 +28,34 @@ internal static class Expenses
 
     public static void Require(CommandContext context, string? characterId, ActionDefinition action, int level)
     {
+        if (Lack(context, characterId, action, level) is { } lack)
+        {
+            throw new RuleException(lack);
+        }
+    }
+
+    // What is missing to pay for it, or nothing.
+    public static string? Lack(CommandContext context, string? characterId, ActionDefinition action, int level)
+    {
         if (context.Find<Character>(characterId) is not { } character)
         {
-            return;
+            return null;
         }
 
         var sheet = context.Sheet(character);
         if (action is { IsSpell: true, SpellLevel: > 0 } && sheet.Slots.FirstOrDefault(s => s.Level == level) is not { Left: > 0 })
         {
-            throw new RuleException("No spell slot of that level is left.");
+            return "No spell slot of that level is left.";
         }
 
-        if (action.ResourceId is { } id && sheet.Resources.FirstOrDefault(r => r.Id == id) is { } resource && resource.Left < action.ResourceCost)
+        if (action is { UsesUpItem: true, ItemId: { } itemId } && character.Inventory.All(i => !i.Is(itemId) || i.Quantity <= 0))
         {
-            throw new RuleException($"{resource.Name}: used up until the next rest.");
+            return $"{action.Name}: nothing left of it.";
         }
+
+        return action.ResourceId is { } id && sheet.Resources.FirstOrDefault(r => r.Id == id) is { } resource && resource.Left < action.ResourceCost
+            ? $"{resource.Name}: used up until the next rest."
+            : null;
     }
 
     public static void Spend(CommandContext context, string? characterId, ActionDefinition action, int level)
@@ -56,6 +69,11 @@ internal static class Expenses
         {
             var used = Enumerable.Range(0, Math.Max(level, character.SlotsUsed.Count)).Select(i => (character.SlotsUsed.Count > i ? character.SlotsUsed[i] : 0) + (i == level - 1 ? 1 : 0));
             character = character with { SlotsUsed = [.. used] };
+        }
+
+        if (action is { UsesUpItem: true, ItemId: { } itemId } && character.Inventory.FirstOrDefault(i => i.Is(itemId) && i.Quantity > 0) is { } carried)
+        {
+            character = character with { Inventory = [.. character.Inventory.Select(i => i.Id == carried.Id ? i with { Quantity = i.Quantity - 1 } : i).Where(i => i.Quantity > 0)] };
         }
 
         context.Put(action.ResourceId is { } id ? character.WithUsed(id, action.ResourceCost) : character);

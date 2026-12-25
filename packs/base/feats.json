@@ -3,6 +3,22 @@
     "id": "grappler",
     "name": "Grappler",
     "prerequisite": "Strength 13 or higher",
-    "text": "You have advantage on attack rolls against a creature you are grappling. As an action you can try to pin a creature you are grappling: make another grapple check, and on a success both of you are restrained until the grapple ends."
+    "text": "You have advantage on attack rolls against a creature you are grappling. As an action you can try to pin a creature you are grappling: make another grapple check, and on a success both of you are restrained until the grapple ends.",
+    "triggers": [
+      {
+        "id": "grappler-hold",
+        "name": "Grappler",
+        "cost": "Free",
+        "automation": "Full",
+        "trigger": {
+          "when": "Attacks",
+          "isAutomatic": true,
+          "foeHas": ["grappled"]
+        },
+        "change": {
+          "mode": "Advantage"
+        }
+      }
+    ]
   }
 ]

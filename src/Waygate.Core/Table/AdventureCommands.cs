@@ -25,6 +25,28 @@ internal static class AdventureCommands
         return true;
     }
 
+    public static void Lay(CommandContext context, Character user, ActionDefinition action, IReadOnlyList<Character> targets)
+    {
+        var source = CombatantFactory.IdOf(user);
+        if (action.NeedsConcentration)
+        {
+            foreach (var held in context.All<Character>().Where(c => c.Effects.Any(e => e.SourceId == source && e.NeedsConcentration)).ToList())
+            {
+                context.Put(held with { Effects = [.. held.Effects.Where(e => e.SourceId != source || !e.NeedsConcentration)] });
+            }
+        }
+
+        if (action.Effect is not { } effect)
+        {
+            return;
+        }
+
+        foreach (var target in targets.Select(t => context.Require<Character>(t.Id)))
+        {
+            context.Put(target with { Effects = [.. target.Effects.Where(e => e.Id != effect.Id), effect with { SourceId = source, NeedsConcentration = action.NeedsConcentration }] });
+        }
+    }
+
     private static void Leave(CommandContext context, string characterId)
     {
         var character = context.RequireOwnCharacter(characterId);
@@ -59,7 +81,7 @@ internal static class AdventureCommands
             context.Put(giver with { Inventory = [.. giver.Inventory.Select(i => i.Id == owned.Id ? i with { Quantity = i.Quantity - quantity } : i).Where(i => i.Id != owned.Id || i.Quantity > 0)] });
         }
 
-        var known = receiver.Inventory.FirstOrDefault(i => i.ItemId == item.ItemId && i.Name == item.Name && i.Notes == item.Notes);
+        var known = receiver.Inventory.FirstOrDefault(i => i.ItemId == item.ItemId && i.Name == item.Name && i.Notes == item.Notes && i.Powers.Count == 0 && item.Powers.Count == 0);
         context.Put(receiver with
         {
             Inventory = known is null ? [.. receiver.Inventory, item] : [.. receiver.Inventory.Select(i => i.Id == known.Id ? i with { Quantity = i.Quantity + item.Quantity } : i)],
@@ -122,7 +144,7 @@ internal static class AdventureCommands
             throw new RuleException($"{action.Name} works by itself during a short rest.");
         }
 
-        if (action is { IsAttack: true, IsSpell: false } or { GrantsAction: true } or { Trigger: not ReactionTrigger.None } || (action.Healing is null && action.Effect is { EndsWithBattle: true }))
+        if (action is { IsAttack: true, IsSpell: false } or { GrantsAction: true } or { Trigger: not null } || (action.Healing is null && action.Effect is { EndsWithBattle: true }))
         {
             throw new RuleException($"{action.Name} only helps in a battle.");
         }
@@ -175,28 +197,6 @@ internal static class AdventureCommands
             var ended = target.Conditions.Intersect(action.EndsConditions).ToList();
             context.Put(target with { Conditions = [.. target.Conditions.Except(ended)] });
             context.Log(LogKind.Character, $"{target.Name} is no longer {string.Join(", ", ended)}.", [target.Id]);
-        }
-    }
-
-    private static void Lay(CommandContext context, Character user, ActionDefinition action, IReadOnlyList<Character> targets)
-    {
-        var source = CombatantFactory.IdOf(user);
-        if (action.NeedsConcentration)
-        {
-            foreach (var held in context.All<Character>().Where(c => c.Effects.Any(e => e.SourceId == source && e.NeedsConcentration)).ToList())
-            {
-                context.Put(held with { Effects = [.. held.Effects.Where(e => e.SourceId != source || !e.NeedsConcentration)] });
-            }
-        }
-
-        if (action.Effect is not { } effect)
-        {
-            return;
-        }
-
-        foreach (var target in targets.Select(t => context.Require<Character>(t.Id)))
-        {
-            context.Put(target with { Effects = [.. target.Effects.Where(e => e.Id != effect.Id), effect with { SourceId = source, NeedsConcentration = action.NeedsConcentration }] });
         }
     }
 

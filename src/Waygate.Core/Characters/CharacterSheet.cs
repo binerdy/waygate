@@ -1,6 +1,6 @@
 ﻿using System.Globalization;
 using System.Text.RegularExpressions;
-using Waygate.Core.Battles;
+using Waygate.Core.Catalog;
 using Waygate.Core.Rules;
 
 namespace Waygate.Core.Characters;
@@ -9,6 +9,8 @@ public sealed partial class CharacterSheet
 {
     public const string ImprovementFeature = "Ability Score Improvement";
     private const int MaxScore = 20;
+
+    private readonly List<(RuleFeature Feature, string Source)> sourced;
 
     public CharacterSheet(Character character, RulePack pack)
     {
@@ -22,8 +24,9 @@ public sealed partial class CharacterSheet
         this.Background = pack.FindBackground(character.BackgroundId);
         this.Proficiency = 2 + ((Math.Max(1, character.Level) - 1) / 4);
         this.Abilities = this.DeriveAbilities();
-        this.Features = this.CollectFeatures();
-        this.FeatureEffects = [.. this.Features.Select(f => f.Effect).OfType<FeatureEffect>()];
+        this.sourced = this.CollectFeatures();
+        this.Features = [.. this.sourced.Select(s => s.Feature)];
+        this.FeatureEffects = [.. this.Features.Select(f => f.Effect).Concat(this.Belongings.Select(i => i.Effect)).OfType<FeatureEffect>()];
     }
 
     public Character Character { get; }
@@ -71,21 +74,19 @@ public sealed partial class CharacterSheet
 
     public IReadOnlyList<string> Resistances => [.. this.FeatureEffects.SelectMany(e => e.Resistances).Distinct()];
 
-    public Talents Talents => new()
-    {
-        CriticalFrom = this.FeatureEffects.Select(e => e.CriticalFrom).DefaultIfEmpty(20).Min(),
-        ExtraCriticalDice = this.FeatureEffects.Sum(e => e.ExtraCriticalDice),
-        SneakAttackDice = this.FeatureEffects.Select(e => this.ByLevel(e.SneakAttackDiceByLevel)).DefaultIfEmpty(0).Max(),
-        WeaponDamage = [.. this.FeatureEffects.Select(e => e.WeaponDamage).OfType<DamagePart>()],
-        WeaponBonus = this.FeatureEffects.LastOrDefault(e => e.WeaponBonus is not null)?.WeaponBonus,
-        IsWeaponBonusForWounded = this.FeatureEffects.LastOrDefault(e => e.WeaponBonus is not null)?.IsWeaponBonusForWounded == true,
-        RerollsOnes = this.FeatureEffects.Any(e => e.RerollsOnes),
-        Evades = this.FeatureEffects.Any(e => e.Evades),
-        StaysUpWith = this.FeatureEffects.Select(e => e.StaysUpWith).FirstOrDefault(id => this.Resources.Any(r => r.Id == id && r.Left > 0)),
-        SaveAdvantages = [.. this.FeatureEffects.SelectMany(e => e.SaveAdvantages).Distinct()],
-        SpellSaveAdvantages = [.. this.FeatureEffects.SelectMany(e => e.SpellSaveAdvantages).Distinct()],
-        AdvantageAgainst = [.. this.FeatureEffects.SelectMany(e => e.AdvantageAgainst).Distinct()],
-    };
+    public int CriticalFrom => this.FeatureEffects.Select(e => e.CriticalFrom).DefaultIfEmpty(20).Min();
+
+    // Armor and weapons count while they are worn or held, everything else while it is carried.
+    public IReadOnlyList<Item> Belongings =>
+    [
+        .. this.Character.Inventory
+            .Where(this.IsInUse)
+            .Select(i => this.Pack.FindItem(i.ItemId))
+            .OfType<Item>()
+            .DistinctBy(i => i.Id),
+    ];
+
+    public IReadOnlyList<string> Gear => [.. this.Belongings.SelectMany(i => new[] { i.Id, i.Category }).Where(t => t.Length > 0).Distinct()];
 
     public int Initiative => this.Abilities.Modifier(Ability.Dexterity);
 
@@ -162,14 +163,36 @@ public sealed partial class CharacterSheet
 
     public IReadOnlyList<ResourceLine> Resources =>
     [
-        .. (this.Class?.Resources ?? []).Concat(this.Features.Select(f => f.Resource).OfType<ResourceDefinition>())
+        .. (this.Class?.Resources ?? []).Concat(this.Features.Select(f => f.Resource).Concat(this.Belongings.Select(i => i.Resource)).Concat(this.OwnActions.Select(a => a.Limit)).OfType<ResourceDefinition>())
             .GroupBy(r => r.Id)
             .Select(same => same.Last())
             .Select(r => new ResourceLine(r.Id, r.Name, this.AmountOf(r), this.Character.ResourcesUsed.GetValueOrDefault(r.Id), r.Recovery))
             .Where(r => r.Maximum > 0),
     ];
 
-    public IReadOnlyList<ActionDefinition> Actions => [.. WeaponActions.For(this), .. this.SpellActions(), .. this.Features.Select(f => f.Action).OfType<ActionDefinition>().Select(this.Fill), .. this.Character.ExtraActions];
+    public IReadOnlyList<ActionDefinition> Actions =>
+    [
+        .. WeaponActions.For(this),
+        .. this.SpellActions(),
+        .. this.sourced.SelectMany(s => s.Feature.AllActions.Select(a => this.Fill(a) with { Source = s.Source })),
+        .. this.Belongings.SelectMany(i => i.Triggers.Prepend(i.Action).OfType<ActionDefinition>().Select(a => this.Fill(a) with { Source = i.Name, ItemId = i.Id })),
+        .. this.OwnActions,
+    ];
+
+    // Everything that waits for its moment, also what others have laid on the hero.
+    public IReadOnlyList<ActionDefinition> Triggers =>
+    [
+        .. this.Actions.Where(a => a.Trigger is not null),
+        .. this.Character.Effects.SelectMany(e => e.Triggers.Select(t => t with { Source = e.Name })),
+        .. this.Pack.Conditions.Where(c => this.Character.Conditions.Contains(c.Id)).SelectMany(c => c.Triggers.Select(t => t with { Source = c.Name })),
+    ];
+
+    // Made up at this table, for the hero or for something they carry.
+    private IEnumerable<ActionDefinition> OwnActions =>
+        this.Character.ExtraActions
+            .Concat(this.Character.Inventory.Where(this.IsInUse).SelectMany(i => i.Powers.Select(p => p with { Source = i.Name, ItemId = i.ItemId ?? i.Id })))
+            .Select(this.Fill)
+            .Select(a => a.Limit is { } limit ? a with { ResourceId = limit.Id } : a);
 
     private IReadOnlyList<int> SlotRow => this.Class is { } chosen && this.Character.Level <= chosen.SpellSlots.Count ? chosen.SpellSlots[this.Character.Level - 1] : [];
 
@@ -183,6 +206,8 @@ public sealed partial class CharacterSheet
 
     [GeneratedRegex(@"\d+")]
     private static partial Regex FirstNumber();
+
+    private static string Number(int value) => Math.Max(0, value).ToString(CultureInfo.InvariantCulture);
 
     private static string DiceText(string dice) => dice.Length == 0 ? "0" : dice;
 
@@ -236,19 +261,19 @@ public sealed partial class CharacterSheet
         return scores;
     }
 
-    private List<RuleFeature> CollectFeatures()
+    private List<(RuleFeature Feature, string Source)> CollectFeatures()
     {
         var level = this.Character.Level;
-        List<RuleFeature> features =
+        List<(RuleFeature Feature, string Source)> features =
         [
-            .. this.Species?.Features ?? [],
-            .. (this.Class?.Features ?? []).Where(f => f.Level <= level).OrderBy(f => f.Level),
-            .. (this.Subclass?.Features ?? []).Where(f => f.Level <= level).OrderBy(f => f.Level),
-            .. this.Background?.Features ?? [],
-            .. this.Pack.Feats.Where(f => this.Character.FeatIds.Contains(f.Id)).Select(f => new RuleFeature { Id = f.Id, Name = f.Name, Text = f.Text }),
-            .. this.Pack.Powers.Where(p => this.Character.PowerIds.Contains(p.Id)).Select(p => new RuleFeature { Id = p.Id, Name = p.Name, Text = p.Text }),
+            .. (this.Species?.Features ?? []).Select(f => (f, this.Species!.Name)),
+            .. (this.Class?.Features ?? []).Where(f => f.Level <= level).OrderBy(f => f.Level).Select(f => (f, this.Class!.Name)),
+            .. (this.Subclass?.Features ?? []).Where(f => f.Level <= level).OrderBy(f => f.Level).Select(f => (f, this.Subclass!.Name)),
+            .. (this.Background?.Features ?? []).Select(f => (f, this.Background!.Name)),
+            .. this.Pack.Feats.Where(f => this.Character.FeatIds.Contains(f.Id)).Select(f => (new RuleFeature { Id = f.Id, Name = f.Name, Text = f.Text, Action = f.Action, Triggers = f.Triggers, Effect = f.Effect, Resource = f.Resource }, "Feat")),
+            .. this.Pack.Powers.Where(p => this.Character.PowerIds.Contains(p.Id)).Select(p => (new RuleFeature { Id = p.Id, Name = p.Name, Text = p.Text, Action = p.Action, Triggers = p.Triggers, Effect = p.Effect, Resource = p.Resource }, this.Pack.Term("power", "Power"))),
         ];
-        return [.. features.SelectMany(f => (f.Choice?.Options ?? []).Where(o => this.Character.ChoiceIds.Contains(o.Id)).Prepend(f)).DistinctBy(f => f.Id)];
+        return [.. features.SelectMany(s => (s.Feature.Choice?.Options ?? []).Where(o => this.Character.ChoiceIds.Contains(o.Id)).Prepend(s.Feature).Select(f => (f, s.Source))).DistinctBy(s => s.f.Id)];
     }
 
     private IEnumerable<ActionDefinition> SpellActions() => this.Character.SpellIds.Concat(this.GrantedSpells.Select(s => s.Id)).Distinct()
@@ -260,7 +285,7 @@ public sealed partial class CharacterSheet
 
     private ActionDefinition SpellAction(Spell spell)
     {
-        var action = this.Fill(spell.Action with { Id = $"spell-{spell.Id}", Name = spell.Name, Text = spell.Text, SpellLevel = spell.Level, IsSpell = true, NeedsConcentration = spell.NeedsConcentration });
+        var action = this.Fill(spell.Action with { Id = $"spell-{spell.Id}", Name = spell.Name, Text = spell.Text, SpellLevel = spell.Level, IsSpell = true, NeedsConcentration = spell.NeedsConcentration, Source = "Spell" });
         var modifier = this.SpellAttack - this.Proficiency;
         var strengthened = this.FeatureEffects.SelectMany(e => e.AddsSpellAbilityTo).ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (action.Damage.FirstOrDefault(d => strengthened.Contains(spell.Id) || strengthened.Contains(d.Type)) is { } stronger)
@@ -292,25 +317,43 @@ public sealed partial class CharacterSheet
 
     private int DifficultyOf(SaveRequirement save) => save.DcFrom is { } ability ? 8 + this.Proficiency + this.Abilities.Modifier(ability) : this.SpellSaveDc;
 
-    private string? Filled(string? dice) => dice?
-        .Replace("level", this.Character.Level.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal)
-        .Replace("modifier", Math.Max(0, this.SpellAttack - this.Proficiency).ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+    private string? Filled(string? dice)
+    {
+        if (dice is null)
+        {
+            return null;
+        }
 
-    private IReadOnlyList<DamagePart> DamageOf(ActionDefinition action) => action.DamageByLevel.Count == 0
-        ? action.Damage
-        : [.. action.Damage.Select((d, i) => i == 0 ? d with { Dice = action.DamageByLevel[Math.Clamp(this.Character.Level, 1, action.DamageByLevel.Count) - 1] } : d)];
+        var filled = dice
+            .Replace("half-proficiency-up", Number((this.Proficiency + 1) / 2), StringComparison.Ordinal)
+            .Replace("half-proficiency", Number(this.Proficiency / 2), StringComparison.Ordinal)
+            .Replace("proficiency", Number(this.Proficiency), StringComparison.Ordinal)
+            .Replace("level", Number(this.Character.Level), StringComparison.Ordinal)
+            .Replace("modifier", Number(this.SpellAttack - this.Proficiency), StringComparison.Ordinal);
+        return Enum.GetValues<Ability>().Aggregate(filled, (text, ability) => text.Replace(ability.ToString(), Number(this.Abilities.Modifier(ability)), StringComparison.OrdinalIgnoreCase));
+    }
+
+    private bool IsInUse(InventoryItem carried) => carried.Quantity > 0 && (carried.IsEquipped || this.Pack.FindItem(carried.ItemId) is null or { Armor: null, Weapon: null });
+
+    private IReadOnlyList<DamagePart> DamageOf(ActionDefinition action) =>
+        [.. action.Damage.Select((d, i) => d with { Dice = this.Filled(i == 0 && action.DamageByLevel.Count > 0 ? action.DamageByLevel[Math.Clamp(this.Character.Level, 1, action.DamageByLevel.Count) - 1] : d.Dice)! })];
+
+    private int AttackOf(ActionDefinition action) => action.AttackAbility is { } ability ? this.Abilities.Modifier(ability) : this.SpellAttack;
+
+    private string? BonusOf(RollChange change) => change.BonusByLevel.Count == 0 ? change.Bonus : change.BonusByLevel[Math.Clamp(this.Character.Level, 1, change.BonusByLevel.Count) - 1];
 
     private ActionDefinition Fill(ActionDefinition action)
     {
         var attacks = this.ByLevel(action.AttacksByLevel);
         var filled = action with
         {
-            AttackBonus = action.IsAttack ? action.AttackBonus ?? this.SpellAttack : action.AttackBonus,
+            AttackBonus = action.IsAttack ? action.AttackBonus ?? this.AttackOf(action) : action.AttackBonus,
             Save = action.Save is { Dc: null } save ? save with { Dc = this.DifficultyOf(save) } : action.Save,
             Damage = this.DamageOf(action),
             Healing = this.Filled(action.Healing),
             TemporaryHitPoints = this.Filled(action.TemporaryHitPoints),
-            Effect = action.Effect is { MeleeDamageByLevel.Count: > 0 } effect ? effect with { MeleeDamage = this.ByLevel(effect.MeleeDamageByLevel), MeleeDamageByLevel = [] } : action.Effect,
+            Effect = action.Effect is { Triggers.Count: > 0 } effect ? effect with { Triggers = [.. effect.Triggers.Select(this.Fill)] } : action.Effect,
+            Change = action.Change is { } change ? change with { Bonus = this.Filled(this.BonusOf(change)), BonusByLevel = [], ReducesDamage = this.Filled(change.ReducesDamage) } : null,
             AttacksByLevel = attacks > 0 ? [attacks] : [],
             MaxTargets = attacks > 0 ? Math.Min(attacks, action.MaxTargets) : action.MaxTargets,
         };

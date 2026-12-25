@@ -229,8 +229,7 @@ public sealed class PlayerViewTests
         this.table.Dm(new UseAction(battle.Id, "goblin", "scimitar", ["hero-ben"]));
 
         var pending = Assert.Single(((Battle)this.table.ViewOf(TestTable.BenMember)[battle.Id]).Pending);
-        Assert.Null(pending.AttackRoll);
-        Assert.DoesNotContain("18", pending.Question, StringComparison.Ordinal);
+        Assert.Null(pending.About!.Roll);
     }
 
     [Fact]

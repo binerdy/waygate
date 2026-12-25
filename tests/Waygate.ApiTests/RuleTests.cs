@@ -304,7 +304,7 @@ public sealed class RuleTests
             {
                 Assert.All(part.Effect?.Spells ?? [], s => Assert.NotNull(pack.FindSpell(s)));
                 Assert.All(part.Effect?.Skills ?? [], s => Assert.NotNull(pack.FindSkill(s)));
-                Assert.All(new[] { part.Action?.ResourceId, part.Effect?.StaysUpWith, part.Effect?.RecoversSlotsWith }.OfType<string>(), id => Assert.Contains(f.Resources, r => r.Id == id));
+                Assert.All(part.AllActions.Select(a => a.ResourceId).Append(part.Effect?.RecoversSlotsWith).OfType<string>(), id => Assert.Contains(f.Resources, r => r.Id == id));
                 Assert.All(part.Action?.Conditions ?? [], c => Assert.Contains(c, known));
             }
         });

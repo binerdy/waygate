@@ -194,19 +194,8 @@ internal static class BattleCommands
     {
         var battle = context.Require<Battle>(answer.BattleId);
         var pending = battle.Pending.FirstOrDefault(p => p.Id == answer.ReactionId) ?? throw new RuleException("This reaction is no longer possible.");
-        var reactor = RequireControl(context, battle, pending.ReactorId);
-        var action = reactor.Actions.FirstOrDefault(a => a.Id == answer.ActionId);
-        if (action is not null)
-        {
-            Expenses.Require(context, reactor.CharacterId, action, action.SpellLevel);
-        }
-
-        Run(context, battle, turn => turn.Answer(answer.ReactionId, answer.ActionId));
-        if (action is not null)
-        {
-            Expenses.Spend(context, reactor.CharacterId, action, action.SpellLevel);
-        }
-
+        RequireControl(context, battle, pending.ReactorId);
+        Run(context, battle, turn => turn.Answer(answer.ReactionId, answer.ActionId, answer.SpellLevel));
         context.Label = "React";
     }
 
@@ -344,12 +333,12 @@ internal static class BattleCommands
         return seen.Exists(c => c.Side == Side.Foes) && seen.TrueForAll(c => c.Side != Side.Foes || c.IsDown || c.IsDead) ? 1 : 0;
     }
 
-    private static void Run(CommandContext context, Battle battle, Action<BattleTurn> play) => Store(context, battle, Play(context, battle, play));
+    private static void Run(CommandContext context, Battle battle, Action<BattleTurn> play) => Store(context, Play(context, battle, play));
 
     private static Battle Play(CommandContext context, Battle battle, Action<BattleTurn> play)
     {
         var map = context.Find<GameMap>(battle.MapId);
-        var turn = new BattleTurn(new Fog(map).Shroud(battle), map, context.Dice) { SkinOf = c => context.SkinFor(c.CharacterId), IsForPlayer = !context.Actor.IsDungeonMaster, RollsOwnSaves = c => context.Find<Character>(c.CharacterId)?.MemberId is not null };
+        var turn = new BattleTurn(new Fog(map).Shroud(battle), map, context.Dice) { SkinOf = c => context.SkinFor(c.CharacterId), IsForPlayer = !context.Actor.IsDungeonMaster, RollsOwnSaves = c => context.Find<Character>(c.CharacterId)?.MemberId is not null, Purse = new CharacterPurse(context), Conditions = [.. context.Pack.Conditions.Where(c => c.Triggers.Count > 0)] };
         play(turn);
         var (isForEveryone, characterIds) = AudienceOf(context, battle);
         foreach (var signal in turn.Signals)
@@ -379,7 +368,7 @@ internal static class BattleCommands
         return scene.CharacterIds.Count == 0 ? new Audience(true, heroes) : new Audience(false, scene.CharacterIds);
     }
 
-    private static void Store(CommandContext context, Battle before, Battle battle)
+    private static void Store(CommandContext context, Battle battle)
     {
         foreach (var token in battle.Combatants)
         {
@@ -389,11 +378,6 @@ internal static class BattleCommands
             }
 
             var changed = character with { HitPoints = token.HitPoints, TemporaryHitPoints = token.TemporaryHitPoints, Conditions = token.Conditions, Effects = token.Effects };
-            if (before.Find(token.Id)?.Talents.StaysUpWith is { } used && token.Talents.StaysUpWith is null)
-            {
-                changed = changed.WithUsed(used, 1);
-            }
-
             if (changed != character)
             {
                 context.Put(changed);

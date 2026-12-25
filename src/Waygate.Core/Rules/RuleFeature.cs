@@ -1,4 +1,6 @@
-﻿namespace Waygate.Core.Rules;
+﻿using System.Text.Json.Serialization;
+
+namespace Waygate.Core.Rules;
 
 public sealed record RuleFeature
 {
@@ -11,6 +13,12 @@ public sealed record RuleFeature
     public string Text { get; init; } = string.Empty;
 
     public ActionDefinition? Action { get; init; }
+
+    // What comes into play by itself or is offered when its moment comes.
+    public IReadOnlyList<ActionDefinition> Triggers { get; init; } = [];
+
+    [JsonIgnore]
+    public IEnumerable<ActionDefinition> AllActions => this.Action is null ? this.Triggers : this.Triggers.Prepend(this.Action);
 
     public FeatureChoice? Choice { get; init; }
 

@@ -96,7 +96,7 @@ internal static class CharacterCommands
         var notes = view.Restore([.. known.Inventory.Select(i => i.Notes)], [.. edited.Inventory.Select(i => i.Notes)]);
         var written = known with
         {
-            Inventory = [.. edited.Inventory.Select((item, i) => item with { Name = names[i], Notes = notes[i] })],
+            Inventory = [.. edited.Inventory.Select((item, i) => item with { Name = names[i], Notes = notes[i], Powers = known.Inventory.FirstOrDefault(k => k.Id == item.Id)?.Powers ?? [] })],
             Gold = edited.Gold,
             PortraitId = edited.PortraitId,
             Appearance = view.Restore(known.Appearance, edited.Appearance),

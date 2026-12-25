@@ -27,7 +27,22 @@
     "id": "frightened",
     "name": "Frightened",
     "category": "Condition",
-    "text": "Has disadvantage on ability checks and attack rolls while the source of its fear is in sight, and cannot willingly move closer to that source."
+    "text": "Has disadvantage on ability checks and attack rolls while the source of its fear is in sight, and cannot willingly move closer to that source.",
+    "triggers": [
+      {
+        "id": "frightened-check",
+        "name": "Frightened",
+        "cost": "Free",
+        "automation": "Full",
+        "trigger": {
+          "when": "Check",
+          "isAutomatic": true
+        },
+        "change": {
+          "mode": "Disadvantage"
+        }
+      }
+    ]
   },
   {
     "id": "grappled",
@@ -69,7 +84,22 @@
     "id": "poisoned",
     "name": "Poisoned",
     "category": "Condition",
-    "text": "Has disadvantage on attack rolls and ability checks."
+    "text": "Has disadvantage on attack rolls and ability checks.",
+    "triggers": [
+      {
+        "id": "poisoned-check",
+        "name": "Poisoned",
+        "cost": "Free",
+        "automation": "Full",
+        "trigger": {
+          "when": "Check",
+          "isAutomatic": true
+        },
+        "change": {
+          "mode": "Disadvantage"
+        }
+      }
+    ]
   },
   {
     "id": "prone",

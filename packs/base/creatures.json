@@ -136,7 +136,23 @@
         "id": "cultist-dark-devotion",
         "name": "Dark Devotion",
         "level": 1,
-        "text": "Advantage on saving throws against being charmed or frightened."
+        "text": "Advantage on saving throws against being charmed or frightened.",
+        "triggers": [
+          {
+            "id": "dark-devotion",
+            "name": "Dark Devotion",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "SavingThrow",
+              "isAutomatic": true,
+              "against": ["charmed", "frightened"]
+            },
+            "change": {
+              "mode": "Advantage"
+            }
+          }
+        ]
       }
     ],
     "actions": [
@@ -257,7 +273,23 @@
         "id": "kobold-pack-tactics",
         "name": "Pack Tactics",
         "level": 1,
-        "text": "Advantage on attack rolls against a creature if an ally that is not incapacitated is within 5 feet of it."
+        "text": "Advantage on attack rolls against a creature if an ally that is not incapacitated is within 5 feet of it.",
+        "triggers": [
+          {
+            "id": "pack-tactics",
+            "name": "Pack Tactics",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "Attacks",
+              "isAutomatic": true,
+              "needsAllyAtFoe": true
+            },
+            "change": {
+              "mode": "Advantage"
+            }
+          }
+        ]
       }
     ],
     "actions": [
@@ -331,7 +363,23 @@
         "id": "giant-rat-pack-tactics",
         "name": "Pack Tactics",
         "level": 1,
-        "text": "Advantage on attack rolls against a creature if an ally that is not incapacitated is within 5 feet of it."
+        "text": "Advantage on attack rolls against a creature if an ally that is not incapacitated is within 5 feet of it.",
+        "triggers": [
+          {
+            "id": "pack-tactics",
+            "name": "Pack Tactics",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "Attacks",
+              "isAutomatic": true,
+              "needsAllyAtFoe": true
+            },
+            "change": {
+              "mode": "Advantage"
+            }
+          }
+        ]
       }
     ],
     "actions": [
@@ -683,7 +731,23 @@
         "id": "wolf-pack-tactics",
         "name": "Pack Tactics",
         "level": 1,
-        "text": "Advantage on attack rolls against a creature if an ally that is not incapacitated is within 5 feet of it."
+        "text": "Advantage on attack rolls against a creature if an ally that is not incapacitated is within 5 feet of it.",
+        "triggers": [
+          {
+            "id": "pack-tactics",
+            "name": "Pack Tactics",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "Attacks",
+              "isAutomatic": true,
+              "needsAllyAtFoe": true
+            },
+            "change": {
+              "mode": "Advantage"
+            }
+          }
+        ]
       }
     ],
     "actions": [
@@ -869,7 +933,28 @@
         "id": "hobgoblin-martial-advantage",
         "name": "Martial Advantage",
         "level": 1,
-        "text": "Once per turn, a weapon hit deals an extra 2d6 damage if an ally that is not incapacitated is within 5 feet of the target."
+        "text": "Once per turn, a weapon hit deals an extra 2d6 damage if an ally that is not incapacitated is within 5 feet of the target.",
+        "triggers": [
+          {
+            "id": "martial-advantage",
+            "name": "Martial Advantage",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "AttackHits",
+              "isAutomatic": true,
+              "kinds": ["Weapon"],
+              "isOncePerTurn": true,
+              "needsAllyAtFoe": true
+            },
+            "damage": [
+              {
+                "dice": "2d6",
+                "type": ""
+              }
+            ]
+          }
+        ]
       }
     ],
     "actions": [
@@ -1016,7 +1101,23 @@
         "id": "thug-pack-tactics",
         "name": "Pack Tactics",
         "level": 1,
-        "text": "Advantage on attack rolls against a creature if an ally that is not incapacitated is within 5 feet of it."
+        "text": "Advantage on attack rolls against a creature if an ally that is not incapacitated is within 5 feet of it.",
+        "triggers": [
+          {
+            "id": "pack-tactics",
+            "name": "Pack Tactics",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "Attacks",
+              "isAutomatic": true,
+              "needsAllyAtFoe": true
+            },
+            "change": {
+              "mode": "Advantage"
+            }
+          }
+        ]
       },
       {
         "id": "thug-multiattack",
@@ -1332,7 +1433,23 @@
         "id": "dire-wolf-pack-tactics",
         "name": "Pack Tactics",
         "level": 1,
-        "text": "Advantage on attack rolls against a creature if an ally that is not incapacitated is within 5 feet of it."
+        "text": "Advantage on attack rolls against a creature if an ally that is not incapacitated is within 5 feet of it.",
+        "triggers": [
+          {
+            "id": "pack-tactics",
+            "name": "Pack Tactics",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "Attacks",
+              "isAutomatic": true,
+              "needsAllyAtFoe": true
+            },
+            "change": {
+              "mode": "Advantage"
+            }
+          }
+        ]
       }
     ],
     "actions": [
@@ -1652,7 +1769,23 @@
         "id": "dryad-magic-resistance",
         "name": "Magic Resistance",
         "level": 1,
-        "text": "Advantage on saving throws against spells and other magical effects."
+        "text": "Advantage on saving throws against spells and other magical effects.",
+        "triggers": [
+          {
+            "id": "magic-resistance",
+            "name": "Magic Resistance",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "SavingThrow",
+              "isAutomatic": true,
+              "kinds": ["Spell"]
+            },
+            "change": {
+              "mode": "Advantage"
+            }
+          }
+        ]
       },
       {
         "id": "dryad-speak-with-beasts-and-plants",
@@ -2045,7 +2178,23 @@
         "id": "mimic-grappler",
         "name": "Grappler",
         "level": 1,
-        "text": "Advantage on attack rolls against a creature it has grappled."
+        "text": "Advantage on attack rolls against a creature it has grappled.",
+        "triggers": [
+          {
+            "id": "grappler-hold",
+            "name": "Grappler",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "Attacks",
+              "isAutomatic": true,
+              "foeHas": ["grappled"]
+            },
+            "change": {
+              "mode": "Advantage"
+            }
+          }
+        ]
       }
     ],
     "actions": [
@@ -2761,7 +2910,23 @@
         "id": "knight-brave",
         "name": "Brave",
         "level": 1,
-        "text": "Advantage on saving throws against being frightened."
+        "text": "Advantage on saving throws against being frightened.",
+        "triggers": [
+          {
+            "id": "brave",
+            "name": "Brave",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "SavingThrow",
+              "isAutomatic": true,
+              "against": ["frightened"]
+            },
+            "change": {
+              "mode": "Advantage"
+            }
+          }
+        ]
       },
       {
         "id": "knight-multiattack",
@@ -2864,7 +3029,23 @@
         "id": "hell-hound-pack-tactics",
         "name": "Pack Tactics",
         "level": 1,
-        "text": "Advantage on attack rolls against a creature if an ally that is not incapacitated is within 5 feet of it."
+        "text": "Advantage on attack rolls against a creature if an ally that is not incapacitated is within 5 feet of it.",
+        "triggers": [
+          {
+            "id": "pack-tactics",
+            "name": "Pack Tactics",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "Attacks",
+              "isAutomatic": true,
+              "needsAllyAtFoe": true
+            },
+            "change": {
+              "mode": "Advantage"
+            }
+          }
+        ]
       }
     ],
     "actions": [
@@ -3228,7 +3409,19 @@
         "id": "troll-regeneration",
         "name": "Regeneration",
         "level": 1,
-        "text": "Regains 10 hit points at the start of its turn, unless it took acid or fire damage since its last one. It dies only if it starts its turn with 0 hit points and does not regenerate."
+        "text": "Regains 10 hit points at the start of its turn, unless it took acid or fire damage since its last one. It dies only if it starts its turn with 0 hit points and does not regenerate.",
+        "triggers": [
+          {
+            "id": "regeneration",
+            "name": "Regeneration",
+            "text": "Unless it took acid or fire damage since its last turn.",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": "TurnStarts",
+            "healing": "10",
+            "isSelfOnly": true
+          }
+        ]
       },
       {
         "id": "troll-multiattack",
@@ -4150,13 +4343,50 @@
         "id": "assassin-evasion",
         "name": "Evasion",
         "level": 1,
-        "text": "When a Dexterity save would halve damage, it takes none on a success and half on a failure."
+        "text": "When a Dexterity save would halve damage, it takes none on a success and half on a failure.",
+        "triggers": [
+          {
+            "id": "evasion",
+            "name": "Evasion",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "SavingThrow",
+              "isAutomatic": true,
+              "abilities": ["Dexterity"]
+            },
+            "change": {
+              "avoidsDamage": true
+            }
+          }
+        ]
       },
       {
         "id": "assassin-sneak-attack",
         "name": "Sneak Attack",
         "level": 1,
-        "text": "Once per turn, an extra 4d6 damage when it hits with advantage, or when an ally that is not incapacitated is within 5 feet of the target and it does not have disadvantage."
+        "text": "Once per turn, an extra 4d6 damage when it hits with advantage, or when an ally that is not incapacitated is within 5 feet of the target and it does not have disadvantage.",
+        "triggers": [
+          {
+            "id": "sneak-attack",
+            "name": "Sneak Attack",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "AttackHits",
+              "isAutomatic": true,
+              "kinds": ["Weapon"],
+              "isOncePerTurn": true,
+              "needsOpening": true
+            },
+            "damage": [
+              {
+                "dice": "4d6",
+                "type": ""
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "assassin-multiattack",

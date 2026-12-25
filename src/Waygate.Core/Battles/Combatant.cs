@@ -71,9 +71,15 @@ public sealed record Combatant
 
     public IReadOnlyList<RuleFeature> Traits { get; init; } = [];
 
-    public Talents Talents { get; init; } = new();
+    // The lowest result of the die that is a critical hit with a weapon.
+    public int CriticalFrom { get; init; } = 20;
+
+    // Ids and categories of what is worn, held or carried.
+    public IReadOnlyList<string> Gear { get; init; } = [];
 
     public IReadOnlyDictionary<string, int> Skills { get; init; } = new Dictionary<string, int>();
+
+    public IReadOnlyList<string> TrainedSkills { get; init; } = [];
 
     public int PassivePerception { get; init; } = 10;
 
@@ -84,8 +90,8 @@ public sealed record Combatant
 
     public string? HelpedById { get; init; }
 
-    // Round and turn of the last sneak attack: it works once in every turn, also in somebody else's.
-    public string LastSneakAttack { get; init; } = string.Empty;
+    // Round and turn in which something last came into play: once per turn means every turn, also somebody else's.
+    public IReadOnlyDictionary<string, string> LastUsed { get; init; } = new Dictionary<string, string>();
 
     public TurnResources Turn { get; init; } = new();
 

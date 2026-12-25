@@ -6,6 +6,8 @@ namespace Waygate.Core.Battles;
 
 public static class ActionMenu
 {
+    private const string OfferedLater = "offered when it applies";
+
     private static readonly string[] Helpless = ["incapacitated", "paralyzed", "petrified", "stunned", "unconscious"];
 
     public static bool CanAct(Combatant combatant)
@@ -23,7 +25,7 @@ public static class ActionMenu
         return
         [
             .. combatant.Actions.Concat(BasicActions.Standard)
-                .Where(a => BasicActions.IsOffered(a, combatant) && !a.IsForRests)
+                .Where(a => BasicActions.IsOffered(a, combatant) && !a.IsForRests && (a.Trigger is null || a.Cost == ActionCost.Reaction))
                 .Select(a => Describe(battle, board, combatant, a))
                 .Where(o => o.Action.Id != BasicActions.Stabilize || o.TargetIds.Count > 0)
                 .Select(o => o.IsAvailable && sheet is not null && Exhausted(sheet, o.Action) is { } reason ? o with { IsAvailable = false, Reason = reason } : o),
@@ -37,6 +39,11 @@ public static class ActionMenu
         if (action is { IsSpell: true, SpellLevel: > 0 } && !sheet.Slots.Any(s => s.Level >= action.SpellLevel && s.Left > 0))
         {
             return "no spell slot left";
+        }
+
+        if (action is { UsesUpItem: true, ItemId: { } itemId } && sheet.Character.Inventory.All(i => !i.Is(itemId) || i.Quantity <= 0))
+        {
+            return "nothing left of it";
         }
 
         return action.ResourceId is { } id && sheet.Resources.FirstOrDefault(r => r.Id == id) is { } resource && resource.Left < action.ResourceCost ? "used up until you rest" : null;
@@ -62,6 +69,11 @@ public static class ActionMenu
             return "works while you rest";
         }
 
+        if (action.Trigger is not null && action.Cost != ActionCost.Reaction)
+        {
+            return OfferedLater;
+        }
+
         if (action.GrantsAction && combatant.Turn.HasAction)
         {
             return "use your action first";
@@ -78,7 +90,7 @@ public static class ActionMenu
             ActionCost.Action when !combatant.Turn.HasAction => "action already used",
             ActionCost.BonusAction when !combatant.Turn.HasBonusAction => "bonus action already used",
             ActionCost.Reaction when !combatant.HasReaction => "reaction already used",
-            ActionCost.Reaction when action.Trigger != ReactionTrigger.None => "offered when it applies",
+            ActionCost.Reaction when action.Trigger is not null => OfferedLater,
             _ => null,
         };
     }
@@ -105,7 +117,7 @@ public static class ActionMenu
 
     private static bool IsFor(ActionDefinition action, Combatant user, Combatant target) => action.Id switch
     {
-        BasicActions.Help => target.Id != user.Id && !target.IsDown,
+        _ when action.IsForOthers && (target.Id == user.Id || target.IsDown) => false,
         _ when action.Stabilizes => target is { IsDown: true, IsStable: false },
         BasicActions.Stabilize => target is { IsDown: true, IsStable: false },
         _ => true,

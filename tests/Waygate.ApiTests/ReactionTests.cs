@@ -83,6 +83,17 @@ public sealed class ReactionTests
         this.table.Refused(TestTable.AnnaMember, new UseAction(battle.Id, "hero-anna", "riposte", ["goblin"]));
     }
 
+    [Fact]
+    public void AReactionSavedByAnOlderVersionIsLetGo()
+    {
+        var battle = this.AnnaWalksAway();
+        this.table.Dm(new PutDocument(battle with { Suspended = null, Pending = [battle.Pending[0] with { About = null }] }));
+
+        this.table.Dm(new AnswerReaction(battle.Id, battle.Pending[0].Id, battle.Pending[0].ActionIds[0]));
+
+        Assert.Empty(this.table.Battle(battle.Id).Pending);
+    }
+
     private Battle AnnaWalksAway()
     {
         var battle = this.table.StartBattle();

@@ -660,28 +660,60 @@
     "category": "Potion",
     "cost": "50 gp",
     "weight": 0.5,
-    "text": "Drinking it or giving it to someone takes an action. Restores 2d4+2 hit points."
+    "text": "Drinking it or giving it to someone takes an action. Restores 2d4+2 hit points.",
+    "action": {
+      "id": "use-potion-of-healing",
+      "name": "Potion of Healing",
+      "cost": "Action",
+      "automation": "Full",
+      "healing": "2d4+2",
+      "usesUpItem": true
+    }
   },
   {
     "id": "potion-of-greater-healing",
     "name": "Potion of Greater Healing",
     "category": "Potion",
     "weight": 0.5,
-    "text": "Drinking it or giving it to someone takes an action. Restores 4d4+4 hit points."
+    "text": "Drinking it or giving it to someone takes an action. Restores 4d4+4 hit points.",
+    "action": {
+      "id": "use-potion-of-greater-healing",
+      "name": "Potion of Greater Healing",
+      "cost": "Action",
+      "automation": "Full",
+      "healing": "4d4+4",
+      "usesUpItem": true
+    }
   },
   {
     "id": "potion-of-superior-healing",
     "name": "Potion of Superior Healing",
     "category": "Potion",
     "weight": 0.5,
-    "text": "Drinking it or giving it to someone takes an action. Restores 8d4+8 hit points."
+    "text": "Drinking it or giving it to someone takes an action. Restores 8d4+8 hit points.",
+    "action": {
+      "id": "use-potion-of-superior-healing",
+      "name": "Potion of Superior Healing",
+      "cost": "Action",
+      "automation": "Full",
+      "healing": "8d4+8",
+      "usesUpItem": true
+    }
   },
   {
     "id": "potion-of-supreme-healing",
     "name": "Potion of Supreme Healing",
     "category": "Potion",
     "weight": 0.5,
-    "text": "Drinking it or giving it to someone takes an action. Restores 10d4+20 hit points."
+    "text": "Drinking it or giving it to someone takes an action. Restores 10d4+20 hit points.",
+    "action": {
+      "id": "use-potion-of-supreme-healing",
+      "name": "Potion of Supreme Healing",
+      "cost": "Action",
+      "automation": "Full",
+      "healing": "10d4+20",
+      "usesUpItem": true
+    }
   },
   {
     "id": "arrows-20",
@@ -818,7 +850,24 @@
     "category": "Adventuring Gear",
     "cost": "50 gp",
     "weight": 1,
-    "text": "Thrown up to 20 feet as an improvised weapon. A hit deals 1d4 fire damage at the start of each of the target's turns until it uses an action to put out the flames with a DC 10 Dexterity check."
+    "text": "Thrown up to 20 feet as an improvised weapon. A hit deals 1d4 fire damage at the start of each of the target's turns until it uses an action to put out the flames with a DC 10 Dexterity check.",
+    "action": {
+      "id": "use-alchemists-fire-flask",
+      "name": "Alchemist's Fire (flask)",
+      "cost": "Action",
+      "automation": "Assisted",
+      "isAttack": true,
+      "attackAbility": "Dexterity",
+      "isRanged": true,
+      "rangeFeet": 20,
+      "damage": [
+        {
+          "dice": "1d4",
+          "type": "fire"
+        }
+      ],
+      "usesUpItem": true
+    }
   },
   {
     "id": "acid-vial",
@@ -826,7 +875,24 @@
     "category": "Adventuring Gear",
     "cost": "25 gp",
     "weight": 1,
-    "text": "Thrown up to 20 feet as an improvised weapon. A hit deals 2d6 acid damage."
+    "text": "Thrown up to 20 feet as an improvised weapon. A hit deals 2d6 acid damage.",
+    "action": {
+      "id": "use-acid-vial",
+      "name": "Acid (vial)",
+      "cost": "Action",
+      "automation": "Full",
+      "isAttack": true,
+      "attackAbility": "Dexterity",
+      "isRanged": true,
+      "rangeFeet": 20,
+      "damage": [
+        {
+          "dice": "2d6",
+          "type": "acid"
+        }
+      ],
+      "usesUpItem": true
+    }
   },
   {
     "id": "holy-water-flask",
@@ -834,14 +900,58 @@
     "category": "Adventuring Gear",
     "cost": "25 gp",
     "weight": 1,
-    "text": "Thrown up to 20 feet as an improvised weapon. A hit deals 2d6 radiant damage to a fiend or undead."
+    "text": "Thrown up to 20 feet as an improvised weapon. A hit deals 2d6 radiant damage to a fiend or undead.",
+    "action": {
+      "id": "use-holy-water-flask",
+      "name": "Holy Water (flask)",
+      "cost": "Action",
+      "automation": "Assisted",
+      "isAttack": true,
+      "attackAbility": "Dexterity",
+      "isRanged": true,
+      "rangeFeet": 20,
+      "damage": [
+        {
+          "dice": "2d6",
+          "type": "radiant"
+        }
+      ],
+      "usesUpItem": true
+    }
   },
   {
     "id": "antitoxin-vial",
     "name": "Antitoxin (vial)",
     "category": "Adventuring Gear",
     "cost": "50 gp",
-    "text": "Drinking it gives advantage on saving throws against poison for 1 hour. No benefit to undead or constructs."
+    "text": "Drinking it gives advantage on saving throws against poison for 1 hour. No benefit to undead or constructs.",
+    "action": {
+      "id": "use-antitoxin-vial",
+      "name": "Antitoxin (vial)",
+      "cost": "Action",
+      "automation": "Full",
+      "effect": {
+        "id": "antitoxin",
+        "name": "Antitoxin",
+        "triggers": [
+          {
+            "id": "antitoxin-save",
+            "name": "Antitoxin",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "SavingThrow",
+              "isAutomatic": true,
+              "against": ["poison", "poisoned"]
+            },
+            "change": {
+              "mode": "Advantage"
+            }
+          }
+        ]
+      },
+      "usesUpItem": true
+    }
   },
   {
     "id": "basic-poison-vial",
@@ -856,7 +966,15 @@
     "category": "Adventuring Gear",
     "cost": "5 gp",
     "weight": 3,
-    "text": "Ten uses. Use an action and one use to stabilize a creature at 0 hit points without a check."
+    "text": "Ten uses. Use an action and one use to stabilize a creature at 0 hit points without a check.",
+    "action": {
+      "id": "use-healers-kit",
+      "name": "Healer's kit",
+      "text": "One of ten uses. The bleeding stops without a check.",
+      "cost": "Action",
+      "automation": "Assisted",
+      "stabilizes": true
+    }
   },
   {
     "id": "hempen-rope-50-feet",
@@ -887,7 +1005,23 @@
     "category": "Adventuring Gear",
     "cost": "2 gp",
     "weight": 5,
-    "text": "Advantage on Strength checks where leverage helps."
+    "text": "Advantage on Strength checks where leverage helps.",
+    "triggers": [
+      {
+        "id": "crowbar-leverage",
+        "name": "Crowbar",
+        "text": "If leverage helps.",
+        "cost": "Free",
+        "automation": "Full",
+        "trigger": {
+          "when": "Check",
+          "abilities": ["Strength"]
+        },
+        "change": {
+          "mode": "Advantage"
+        }
+      }
+    ]
   },
   {
     "id": "hammer",
@@ -1020,7 +1154,23 @@
     "name": "Magnifying Glass",
     "category": "Adventuring Gear",
     "cost": "100 gp",
-    "text": "Advantage on checks to appraise or inspect something small or detailed."
+    "text": "Advantage on checks to appraise or inspect something small or detailed.",
+    "triggers": [
+      {
+        "id": "magnifying-glass-look",
+        "name": "Magnifying glass",
+        "text": "If it is small or detailed.",
+        "cost": "Free",
+        "automation": "Full",
+        "trigger": {
+          "when": "Check",
+          "skills": ["investigation"]
+        },
+        "change": {
+          "mode": "Advantage"
+        }
+      }
+    ]
   },
   {
     "id": "parchment-one-sheet",

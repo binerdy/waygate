@@ -38,9 +38,55 @@
           "effect": {
             "id": "rage",
             "name": "Rage",
-            "meleeDamageByLevel": [2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4],
             "resistances": ["bludgeoning", "piercing", "slashing"],
-            "saveAdvantages": ["Strength"],
+            "triggers": [
+              {
+                "id": "rage-damage",
+                "name": "Rage",
+                "cost": "Free",
+                "automation": "Full",
+                "trigger": {
+                  "when": "AttackHits",
+                  "isAutomatic": true,
+                  "kinds": ["Melee", "Weapon", "Strength"]
+                },
+                "damage": [
+                  {
+                    "dice": "2",
+                    "type": ""
+                  }
+                ],
+                "damageByLevel": ["2", "2", "2", "2", "2", "2", "2", "2", "3", "3", "3", "3", "3", "3", "3", "4", "4", "4", "4", "4"]
+              },
+              {
+                "id": "rage-save",
+                "name": "Rage",
+                "cost": "Free",
+                "automation": "Full",
+                "trigger": {
+                  "when": "SavingThrow",
+                  "isAutomatic": true,
+                  "abilities": ["Strength"]
+                },
+                "change": {
+                  "mode": "Advantage"
+                }
+              },
+              {
+                "id": "rage-check",
+                "name": "Rage",
+                "cost": "Free",
+                "automation": "Full",
+                "trigger": {
+                  "when": "Check",
+                  "isAutomatic": true,
+                  "abilities": ["Strength"]
+                },
+                "change": {
+                  "mode": "Advantage"
+                }
+              }
+            ],
             "endsWithBattle": true
           }
         }
@@ -67,8 +113,35 @@
           "effect": {
             "id": "reckless-attack",
             "name": "Reckless Attack",
-            "hasMeleeAdvantage": true,
-            "isExposed": true,
+            "triggers": [
+              {
+                "id": "reckless-attack-blow",
+                "name": "Reckless Attack",
+                "cost": "Free",
+                "automation": "Full",
+                "trigger": {
+                  "when": "Attacks",
+                  "isAutomatic": true,
+                  "kinds": ["Melee", "Weapon", "Strength"]
+                },
+                "change": {
+                  "mode": "Advantage"
+                }
+              },
+              {
+                "id": "reckless-attack-exposed",
+                "name": "Reckless Attack",
+                "cost": "Free",
+                "automation": "Full",
+                "trigger": {
+                  "when": "Attacked",
+                  "isAutomatic": true
+                },
+                "change": {
+                  "mode": "Advantage"
+                }
+              }
+            ],
             "endsNextTurn": true
           }
         }
@@ -78,9 +151,22 @@
         "name": "Danger Sense",
         "level": 2,
         "text": "Advantage on Dexterity saves against effects you can see, unless you are blinded, deafened or incapacitated.",
-        "effect": {
-          "saveAdvantages": ["Dexterity"]
-        }
+        "triggers": [
+          {
+            "id": "danger-sense",
+            "name": "Danger Sense",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "SavingThrow",
+              "isAutomatic": true,
+              "abilities": ["Dexterity"]
+            },
+            "change": {
+              "mode": "Advantage"
+            }
+          }
+        ]
       },
       {
         "id": "barbarian-primal-path",
@@ -126,9 +212,23 @@
         "name": "Brutal Critical",
         "level": 9,
         "text": "Roll one additional weapon damage die on a critical hit with a melee attack.",
-        "effect": {
-          "extraCriticalDice": 1
-        }
+        "triggers": [
+          {
+            "id": "barbarian-brutal-critical-die",
+            "name": "Brutal Critical",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "AttackHits",
+              "isAutomatic": true,
+              "kinds": ["Melee", "Weapon"],
+              "needsCritical": true
+            },
+            "change": {
+              "weaponDice": 1
+            }
+          }
+        ]
       },
       {
         "id": "barbarian-relentless-rage",
@@ -147,9 +247,23 @@
         "name": "Brutal Critical",
         "level": 13,
         "text": "Brutal Critical now adds two dice.",
-        "effect": {
-          "extraCriticalDice": 1
-        }
+        "triggers": [
+          {
+            "id": "barbarian-brutal-critical-13-die",
+            "name": "Brutal Critical",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "AttackHits",
+              "isAutomatic": true,
+              "kinds": ["Melee", "Weapon"],
+              "needsCritical": true
+            },
+            "change": {
+              "weaponDice": 1
+            }
+          }
+        ]
       },
       {
         "id": "barbarian-persistent-rage",
@@ -168,9 +282,23 @@
         "name": "Brutal Critical",
         "level": 17,
         "text": "Brutal Critical now adds three dice.",
-        "effect": {
-          "extraCriticalDice": 1
-        }
+        "triggers": [
+          {
+            "id": "barbarian-brutal-critical-17-die",
+            "name": "Brutal Critical",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "AttackHits",
+              "isAutomatic": true,
+              "kinds": ["Melee", "Weapon"],
+              "needsCritical": true
+            },
+            "change": {
+              "weaponDice": 1
+            }
+          }
+        ]
       },
       {
         "id": "barbarian-indomitable-might",
@@ -256,8 +384,15 @@
               "name": "Retaliation",
               "text": "Make one melee weapon attack against the creature within 5 feet that just damaged you.",
               "cost": "Reaction",
-              "automation": "Text",
-              "rangeFeet": 5
+              "automation": "Full",
+              "rangeFeet": 5,
+              "trigger": {
+                "when": "WhenDamaged",
+                "foeWithinFeet": 5
+              },
+              "change": {
+                "strikes": true
+              }
             }
           }
         ]
@@ -327,9 +462,115 @@
           "name": "Bardic Inspiration",
           "text": "Someone within 60 feet who can hear you gets your inspiration die for one check, attack roll or save within 10 minutes. Only one such die at a time.",
           "cost": "BonusAction",
-          "automation": "Text",
+          "automation": "Full",
           "rangeFeet": 60,
-          "resourceId": "bardic-inspiration"
+          "resourceId": "bardic-inspiration",
+          "isForOthers": true,
+          "effect": {
+            "id": "bardic-inspiration",
+            "name": "Bardic Inspiration",
+            "triggers": [
+              {
+                "id": "inspiration-check",
+                "name": "Bardic Inspiration",
+                "text": "Add the inspiration die to what you just rolled.",
+                "cost": "Free",
+                "automation": "Full",
+                "trigger": "CheckFails",
+                "change": {
+                  "bonusByLevel": [
+                    "1d6",
+                    "1d6",
+                    "1d6",
+                    "1d6",
+                    "1d8",
+                    "1d8",
+                    "1d8",
+                    "1d8",
+                    "1d8",
+                    "1d10",
+                    "1d10",
+                    "1d10",
+                    "1d10",
+                    "1d10",
+                    "1d12",
+                    "1d12",
+                    "1d12",
+                    "1d12",
+                    "1d12",
+                    "1d12"
+                  ]
+                },
+                "endsEffect": true
+              },
+              {
+                "id": "inspiration-attack",
+                "name": "Bardic Inspiration",
+                "text": "Add the inspiration die to what you just rolled.",
+                "cost": "Free",
+                "automation": "Full",
+                "trigger": "AttackMisses",
+                "change": {
+                  "bonusByLevel": [
+                    "1d6",
+                    "1d6",
+                    "1d6",
+                    "1d6",
+                    "1d8",
+                    "1d8",
+                    "1d8",
+                    "1d8",
+                    "1d8",
+                    "1d10",
+                    "1d10",
+                    "1d10",
+                    "1d10",
+                    "1d10",
+                    "1d12",
+                    "1d12",
+                    "1d12",
+                    "1d12",
+                    "1d12",
+                    "1d12"
+                  ]
+                },
+                "endsEffect": true
+              },
+              {
+                "id": "inspiration-save",
+                "name": "Bardic Inspiration",
+                "text": "Add the inspiration die to what you just rolled.",
+                "cost": "Free",
+                "automation": "Full",
+                "trigger": "SaveFails",
+                "change": {
+                  "bonusByLevel": [
+                    "1d6",
+                    "1d6",
+                    "1d6",
+                    "1d6",
+                    "1d8",
+                    "1d8",
+                    "1d8",
+                    "1d8",
+                    "1d8",
+                    "1d10",
+                    "1d10",
+                    "1d10",
+                    "1d10",
+                    "1d10",
+                    "1d12",
+                    "1d12",
+                    "1d12",
+                    "1d12",
+                    "1d12",
+                    "1d12"
+                  ]
+                },
+                "endsEffect": true
+              }
+            ]
+          }
         },
         "resource": {
           "id": "bardic-inspiration",
@@ -343,7 +584,23 @@
         "id": "bard-jack-of-all-trades",
         "name": "Jack of All Trades",
         "level": 2,
-        "text": "Add half your proficiency bonus, rounded down, to every ability check that does not already include it."
+        "text": "Add half your proficiency bonus, rounded down, to every ability check that does not already include it.",
+        "triggers": [
+          {
+            "id": "jack-of-all-trades",
+            "name": "Jack of All Trades",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "Check",
+              "isAutomatic": true,
+              "isTrained": false
+            },
+            "change": {
+              "bonus": "half-proficiency"
+            }
+          }
+        ]
       },
       {
         "id": "bard-song-of-rest",
@@ -531,10 +788,77 @@
               "name": "Cutting Words",
               "text": "Roll your inspiration die and subtract it from the attack roll, ability check or damage roll of a creature you can see within 60 feet.",
               "cost": "Reaction",
-              "automation": "Text",
+              "automation": "Assisted",
               "rangeFeet": 60,
-              "resourceId": "bardic-inspiration"
-            }
+              "resourceId": "bardic-inspiration",
+              "trigger": {
+                "when": "WhenHit",
+                "foeWithinFeet": 60
+              },
+              "change": {
+                "bonusByLevel": [
+                  "-1d6",
+                  "-1d6",
+                  "-1d6",
+                  "-1d6",
+                  "-1d8",
+                  "-1d8",
+                  "-1d8",
+                  "-1d8",
+                  "-1d8",
+                  "-1d10",
+                  "-1d10",
+                  "-1d10",
+                  "-1d10",
+                  "-1d10",
+                  "-1d12",
+                  "-1d12",
+                  "-1d12",
+                  "-1d12",
+                  "-1d12",
+                  "-1d12"
+                ]
+              }
+            },
+            "triggers": [
+              {
+                "id": "cutting-words-ally",
+                "name": "Cutting Words",
+                "text": "Subtract your inspiration die from the attack that hits your friend.",
+                "cost": "Reaction",
+                "automation": "Full",
+                "trigger": {
+                  "when": "AllyHit",
+                  "foeWithinFeet": 60
+                },
+                "rangeFeet": 60,
+                "resourceId": "bardic-inspiration",
+                "change": {
+                  "bonusByLevel": [
+                    "-1d6",
+                    "-1d6",
+                    "-1d6",
+                    "-1d6",
+                    "-1d8",
+                    "-1d8",
+                    "-1d8",
+                    "-1d8",
+                    "-1d8",
+                    "-1d10",
+                    "-1d10",
+                    "-1d10",
+                    "-1d10",
+                    "-1d10",
+                    "-1d12",
+                    "-1d12",
+                    "-1d12",
+                    "-1d12",
+                    "-1d12",
+                    "-1d12"
+                  ]
+                }
+              }
+            ]
           },
           {
             "id": "college-of-lore-additional-magical-secrets",
@@ -556,10 +880,35 @@
               "name": "Peerless Skill",
               "text": "Roll your inspiration die and add it to the ability check you are making.",
               "cost": "Free",
-              "automation": "Text",
+              "automation": "Full",
               "resourceId": "bardic-inspiration",
               "rangeFeet": 0,
-              "isSelfOnly": true
+              "isSelfOnly": true,
+              "trigger": "CheckFails",
+              "change": {
+                "bonusByLevel": [
+                  "1d6",
+                  "1d6",
+                  "1d6",
+                  "1d6",
+                  "1d8",
+                  "1d8",
+                  "1d8",
+                  "1d8",
+                  "1d8",
+                  "1d10",
+                  "1d10",
+                  "1d10",
+                  "1d10",
+                  "1d10",
+                  "1d12",
+                  "1d12",
+                  "1d12",
+                  "1d12",
+                  "1d12",
+                  "1d12"
+                ]
+              }
             }
           }
         ]
@@ -856,12 +1205,49 @@
             "name": "Divine Strike",
             "level": 8,
             "text": "Once on each of your turns, a weapon hit deals an extra 1d8 radiant damage.",
-            "effect": {
-              "weaponBonus": {
-                "dice": "1d8",
-                "type": "radiant"
+            "triggers": [
+              {
+                "id": "divine-strike",
+                "name": "Divine Strike",
+                "cost": "Free",
+                "automation": "Full",
+                "trigger": {
+                  "when": "AttackHits",
+                  "isAutomatic": true,
+                  "kinds": ["Weapon"],
+                  "isOncePerTurn": true,
+                  "isOnOwnTurn": true
+                },
+                "damage": [
+                  {
+                    "dice": "1d8",
+                    "type": "radiant"
+                  }
+                ],
+                "damageByLevel": [
+                  "1d8",
+                  "1d8",
+                  "1d8",
+                  "1d8",
+                  "1d8",
+                  "1d8",
+                  "1d8",
+                  "1d8",
+                  "1d8",
+                  "1d8",
+                  "1d8",
+                  "1d8",
+                  "1d8",
+                  "2d8",
+                  "2d8",
+                  "2d8",
+                  "2d8",
+                  "2d8",
+                  "2d8",
+                  "2d8"
+                ]
               }
-            }
+            ]
           },
           {
             "id": "life-domain-domain-spells-9",
@@ -876,13 +1262,7 @@
             "id": "life-domain-divine-strike-14",
             "name": "Divine Strike",
             "level": 14,
-            "text": "Divine Strike now deals an extra 2d8 radiant damage.",
-            "effect": {
-              "weaponBonus": {
-                "dice": "2d8",
-                "type": "radiant"
-              }
-            }
+            "text": "Divine Strike now deals an extra 2d8 radiant damage."
           },
           {
             "id": "life-domain-supreme-healing",
@@ -1272,7 +1652,25 @@
             {
               "id": "style-protection",
               "name": "Protection",
-              "text": "With a shield, use your reaction to give an attack against somebody within 5 feet of you disadvantage."
+              "text": "With a shield, use your reaction to give an attack against somebody within 5 feet of you disadvantage.",
+              "triggers": [
+                {
+                  "id": "protection",
+                  "name": "Protection",
+                  "text": "Hold your shield in between: the attack has disadvantage.",
+                  "cost": "Reaction",
+                  "automation": "Full",
+                  "trigger": {
+                    "when": "AllyAttacked",
+                    "allyWithinFeet": 5,
+                    "holding": "Shield"
+                  },
+                  "isSelfOnly": true,
+                  "change": {
+                    "mode": "Disadvantage"
+                  }
+                }
+              ]
             },
             {
               "id": "style-two-weapon-fighting",
@@ -1359,10 +1757,14 @@
           "name": "Indomitable",
           "text": "Reroll a saving throw you just failed; you must use the new roll.",
           "cost": "Free",
-          "automation": "Text",
+          "automation": "Full",
           "rangeFeet": 0,
           "isSelfOnly": true,
-          "resourceId": "indomitable"
+          "resourceId": "indomitable",
+          "trigger": "SaveFails",
+          "change": {
+            "rerolls": true
+          }
         }
       },
       {
@@ -1461,7 +1863,24 @@
             "id": "champion-remarkable-athlete",
             "name": "Remarkable Athlete",
             "level": 7,
-            "text": "Add half your proficiency bonus, rounded up, to Strength, Dexterity and Constitution checks that do not already include it. Your running long jump grows by a number of feet equal to your Strength modifier."
+            "text": "Add half your proficiency bonus, rounded up, to Strength, Dexterity and Constitution checks that do not already include it. Your running long jump grows by a number of feet equal to your Strength modifier.",
+            "triggers": [
+              {
+                "id": "remarkable-athlete",
+                "name": "Remarkable Athlete",
+                "cost": "Free",
+                "automation": "Full",
+                "trigger": {
+                  "when": "Check",
+                  "isAutomatic": true,
+                  "abilities": ["Strength", "Dexterity", "Constitution"],
+                  "isTrained": false
+                },
+                "change": {
+                  "bonus": "half-proficiency-up"
+                }
+              }
+            ]
           },
           {
             "id": "champion-additional-fighting-style",
@@ -1505,7 +1924,25 @@
                 {
                   "id": "style-protection",
                   "name": "Protection",
-                  "text": "With a shield, use your reaction to give an attack against somebody within 5 feet of you disadvantage."
+                  "text": "With a shield, use your reaction to give an attack against somebody within 5 feet of you disadvantage.",
+                  "triggers": [
+                    {
+                      "id": "protection",
+                      "name": "Protection",
+                      "text": "Hold your shield in between: the attack has disadvantage.",
+                      "cost": "Reaction",
+                      "automation": "Full",
+                      "trigger": {
+                        "when": "AllyAttacked",
+                        "allyWithinFeet": 5,
+                        "holding": "Shield"
+                      },
+                      "isSelfOnly": true,
+                      "change": {
+                        "mode": "Disadvantage"
+                      }
+                    }
+                  ]
                 },
                 {
                   "id": "style-two-weapon-fighting",
@@ -1531,7 +1968,22 @@
             "id": "champion-survivor",
             "name": "Survivor",
             "level": 18,
-            "text": "At the start of each of your turns, regain 5 + your Constitution modifier hit points if you have at least 1 and no more than half your maximum."
+            "text": "At the start of each of your turns, regain 5 + your Constitution modifier hit points if you have at least 1 and no more than half your maximum.",
+            "triggers": [
+              {
+                "id": "survivor",
+                "name": "Survivor",
+                "cost": "Free",
+                "automation": "Full",
+                "trigger": {
+                  "when": "TurnStarts",
+                  "isAutomatic": true,
+                  "needsLowHitPoints": true
+                },
+                "healing": "5+constitution",
+                "isSelfOnly": true
+              }
+            ]
           }
         ]
       }
@@ -1713,9 +2165,16 @@
           "name": "Deflect Missiles",
           "text": "Reduce the damage of the ranged weapon attack that hit you by 1d10 + Dexterity modifier + monk level. At 0 you catch the missile; throwing it back costs 1 ki point.",
           "cost": "Reaction",
-          "automation": "Text",
+          "automation": "Assisted",
           "rangeFeet": 0,
-          "isSelfOnly": true
+          "isSelfOnly": true,
+          "trigger": {
+            "when": "WhenHit",
+            "kinds": ["Ranged", "Weapon"]
+          },
+          "change": {
+            "reducesDamage": "1d10+dexterity+level"
+          }
         }
       },
       {
@@ -1755,13 +2214,17 @@
           "name": "Stunning Strike",
           "text": "Use it right after a melee hit. On a failed save the target is stunned until the end of your next turn.",
           "cost": "Free",
-          "automation": "Assisted",
+          "automation": "Full",
           "save": {
             "ability": "Constitution",
             "dcFrom": "Wisdom"
           },
           "conditions": ["stunned"],
-          "resourceId": "ki"
+          "resourceId": "ki",
+          "trigger": {
+            "when": "AttackHits",
+            "kinds": ["Melee", "Weapon"]
+          }
         }
       },
       {
@@ -1784,9 +2247,22 @@
         "name": "Evasion",
         "level": 7,
         "text": "When a Dexterity save would halve damage, you take none on a success and half on a failure.",
-        "effect": {
-          "evades": true
-        }
+        "triggers": [
+          {
+            "id": "evasion",
+            "name": "Evasion",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "SavingThrow",
+              "isAutomatic": true,
+              "abilities": ["Dexterity"]
+            },
+            "change": {
+              "avoidsDamage": true
+            }
+          }
+        ]
       },
       {
         "id": "monk-stillness-of-mind",
@@ -1856,10 +2332,14 @@
           "name": "Diamond Soul",
           "text": "Reroll a saving throw you just failed; you must use the new roll.",
           "cost": "Free",
-          "automation": "Text",
+          "automation": "Full",
           "resourceId": "ki",
           "rangeFeet": 0,
-          "isSelfOnly": true
+          "isSelfOnly": true,
+          "trigger": "SaveFails",
+          "change": {
+            "rerolls": true
+          }
         },
         "effect": {
           "saves": ["Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"]
@@ -1976,7 +2456,11 @@
                 "ability": "Dexterity",
                 "dcFrom": "Wisdom"
               },
-              "conditions": ["prone"]
+              "conditions": ["prone"],
+              "trigger": {
+                "when": "AttackHits",
+                "actionIds": ["monk-flurry-of-blows"]
+              }
             }
           },
           {
@@ -2190,7 +2674,25 @@
             {
               "id": "style-protection",
               "name": "Protection",
-              "text": "With a shield, use your reaction to give an attack against somebody within 5 feet of you disadvantage."
+              "text": "With a shield, use your reaction to give an attack against somebody within 5 feet of you disadvantage.",
+              "triggers": [
+                {
+                  "id": "protection",
+                  "name": "Protection",
+                  "text": "Hold your shield in between: the attack has disadvantage.",
+                  "cost": "Reaction",
+                  "automation": "Full",
+                  "trigger": {
+                    "when": "AllyAttacked",
+                    "allyWithinFeet": 5,
+                    "holding": "Shield"
+                  },
+                  "isSelfOnly": true,
+                  "change": {
+                    "mode": "Disadvantage"
+                  }
+                }
+              ]
             }
           ],
           "count": 1
@@ -2210,9 +2712,9 @@
         "action": {
           "id": "paladin-divine-smite",
           "name": "Divine Smite",
-          "text": "Use it right after a melee hit: 2d8 radiant damage, +1d8 per slot level above 1st, at most 5d8. Add 1d8 against undead and fiends; a critical hit doubles the dice.",
+          "text": "2d8 radiant damage, +1d8 per slot level above 1st, at most 5d8. Add 1d8 against undead and fiends; a critical hit doubles the dice.",
           "cost": "Free",
-          "automation": "Assisted",
+          "automation": "Full",
           "isSpell": true,
           "damage": [
             {
@@ -2221,7 +2723,11 @@
             }
           ],
           "spellLevel": 1,
-          "higherLevelDice": "1d8"
+          "higherLevelDice": "1d8",
+          "trigger": {
+            "when": "AttackHits",
+            "kinds": ["Melee", "Weapon"]
+          }
         }
       },
       {
@@ -2252,7 +2758,22 @@
         "id": "paladin-aura-of-protection",
         "name": "Aura of Protection",
         "level": 6,
-        "text": "While you are conscious, you and friendly creatures within 10 feet add your Charisma modifier, at least +1, to saving throws."
+        "text": "While you are conscious, you and friendly creatures within 10 feet add your Charisma modifier, at least +1, to saving throws.",
+        "triggers": [
+          {
+            "id": "aura-of-protection",
+            "name": "Aura of Protection",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "SavingThrow",
+              "isAutomatic": true
+            },
+            "change": {
+              "bonus": "charisma"
+            }
+          }
+        ]
       },
       {
         "id": "paladin-asi-8",
@@ -2274,12 +2795,25 @@
         "name": "Improved Divine Smite",
         "level": 11,
         "text": "Every hit with a melee weapon deals an extra 1d8 radiant damage, in addition to a Divine Smite.",
-        "effect": {
-          "weaponDamage": {
-            "dice": "1d8",
-            "type": "radiant"
+        "triggers": [
+          {
+            "id": "improved-divine-smite",
+            "name": "Improved Divine Smite",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "AttackHits",
+              "isAutomatic": true,
+              "kinds": ["Melee", "Weapon"]
+            },
+            "damage": [
+              {
+                "dice": "1d8",
+                "type": "radiant"
+              }
+            ]
           }
-        }
+        ]
       },
       {
         "id": "paladin-asi-12",
@@ -2538,13 +3072,60 @@
         "id": "ranger-favored-enemy",
         "name": "Favored Enemy",
         "level": 1,
-        "text": "Choose a creature type, or two humanoid races. Advantage on Wisdom (Survival) checks to track them and Intelligence checks to recall lore about them. You learn one of their languages."
+        "text": "Choose a creature type, or two humanoid races. Advantage on Wisdom (Survival) checks to track them and Intelligence checks to recall lore about them. You learn one of their languages.",
+        "triggers": [
+          {
+            "id": "favored-enemy-tracks",
+            "name": "Favored Enemy",
+            "text": "If you are tracking your favored enemy.",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "Check",
+              "skills": ["survival"]
+            },
+            "change": {
+              "mode": "Advantage"
+            }
+          },
+          {
+            "id": "favored-enemy-lore",
+            "name": "Favored Enemy",
+            "text": "If it is about your favored enemy.",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "Check",
+              "abilities": ["Intelligence"]
+            },
+            "change": {
+              "mode": "Advantage"
+            }
+          }
+        ]
       },
       {
         "id": "ranger-natural-explorer",
         "name": "Natural Explorer",
         "level": 1,
-        "text": "Choose a favored terrain. Your proficiency bonus is doubled on Intelligence and Wisdom checks about it with skills you are proficient in. When travelling there for an hour or more, difficult terrain does not slow your group, you cannot get lost except by magic, you stay alert while doing other tasks, move stealthily at normal pace when alone, find twice as much food and learn details when tracking."
+        "text": "Choose a favored terrain. Your proficiency bonus is doubled on Intelligence and Wisdom checks about it with skills you are proficient in. When travelling there for an hour or more, difficult terrain does not slow your group, you cannot get lost except by magic, you stay alert while doing other tasks, move stealthily at normal pace when alone, find twice as much food and learn details when tracking.",
+        "triggers": [
+          {
+            "id": "natural-explorer",
+            "name": "Natural Explorer",
+            "text": "If it is about your favored terrain.",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "Check",
+              "abilities": ["Intelligence", "Wisdom"],
+              "isTrained": true
+            },
+            "change": {
+              "bonus": "proficiency"
+            }
+          }
+        ]
       },
       {
         "id": "ranger-fighting-style",
@@ -2726,18 +3307,64 @@
                   "id": "hunter-colossus-slayer",
                   "name": "Colossus Slayer",
                   "text": "Once per turn, a weapon hit deals an extra 1d8 to a target that is already wounded.",
-                  "effect": {
-                    "weaponBonus": {
-                      "dice": "1d8",
-                      "type": ""
-                    },
-                    "isWeaponBonusForWounded": true
-                  }
+                  "triggers": [
+                    {
+                      "id": "colossus-slayer",
+                      "name": "Colossus Slayer",
+                      "cost": "Free",
+                      "automation": "Full",
+                      "trigger": {
+                        "when": "AttackHits",
+                        "isAutomatic": true,
+                        "kinds": ["Weapon"],
+                        "isOncePerTurn": true,
+                        "needsWoundedFoe": true
+                      },
+                      "damage": [
+                        {
+                          "dice": "1d8",
+                          "type": ""
+                        }
+                      ]
+                    }
+                  ]
                 },
                 {
                   "id": "hunter-giant-killer",
                   "name": "Giant Killer",
-                  "text": "When a Large or larger creature within 5 feet attacks you, use your reaction to attack it right after."
+                  "text": "When a Large or larger creature within 5 feet attacks you, use your reaction to attack it right after.",
+                  "triggers": [
+                    {
+                      "id": "giant-killer-hit",
+                      "name": "Giant Killer",
+                      "text": "Strike back at the large creature that just attacked you.",
+                      "cost": "Reaction",
+                      "automation": "Full",
+                      "trigger": {
+                        "when": "WhenDamaged",
+                        "foeWithinFeet": 5,
+                        "smallestFoe": 2
+                      },
+                      "change": {
+                        "strikes": true
+                      }
+                    },
+                    {
+                      "id": "giant-killer-missed",
+                      "name": "Giant Killer",
+                      "text": "Strike back at the large creature that just attacked you.",
+                      "cost": "Reaction",
+                      "automation": "Full",
+                      "trigger": {
+                        "when": "WhenMissed",
+                        "foeWithinFeet": 5,
+                        "smallestFoe": 2
+                      },
+                      "change": {
+                        "strikes": true
+                      }
+                    }
+                  ]
                 },
                 {
                   "id": "hunter-horde-breaker",
@@ -2768,9 +3395,22 @@
                   "id": "hunter-steel-will",
                   "name": "Steel Will",
                   "text": "Advantage on saving throws against being frightened.",
-                  "effect": {
-                    "advantageAgainst": ["frightened"]
-                  }
+                  "triggers": [
+                    {
+                      "id": "steel-will",
+                      "name": "Steel Will",
+                      "cost": "Free",
+                      "automation": "Full",
+                      "trigger": {
+                        "when": "SavingThrow",
+                        "isAutomatic": true,
+                        "against": ["frightened"]
+                      },
+                      "change": {
+                        "mode": "Advantage"
+                      }
+                    }
+                  ]
                 }
               ]
             }
@@ -2806,9 +3446,22 @@
                   "id": "hunter-evasion",
                   "name": "Evasion",
                   "text": "When a Dexterity save would halve damage, you take none on a success and half on a failure.",
-                  "effect": {
-                    "evades": true
-                  }
+                  "triggers": [
+                    {
+                      "id": "evasion",
+                      "name": "Evasion",
+                      "cost": "Free",
+                      "automation": "Full",
+                      "trigger": {
+                        "when": "SavingThrow",
+                        "isAutomatic": true,
+                        "abilities": ["Dexterity"]
+                      },
+                      "change": {
+                        "avoidsDamage": true
+                      }
+                    }
+                  ]
                 },
                 {
                   "id": "hunter-stand-against-the-tide",
@@ -2903,9 +3556,49 @@
         "name": "Sneak Attack",
         "level": 1,
         "text": "Once per turn, add 1d6 damage when you hit with a finesse or ranged weapon and have advantage, or when another enemy of the target is within 5 feet of it, is not incapacitated and you do not have disadvantage. The extra damage grows by 1d6 at every odd rogue level: 2d6 at 3rd, 3d6 at 5th, up to 10d6 at 19th.",
-        "effect": {
-          "sneakAttackDiceByLevel": [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10]
-        }
+        "triggers": [
+          {
+            "id": "sneak-attack",
+            "name": "Sneak Attack",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "AttackHits",
+              "isAutomatic": true,
+              "kinds": ["Weapon", "Precise"],
+              "isOncePerTurn": true,
+              "needsOpening": true
+            },
+            "damage": [
+              {
+                "dice": "1d6",
+                "type": ""
+              }
+            ],
+            "damageByLevel": [
+              "1d6",
+              "1d6",
+              "2d6",
+              "2d6",
+              "3d6",
+              "3d6",
+              "4d6",
+              "4d6",
+              "5d6",
+              "5d6",
+              "6d6",
+              "6d6",
+              "7d6",
+              "7d6",
+              "8d6",
+              "8d6",
+              "9d6",
+              "9d6",
+              "10d6",
+              "10d6"
+            ]
+          }
+        ]
       },
       {
         "id": "rogue-thieves-cant",
@@ -2962,9 +3655,22 @@
         "name": "Evasion",
         "level": 7,
         "text": "When a Dexterity save would halve damage, you take none on a success and half on a failure.",
-        "effect": {
-          "evades": true
-        }
+        "triggers": [
+          {
+            "id": "evasion",
+            "name": "Evasion",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "SavingThrow",
+              "isAutomatic": true,
+              "abilities": ["Dexterity"]
+            },
+            "change": {
+              "avoidsDamage": true
+            }
+          }
+        ]
       },
       {
         "id": "rogue-asi-8",
@@ -2982,7 +3688,23 @@
         "id": "rogue-reliable-talent",
         "name": "Reliable Talent",
         "level": 11,
-        "text": "On ability checks that include your proficiency bonus, treat a d20 roll of 9 or lower as a 10."
+        "text": "On ability checks that include your proficiency bonus, treat a d20 roll of 9 or lower as a 10.",
+        "triggers": [
+          {
+            "id": "reliable-talent",
+            "name": "Reliable Talent",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "Check",
+              "isAutomatic": true,
+              "isTrained": true
+            },
+            "change": {
+              "atLeast": 10
+            }
+          }
+        ]
       },
       {
         "id": "rogue-asi-12",
@@ -3033,11 +3755,30 @@
           "name": "Stroke of Luck",
           "text": "Turn a miss against a target in range into a hit, or treat a failed ability check's d20 as a 20.",
           "cost": "Free",
-          "automation": "Text",
+          "automation": "Full",
           "rangeFeet": 0,
           "isSelfOnly": true,
-          "resourceId": "stroke-of-luck"
-        }
+          "resourceId": "stroke-of-luck",
+          "trigger": "AttackMisses",
+          "change": {
+            "succeeds": true
+          }
+        },
+        "triggers": [
+          {
+            "id": "stroke-of-luck-check",
+            "name": "Stroke of Luck",
+            "text": "Treat the die as a 20.",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": "CheckFails",
+            "isSelfOnly": true,
+            "resourceId": "stroke-of-luck",
+            "change": {
+              "atLeast": 20
+            }
+          }
+        ]
       }
     ],
     "resources": [
@@ -3072,7 +3813,23 @@
             "id": "thief-supreme-sneak",
             "name": "Supreme Sneak",
             "level": 9,
-            "text": "Advantage on Dexterity (Stealth) checks if you move no more than half your speed this turn."
+            "text": "Advantage on Dexterity (Stealth) checks if you move no more than half your speed this turn.",
+            "triggers": [
+              {
+                "id": "supreme-sneak",
+                "name": "Supreme Sneak",
+                "text": "If you move no more than half your speed this turn.",
+                "cost": "Free",
+                "automation": "Full",
+                "trigger": {
+                  "when": "Check",
+                  "skills": ["stealth"]
+                },
+                "change": {
+                  "mode": "Advantage"
+                }
+              }
+            ]
           },
           {
             "id": "thief-use-magic-device",
@@ -4096,10 +4853,14 @@
               "name": "Dark One's Blessing",
               "text": "Use it when an enemy drops to 0 hit points by your hand: temporary hit points equal to your Charisma modifier + warlock level.",
               "cost": "Free",
-              "automation": "Assisted",
+              "automation": "Full",
               "temporaryHitPoints": "modifier+level",
               "rangeFeet": 0,
-              "isSelfOnly": true
+              "isSelfOnly": true,
+              "trigger": {
+                "when": "FoeFalls",
+                "isAutomatic": true
+              }
             }
           },
           {
@@ -4112,11 +4873,30 @@
               "name": "Dark One's Own Luck",
               "text": "Add 1d10 to the ability check or saving throw you just rolled.",
               "cost": "Free",
-              "automation": "Text",
+              "automation": "Full",
               "resourceId": "dark-ones-own-luck",
               "rangeFeet": 0,
-              "isSelfOnly": true
+              "isSelfOnly": true,
+              "trigger": "SaveFails",
+              "change": {
+                "bonus": "1d10"
+              }
             },
+            "triggers": [
+              {
+                "id": "dark-ones-own-luck-check",
+                "name": "Dark One's Own Luck",
+                "text": "Add 1d10 to the check you just rolled.",
+                "cost": "Free",
+                "automation": "Full",
+                "trigger": "CheckFails",
+                "isSelfOnly": true,
+                "resourceId": "dark-ones-own-luck",
+                "change": {
+                  "bonus": "1d10"
+                }
+              }
+            ],
             "resource": {
               "id": "dark-ones-own-luck",
               "name": "Dark One's Own Luck",

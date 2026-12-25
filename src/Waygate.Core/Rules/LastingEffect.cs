@@ -14,20 +14,9 @@ public sealed record LastingEffect
     // Added to attack rolls and saving throws, for example 1d4 or -1d4.
     public string? RollBonus { get; init; }
 
-    public int MeleeDamage { get; init; }
-
-    public IReadOnlyList<int> MeleeDamageByLevel { get; init; } = [];
-
-    // Added to every weapon hit.
-    public DamagePart? WeaponDamage { get; init; }
-
     public IReadOnlyList<string> Resistances { get; init; } = [];
 
-    public IReadOnlyList<Ability> SaveAdvantages { get; init; } = [];
-
-    public bool HasMeleeAdvantage { get; init; }
-
-    public bool IsExposed { get; init; }
+    public IReadOnlyList<ActionDefinition> Triggers { get; init; } = [];
 
     // Extra damage the one who caused it deals to the one who has it.
     public DamagePart? DamageFromSource { get; init; }

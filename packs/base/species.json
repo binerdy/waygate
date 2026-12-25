@@ -22,9 +22,24 @@
         "level": 1,
         "text": "Advantage on saving throws against poison and resistance to poison damage.",
         "effect": {
-          "advantageAgainst": ["poison", "poisoned"],
           "resistances": ["poison"]
-        }
+        },
+        "triggers": [
+          {
+            "id": "dwarven-resilience",
+            "name": "Dwarven Resilience",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "SavingThrow",
+              "isAutomatic": true,
+              "against": ["poison", "poisoned"]
+            },
+            "change": {
+              "mode": "Advantage"
+            }
+          }
+        ]
       },
       {
         "id": "hill-dwarf-dwarven-combat-training",
@@ -42,7 +57,39 @@
         "id": "hill-dwarf-stonecunning",
         "name": "Stonecunning",
         "level": 1,
-        "text": "On Intelligence (History) checks about the origin of stonework you count as proficient and add double your proficiency bonus."
+        "text": "On Intelligence (History) checks about the origin of stonework you count as proficient and add double your proficiency bonus.",
+        "triggers": [
+          {
+            "id": "stonecunning",
+            "name": "Stonecunning",
+            "text": "If it is about the origin of stonework.",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "Check",
+              "skills": ["history"],
+              "isTrained": true
+            },
+            "change": {
+              "bonus": "proficiency"
+            }
+          },
+          {
+            "id": "stonecunning-untrained",
+            "name": "Stonecunning",
+            "text": "If it is about the origin of stonework.",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "Check",
+              "skills": ["history"],
+              "isTrained": false
+            },
+            "change": {
+              "bonus": "proficiency+proficiency"
+            }
+          }
+        ]
       },
       {
         "id": "hill-dwarf-dwarven-toughness",
@@ -99,9 +146,24 @@
         "level": 1,
         "text": "Advantage on saving throws against being charmed, and magic cannot put you to sleep.",
         "effect": {
-          "advantageAgainst": ["charmed"],
           "conditionImmunities": ["unconscious"]
-        }
+        },
+        "triggers": [
+          {
+            "id": "fey-ancestry",
+            "name": "Fey Ancestry",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "SavingThrow",
+              "isAutomatic": true,
+              "against": ["charmed"]
+            },
+            "change": {
+              "mode": "Advantage"
+            }
+          }
+        ]
       },
       {
         "id": "high-elf-trance",
@@ -148,18 +210,44 @@
         "name": "Lucky",
         "level": 1,
         "text": "When you roll a 1 on the d20 for an attack roll, ability check or saving throw, reroll it and use the new roll.",
-        "effect": {
-          "rerollsOnes": true
-        }
+        "triggers": [
+          {
+            "id": "lucky",
+            "name": "Lucky",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "AnyRoll",
+              "isAutomatic": true,
+              "naturalUpTo": 1
+            },
+            "change": {
+              "rerolls": true
+            }
+          }
+        ]
       },
       {
         "id": "lightfoot-halfling-brave",
         "name": "Brave",
         "level": 1,
         "text": "Advantage on saving throws against being frightened.",
-        "effect": {
-          "advantageAgainst": ["frightened"]
-        }
+        "triggers": [
+          {
+            "id": "brave",
+            "name": "Brave",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "SavingThrow",
+              "isAutomatic": true,
+              "against": ["frightened"]
+            },
+            "change": {
+              "mode": "Advantage"
+            }
+          }
+        ]
       },
       {
         "id": "lightfoot-halfling-halfling-nimbleness",
@@ -813,15 +901,61 @@
         "name": "Gnome Cunning",
         "level": 1,
         "text": "Advantage on Intelligence, Wisdom and Charisma saving throws against magic.",
-        "effect": {
-          "spellSaveAdvantages": ["Intelligence", "Wisdom", "Charisma"]
-        }
+        "triggers": [
+          {
+            "id": "gnome-cunning",
+            "name": "Gnome Cunning",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "SavingThrow",
+              "isAutomatic": true,
+              "kinds": ["Spell"],
+              "abilities": ["Intelligence", "Wisdom", "Charisma"]
+            },
+            "change": {
+              "mode": "Advantage"
+            }
+          }
+        ]
       },
       {
         "id": "rock-gnome-artificers-lore",
         "name": "Artificer's Lore",
         "level": 1,
-        "text": "On Intelligence (History) checks about magic items, alchemical objects or technological devices, add twice your proficiency bonus instead of any bonus you normally use."
+        "text": "On Intelligence (History) checks about magic items, alchemical objects or technological devices, add twice your proficiency bonus instead of any bonus you normally use.",
+        "triggers": [
+          {
+            "id": "artificers-lore",
+            "name": "Artificer's Lore",
+            "text": "If it is about magic items, alchemy or technology.",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "Check",
+              "skills": ["history"],
+              "isTrained": true
+            },
+            "change": {
+              "bonus": "proficiency"
+            }
+          },
+          {
+            "id": "artificers-lore-untrained",
+            "name": "Artificer's Lore",
+            "text": "If it is about magic items, alchemy or technology.",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "Check",
+              "skills": ["history"],
+              "isTrained": false
+            },
+            "change": {
+              "bonus": "proficiency+proficiency"
+            }
+          }
+        ]
       },
       {
         "id": "rock-gnome-tinker",
@@ -861,9 +995,24 @@
         "level": 1,
         "text": "Advantage on saving throws against being charmed, and magic cannot put you to sleep.",
         "effect": {
-          "advantageAgainst": ["charmed"],
           "conditionImmunities": ["unconscious"]
-        }
+        },
+        "triggers": [
+          {
+            "id": "fey-ancestry",
+            "name": "Fey Ancestry",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "SavingThrow",
+              "isAutomatic": true,
+              "against": ["charmed"]
+            },
+            "change": {
+              "mode": "Advantage"
+            }
+          }
+        ]
       },
       {
         "id": "half-elf-skill-versatility",
@@ -919,9 +1068,22 @@
         "name": "Relentless Endurance",
         "level": 1,
         "text": "Once per long rest, when you drop to 0 hit points but are not killed outright, you drop to 1 hit point instead.",
-        "effect": {
-          "staysUpWith": "relentless-endurance"
-        },
+        "triggers": [
+          {
+            "id": "relentless-endurance-stand",
+            "name": "Relentless Endurance",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "WhenFalling",
+              "isAutomatic": true
+            },
+            "resourceId": "relentless-endurance",
+            "change": {
+              "staysUp": true
+            }
+          }
+        ],
         "resource": {
           "id": "relentless-endurance",
           "name": "Relentless Endurance",
@@ -934,9 +1096,23 @@
         "name": "Savage Attacks",
         "level": 1,
         "text": "On a critical hit with a melee weapon, roll one of the weapon's damage dice once more and add it.",
-        "effect": {
-          "extraCriticalDice": 1
-        }
+        "triggers": [
+          {
+            "id": "savage-attacks",
+            "name": "Savage Attacks",
+            "cost": "Free",
+            "automation": "Full",
+            "trigger": {
+              "when": "AttackHits",
+              "isAutomatic": true,
+              "kinds": ["Melee", "Weapon"],
+              "needsCritical": true
+            },
+            "change": {
+              "weaponDice": 1
+            }
+          }
+        ]
       },
       {
         "id": "half-orc-languages",

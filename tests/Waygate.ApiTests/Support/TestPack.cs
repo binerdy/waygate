@@ -33,7 +33,7 @@ public static class TestPack
         Spells =
         [
             new Spell { Id = "burst", Name = "Burst", Level = 1, Action = new ActionDefinition { Id = "burst", Name = "Burst", Automation = Automation.Full, RangeFeet = 60, Save = new SaveRequirement(Ability.Dexterity, HalvesDamage: true), Damage = [new DamagePart("2d6", "fire")], HigherLevelDice = "1d6", Area = new ActionArea(AreaShape.Sphere, 10) } },
-            new Spell { Id = "shield", Name = "Shield", Level = 1, Action = new ActionDefinition { Id = "shield", Name = "Shield", Cost = ActionCost.Reaction, Trigger = ReactionTrigger.WhenHit, ArmorClassBonus = 5, IsSelfOnly = true, Automation = Automation.Full } },
+            new Spell { Id = "shield", Name = "Shield", Level = 1, Action = new ActionDefinition { Id = "shield", Name = "Shield", Cost = ActionCost.Reaction, Trigger = new Trigger(Moment.WhenHit), ArmorClassBonus = 5, IsSelfOnly = true, Automation = Automation.Full } },
         ],
         Items =
         [
