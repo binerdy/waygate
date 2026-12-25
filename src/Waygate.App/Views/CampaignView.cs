@@ -24,7 +24,7 @@ public sealed partial class CampaignView : UserControl
     private readonly Selection selection = new();
     private bool? wantsActivity;
     private bool isNarrow;
-    private LiveKey scene;
+    private bool hasArrived;
 
     public CampaignView(GameContext game, DiceStage stage, MomentStage moments, string? pageId, Func<Task> leave)
     {
@@ -34,14 +34,11 @@ public sealed partial class CampaignView : UserControl
         this.pages = game.IsDungeonMaster ? this.DungeonMasterPages() : this.PlayerPages();
         this.PageId = this.pages.Exists(p => p.Id == pageId) ? pageId! : this.pages[0].Id;
         game.Opened += this.OnOpened;
-        this.scene = SceneOf(game);
-        if (!game.IsDungeonMaster)
-        {
-            game.Changed += this.OnChanged;
-        }
-
+        game.Changed += this.OnChanged;
         this.Content = new Live(game, () => LiveKey.Of(this.HasSeat, this.IsWaiting), () => this.HasSeat ? this.Layout() : new LobbyView(game, this.LeaveAsync));
+        this.hasArrived = game.IsDungeonMaster || pageId is not null;
         this.Show(this.PageId);
+        this.Arrive();
         this.SizeChanged += (_, e) =>
         {
             if (this.isNarrow != (e.NewSize.Width < Narrow))
@@ -68,13 +65,23 @@ public sealed partial class CampaignView : UserControl
         this.signals.Stop();
     }
 
-    private static LiveKey SceneOf(GameContext game) => LiveKey.Of(game.State.Scene.Kind, game.State.Scene.TargetId);
+    private static Border Badge(int count) => new()
+    {
+        Background = Ui.Brush("AccentBrush"),
+        CornerRadius = new CornerRadius(9),
+        Height = 18,
+        MinWidth = 18,
+        Padding = new Thickness(5, 0, 5, 0),
+        Margin = new Thickness(2, -2, -2, -2),
+        Child = Ui.Text($"{count}", 11, "OnAccentBrush", isBold: true).Align(HorizontalAlignment.Center),
+    };
 
     private List<PageDefinition> DungeonMasterPages() =>
     [
         new("table", Tr("Table"), Glyph.Table, () => new TablePage(this.game, this.signals, this.Show)),
         new("story", Tr("Story"), Glyph.Library, () => new StoryPage(this.game, this.selection)),
-        new("notes", Tr("Notes"), Glyph.Notes, () => new NotesView(this.game).Margin(24, 24, 24, 24)),
+        new("notes", Tr("Notes"), Glyph.Notes, () => new NotesView(this.game, this.selection).Margin(24, 24, 24, 24)),
+        new("chronicle", Tr("Chronicle"), Glyph.History, () => new ChroniclePage(this.game)),
         new("graph", Tr("Graph"), Glyph.Graph, () => new GraphPage(this.game, this.selection, this.Show) { EditorRequested = this.OpenEditor }),
         new("heroes", Tr("Heroes"), Glyph.Person, () => new HeroesPage(this.game, this.selection)),
         new("maps", Tr("Maps"), Glyph.Map, () => new MapsPage(this.game, this.selection)),
@@ -91,16 +98,16 @@ public sealed partial class CampaignView : UserControl
         new("table", Tr("Table"), Glyph.Table, () => new TablePage(this.game, this.signals, this.Show)),
         new("hero", Tr("Character"), Glyph.Person, () => new HeroPage(this.game)),
         new("journal", Tr("Journal"), Glyph.Notes, () => new JournalPage(this.game, this.selection)),
-        new("graph", Tr("Known"), Glyph.Graph, () => new GraphPage(this.game, this.selection, this.Show)),
+        new("graph", Tr("Connections"), Glyph.Graph, () => new GraphPage(this.game, this.selection, this.Show)),
         new("rules", Tr("Rules"), Glyph.Rules, () => new RulesPage(this.game)),
         new("settings", Tr("Settings"), Glyph.Settings, () => new CampaignSettingsPage(this.game)),
     ];
 
     private Grid Layout()
     {
-        var rail = new Live(this.game, () => LiveKey.Of(this.PageId, this.isNarrow, this.game.State.All<Member>().Count(m => !m.IsApproved), this.Waiting(), this.OpenProposals()), this.Rail);
+        var rail = new Live(this.game, () => LiveKey.Of(this.PageId, this.isNarrow, this.game.State.All<Member>().Count(m => !m.IsApproved), this.Waiting(), this.OpenProposals(), this.BadgeFor("journal"), this.BadgeFor("graph")), this.Rail);
         var activity = new Live(this.game, () => LiveKey.Of(this.ShowsActivity), () => this.ShowsActivity ? new ActivityPanel(this.game).At(width: 320) : new Border());
-        var body = Ui.Columns("Auto,*,Auto", 0, rail, Ui.Layers(this.shade, this.page), activity);
+        var body = Ui.Columns("Auto,*,Auto", 0, rail, Ui.Layers(this.shade, this.page, this.game.IsDungeonMaster ? null : new NewsLayer(this.game, () => this.PageId == "table", () => this.Show("table"))), activity);
         return Ui.Layers(Ui.Rows("Auto,Auto,*", 0, this.Header(), new InitiativeBar(this.game), body), new PromptLayer(this.game));
     }
 
@@ -171,10 +178,10 @@ public sealed partial class CampaignView : UserControl
         var icon = Ui.Icon(definition.Glyph, 17, isOpen ? "AccentBrush" : "TextSoftBrush");
         var label = Ui.Text(definition.Title, 14, isOpen ? "TextBrush" : "TextSoftBrush", isOpen, false);
         var count = this.BadgeFor(definition.Id);
-        var badge = count > 0 ? Ui.Chip($"{count}", "AccentBrush", "OnAccentBrush") : null;
+        var badge = count > 0 ? Badge(count) : null;
         Panel content = this.isNarrow
-            ? Ui.Column(2, icon, badge)
-            : Ui.Columns("22,*,Auto", 10, icon, label, badge);
+            ? Ui.Column(2, icon, badge?.Margin(0))
+            : Ui.Columns("22,*,Auto", 0, icon, label.Margin(10), badge);
         var button = Ui.Pick(content, isOpen, () => this.Show(definition.Id), definition.Title);
         button.Padding = new Thickness(12, 9, 10, 9);
         return this.isNarrow ? button.Tip(definition.Title) : button;
@@ -185,30 +192,46 @@ public sealed partial class CampaignView : UserControl
         "players" => this.game.State.All<Member>().Count(m => !m.IsApproved),
         "heroes" => this.Waiting(),
         "assistant" => this.OpenProposals(),
+        "journal" or "graph" when this.game.Marks is { } marks && this.PageId != id => marks.CountEntries(id) + (id == "journal" ? marks.CountNotes(id) : 0),
         _ => 0,
     };
 
     private void Show(string id)
     {
+        if (id == "chronicle" && !this.game.IsDungeonMaster)
+        {
+            this.selection.Tab = JournalTab.Chronicle;
+            id = "journal";
+        }
+
+        this.game.Marks?.OpenPage(this.PageId);
         this.PageId = id;
+        this.game.Marks?.OpenPage(id);
         this.shade.Opacity = id is "table" or "graph" or "maps" or "battles" ? 0 : 0.5;
         this.page.Content = this.pages.First(p => p.Id == id).Build();
         this.game.Refresh();
     }
 
-    private void OnChanged(object? sender, EventArgs e)
+    // What arrives while a page is open does not count as news for it.
+    // A player may still be choosing a seat when the campaign opens.
+    private void Arrive()
     {
-        var current = SceneOf(this.game);
-        if (current.Equals(this.scene))
+        if (this.hasArrived || this.game.Hero is not { } hero)
         {
             return;
         }
 
-        this.scene = current;
-        if (this.game.State.Scene.Kind != SceneKind.Nothing && this.PageId != "table")
+        this.hasArrived = true;
+        if (hero.Status != CharacterStatus.Approved)
         {
-            this.Show("table");
+            this.Show("hero");
         }
+    }
+
+    private void OnChanged(object? sender, EventArgs e)
+    {
+        this.Arrive();
+        this.game.Marks?.OpenPage(this.PageId);
     }
 
     private void OnOpened(object? sender, OpenedEventArgs e) => this.Open(e.Id);
@@ -219,15 +242,21 @@ public sealed partial class CampaignView : UserControl
         if (state.Get<CatalogEntry>(id) is not null)
         {
             this.selection.EntryId = id;
+            this.selection.Tab = JournalTab.Known;
             if (this.PageId != "graph")
             {
                 this.Show(this.game.IsDungeonMaster ? "story" : "journal");
             }
         }
-        else if (state.Get<Character>(id) is not null && this.game.IsDungeonMaster)
+        else if (state.Get<Note>(id) is not null)
         {
-            this.selection.HeroId = id;
-            this.Show("heroes");
+            this.selection.NoteId = id;
+            this.selection.Tab = JournalTab.Notes;
+            this.Show(this.game.IsDungeonMaster ? "notes" : "journal");
+        }
+        else if (state.Get<Character>(id) is { } hero)
+        {
+            this.OpenHero(hero);
         }
         else if (state.Get<GameMap>(id) is not null && this.game.IsDungeonMaster)
         {
@@ -238,6 +267,28 @@ public sealed partial class CampaignView : UserControl
         {
             this.selection.BattleId = id;
             this.Show("battles");
+        }
+    }
+
+    private void OpenHero(Character hero)
+    {
+        if (this.game.IsDungeonMaster)
+        {
+            this.selection.HeroId = hero.Id;
+            this.Show("heroes");
+        }
+        else if (this.PageId == "graph")
+        {
+            this.selection.EntryId = hero.Id;
+        }
+        else if (this.PageId == "table" && this.game.OwnHeroes.Any(h => h.Id == hero.Id))
+        {
+            this.game.ChooseHero(hero.Id);
+            this.Show("hero");
+        }
+        else
+        {
+            _ = HeroDialog.OpenAsync(this.game, hero);
         }
     }
 

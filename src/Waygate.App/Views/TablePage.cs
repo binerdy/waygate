@@ -43,7 +43,7 @@ public sealed partial class TablePage : UserControl
         {
             { Kind: SceneKind.Picture, TargetId: { } id } => new PictureView(this.game, id, Stretch.Uniform).Margin(24, 24, 24, 12),
             { Kind: SceneKind.Map, TargetId: { } id } when this.game.State.Get<GameMap>(id) is not null => new MapStage(this.game, id),
-            _ => new PartyView(this.game),
+            _ => new PartyView(this.game, this.show),
         };
         var caption = this.Scene.Kind != SceneKind.Nothing && this.Scene.Caption.Length > 0 ? Ui.Rich(this.Scene.Caption, this.game.Open, 18) : null;
         caption?.TextAlignment = TextAlignment.Center;

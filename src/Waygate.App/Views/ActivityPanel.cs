@@ -2,6 +2,7 @@
 using Waygate.App.Services;
 using Waygate.App.Toolkit;
 using Waygate.Core.Campaigns;
+using Waygate.Core.Catalog;
 using Waygate.Core.Dice;
 using Waygate.Core.Table;
 
@@ -16,18 +17,25 @@ public sealed partial class ActivityPanel : UserControl
     private readonly GameContext game;
     private string expression = string.Empty;
     private bool isSecret;
+    private string query = string.Empty;
 
     public ActivityPanel(GameContext game)
     {
         this.game = game;
         var checks = new Live(game, () => LiveKey.Of(this.OpenChecks()), this.Checks);
-        var log = new Live(game, () => LiveKey.Of(this.Entries()), () => Ui.Scroll(Ui.Column(2, this.Entries().Select(this.Line)), 12));
+        var log = new Live(game, () => LiveKey.Of(this.query, this.Entries()), this.Log);
+        var search = Ui.Input(string.Empty, t =>
+        {
+            this.query = t;
+            game.Refresh();
+        }, Tr("Search the log")).Margin(12, 10, 12);
+        KeepUnasked(search);
         this.Content = new Border
         {
             Background = Ui.Brush("StageDeepBrush"),
             BorderBrush = Ui.Brush("LineBrush"),
             BorderThickness = new Thickness(1, 0, 0, 0),
-            Child = Ui.Rows("Auto,*,Auto", 0, checks, log, this.Tray()),
+            Child = Ui.Rows("Auto,Auto,*,Auto", 0, checks, search, log, this.Tray()),
         };
     }
 
@@ -41,6 +49,21 @@ public sealed partial class ActivityPanel : UserControl
         LogKind.Roll => Glyph.Star,
         _ => Glyph.Table,
     };
+
+    // A clicked button that is rebuilt hands its focus to the next control, which would be this one.
+    private static void KeepUnasked(TextBox box)
+    {
+        var isHovered = false;
+        box.PointerEntered += (_, _) => isHovered = true;
+        box.PointerExited += (_, _) => isHovered = false;
+        box.GettingFocus += (_, e) =>
+        {
+            if (e.FocusState == FocusState.Pointer && !isHovered)
+            {
+                e.TryCancel();
+            }
+        };
+    }
 
     private static string Describe(DiceRoll roll)
     {
@@ -72,7 +95,17 @@ public sealed partial class ActivityPanel : UserControl
         return string.Join('+', terms);
     }
 
-    private List<LogEntry> Entries() => [.. this.game.State.All<LogEntry>().OrderByDescending(e => e.At).ThenByDescending(e => e.Id, StringComparer.Ordinal).Take(Shown)];
+    private List<LogEntry> Entries()
+    {
+        var search = new StorySearch(this.query);
+        return [.. this.game.State.All<LogEntry>().Where(e => search.Matches(e.Text)).OrderByDescending(e => e.At).ThenByDescending(e => e.Id, StringComparer.Ordinal).Take(Shown)];
+    }
+
+    private UIElement Log()
+    {
+        var entries = this.Entries();
+        return entries.Count == 0 && this.query.Length > 0 ? Ui.Soft(Tr("Nothing found.")).Margin(12, 12) : Ui.Scroll(Ui.Column(2, entries.Select(this.Line)), 12);
+    }
 
     private List<Check> OpenChecks() => [.. this.game.State.All<Check>().Where(c => c.IsOpen).OrderBy(c => c.At)];
 
@@ -100,24 +133,44 @@ public sealed partial class ActivityPanel : UserControl
 
     private Grid Line(LogEntry entry)
     {
-        var text = Ui.Column(1,
-            Ui.Rich(entry.Kind == LogKind.Story && entry.PictureId is null ? entry.Text : Read(entry.Text), this.game.Open, 13),
+        var isPrivate = PrivateMark.IsPrivate(entry);
+        var words = entry.Kind == LogKind.Story ? entry.Text : Read(entry.Text);
+        UIElement text = Ui.Column(1,
+            isPrivate ? PrivateMark.Label(this.game, entry) : null,
+            entry.PictureId is null ? Ui.Rich(words, this.game.Open, 13) : this.PictureLine(entry),
             entry.Roll is { } roll ? Ui.Soft(Describe(roll), 11) : null,
             Ui.Soft(this.Audience(entry), 10));
+        text = isPrivate ? PrivateMark.Frame(text) : text;
         var row = Ui.Columns("20,*", 8, Ui.Icon(GlyphFor(entry.Kind), 13, entry.Kind == LogKind.Discovery ? "AccentBrush" : "TextSoftBrush").Align(HorizontalAlignment.Left, VerticalAlignment.Top).Margin(0, 3), text);
         row.Padding = new Thickness(0, 5, 0, 5);
+        return row;
+    }
+
+    private Button PictureLine(LogEntry entry)
+    {
+        var caption = Chronicle.CaptionOf(entry);
+        var words = caption.Length > 0 ? Tr($"Shown: {ReferenceText.ToPlainText(caption)}") : Read(entry.Text);
+        var row = Ui.Ghost(Ui.Columns("*,64", 8, Ui.Text(words, 13, "AccentBrush"), new PictureView(this.game, entry.PictureId).At(width: 64, height: 46)), () => PictureDialog.OpenAsync(this.game, entry.PictureId!, caption), Tr("Look at the picture"));
+        row.Padding = new Thickness(0, 2, 0, 2);
+        row.HorizontalAlignment = HorizontalAlignment.Stretch;
         return row;
     }
 
     private string Audience(LogEntry entry)
     {
         var time = entry.At.ToLocalTime().ToString("t", Words.Culture);
-        if (!this.game.IsDungeonMaster || entry.IsForEveryone)
+        if (!this.game.IsDungeonMaster || entry.IsForEveryone || PrivateMark.IsPrivate(entry))
         {
             return time;
         }
 
-        return entry.CharacterIds.Count == 0 ? Tr($"{time} · only you") : $"{time} · {string.Join(", ", entry.CharacterIds.Select(this.game.NameOf))}";
+        if (entry.CharacterIds.Count == 0)
+        {
+            return Tr($"{time} · only you");
+        }
+
+        var names = this.game.Heroes.All(h => entry.CharacterIds.Contains(h.Id)) ? string.Empty : PrivateMark.NamesOf(this.game, entry.CharacterIds);
+        return names.Length > 0 ? $"{time} · {names}" : time;
     }
 
     private Border Tray()
