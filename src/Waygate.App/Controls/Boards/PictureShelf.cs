@@ -45,6 +45,20 @@ internal sealed class PictureShelf(Action changed)
         return png.ToArray();
     }
 
+    internal static byte[]? Fit(byte[] bytes, int width)
+    {
+        using var encoded = SKImage.FromEncodedData(bytes);
+        if (encoded is null)
+        {
+            return null;
+        }
+
+        var share = Math.Min(1f, width / (float)encoded.Width);
+        using var small = Draw(encoded, Math.Max(1, (int)(encoded.Width * share)), Math.Max(1, (int)(encoded.Height * share)), SKRect.Create(encoded.Width, encoded.Height));
+        using var jpeg = small.Encode(SKEncodedImageFormat.Jpeg, 85);
+        return jpeg.ToArray();
+    }
+
     // Faces are usually near the top of a tall portrait.
     private static SKRect FaceOf(SKImage image)
     {

@@ -20,6 +20,10 @@ computer, players join with an invitation. Voice stays where it already is, for 
 - **A look for every campaign** – Tavern, Pirate, Wizard, or your own picture, colours, moving air, dice and sounds. What
   happens in the rules can be seen and heard. Players always see the look the Dungeon Master chose.
 - **English, German, French and Italian** – the app follows your computer or your choice. Rule texts stay in English.
+- **Notes that connect** – what players write links their hero to people and places in the Dungeon Master's graph. The
+  Dungeon Master can add what they missed.
+- **Dice you can trust** – the Dungeon Master rolls in secret unless they say otherwise and can reveal any throw later,
+  with the time it was made. Players may always use real dice; the log says so.
 - **Hidden means not sent** – what players do not know yet never leaves the Dungeon Master's computer.
 
 ## Install
@@ -59,6 +63,13 @@ overwritten.
 
 [The Thirteenth Stroke](demos/the-thirteenth-stroke.waygate) is a complete mystery at a school of magic for 3 to 5
 heroes. Download it and choose **Import a campaign file**.
+
+## Bundles
+
+A campaign of your own does not have to start empty. Under **Bundles** the Dungeon Master downloads boxes of building
+blocks for tavern, pirate and wizard campaigns: pictures, maps, people, creatures, items and story ideas, all made for
+Waygate. Pick what you like and link it yourself. Every campaign file can be opened there too, so you can also take
+things over from another campaign.
 
 ## AI is optional
 

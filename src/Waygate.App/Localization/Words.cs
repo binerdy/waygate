@@ -13,6 +13,8 @@ public static class Words
     // The culture of a thread does not last beyond one asynchronous step, so the chosen one is kept here.
     public static CultureInfo Culture { get; private set; } = CultureInfo.CurrentCulture;
 
+    public static string Language => wording.Language;
+
     public static StringComparer Order { get; private set; } = OrderIn(CultureInfo.CurrentCulture);
 
     // An empty language follows the computer.

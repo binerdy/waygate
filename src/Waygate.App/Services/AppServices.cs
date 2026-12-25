@@ -1,6 +1,7 @@
 ﻿using Waygate.App.Sounds;
 using Waygate.Core;
 using Waygate.Core.Rules;
+using Waygate.Infrastructure.Bundles;
 using Waygate.Infrastructure.Hosting;
 using Waygate.Infrastructure.Packs;
 using Waygate.Infrastructure.Sessions;
@@ -36,6 +37,8 @@ public sealed class AppServices
     public Updates Updates { get; } = new();
 
     public TunnelProgram Tunnel { get; } = new(Path.Combine(DataDirectory, "tools"), TunnelRelease.ForThisComputer, new HttpClient());
+
+    public BundleShelf Bundles { get; } = new(Path.Combine(DataDirectory, "bundles"), new HttpClient());
 
     public PlayerIdentity Identity => new(this.Settings.MemberId, this.Settings.PrivateKey, this.Settings.Name, this.Settings.DiceSkinId, this.Settings.Secret);
 

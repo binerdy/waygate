@@ -99,6 +99,18 @@ public sealed class CampaignLibrary(string dataDirectory)
     public string Import(string path)
     {
         var target = FreeFolder(this.own, Path.GetFileNameWithoutExtension(path));
+        return Unpack(path, target) ? Named(target, CampaignStore.ReadInfo(target).Name) : throw new RuleException("This file does not contain a campaign.");
+    }
+
+    public void RemovePlaythrough(string path, string playthrough)
+    {
+        Directory.CreateDirectory(this.BackupFolder);
+        CampaignArchive.Pack(path, Free(Path.Combine(this.BackupFolder, $"removed-{Path.GetFileName(path)}-{playthrough}"), CampaignStore.Extension), true);
+        Patience.DeleteFolder(Path.Combine(path, CampaignStore.PlaythroughFolder, playthrough));
+    }
+
+    internal static bool Unpack(string path, string target)
+    {
         try
         {
             if (LegacyCampaign.IsLegacy(path))
@@ -110,25 +122,18 @@ public sealed class CampaignLibrary(string dataDirectory)
                 CampaignArchive.Unpack(path, target);
             }
 
-            if (CampaignStore.IsCampaign(target) && CampaignStore.ReadInfo(target) is { } info)
+            if (CampaignStore.IsCampaign(target) && CampaignStore.ReadInfo(target) is not null)
             {
-                return Named(target, info.Name);
+                return true;
             }
         }
         catch (Exception exception) when (IsDamage(exception))
         {
-            // Told below; nothing of it may stay behind.
+            // Nothing of it may stay behind.
         }
 
         Patience.DeleteFolder(target);
-        throw new RuleException("This file does not contain a campaign.");
-    }
-
-    public void RemovePlaythrough(string path, string playthrough)
-    {
-        Directory.CreateDirectory(this.BackupFolder);
-        CampaignArchive.Pack(path, Free(Path.Combine(this.BackupFolder, $"removed-{Path.GetFileName(path)}-{playthrough}"), CampaignStore.Extension), true);
-        Patience.DeleteFolder(Path.Combine(path, CampaignStore.PlaythroughFolder, playthrough));
+        return false;
     }
 
     private static bool IsDamage(Exception exception) =>

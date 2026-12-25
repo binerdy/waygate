@@ -14,6 +14,7 @@ internal static class TableCommands
         switch (command)
         {
             case PutDocument put: Put(context, put); break;
+            case AddFromBundle add: Add(context, add); break;
             case RemoveDocument remove: Remove(context, remove.DocumentId); break;
             case EditOnDisk edit: TakeOver(context, edit); break;
             case RegisterMember register: Register(context, register); break;
@@ -65,6 +66,17 @@ internal static class TableCommands
         context.Put(put.Document);
         context.CreatedId = put.Document.Id;
         context.Label = put.Label;
+    }
+
+    private static void Add(CommandContext context, AddFromBundle add)
+    {
+        context.RequireDungeonMaster();
+        foreach (var document in add.Documents.Where(d => context.Find<Document>(d.Id) is null))
+        {
+            context.Put(document is CatalogEntry or GameMap or Picture ? document : throw new RuleException("A bundle can only add entries, maps and pictures."));
+        }
+
+        context.Label = $"Add from {add.BundleName}";
     }
 
     private static bool IsUpload(Document document, Picture? known) =>

@@ -1,8 +1,10 @@
 ﻿using Waygate.Core;
+using Waygate.Core.Bundles;
 using Waygate.Core.Catalog;
 using Waygate.Core.Dice;
 using Waygate.Core.Rules;
 using Waygate.Core.Table;
+using Waygate.Infrastructure.Bundles;
 using Waygate.Infrastructure.Storage;
 using Waygate.Infrastructure.Storage.Disk;
 
@@ -119,6 +121,29 @@ public sealed class CampaignSession : IGameSession
         }
 
         return picture.Id;
+    }
+
+    public async Task<CommandOutcome> AddFromBundleAsync(Bundle bundle, IReadOnlySet<string> chosenIds, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(bundle);
+        var taken = BundleChoice.Take(this.State, bundle.Documents, chosenIds);
+        await Task.Run(
+            () =>
+            {
+                foreach (var picture in taken.OfType<Picture>())
+                {
+                    // The id is the fingerprint of the content, so a wrong one would show another picture.
+                    var content = bundle.PictureBytes(picture.Id) ?? throw new RuleException("A picture of this bundle is missing.");
+                    if (PictureFormat.Describe(content, picture.Name).Id != picture.Id)
+                    {
+                        throw new RuleException("A picture of this bundle is damaged.");
+                    }
+
+                    this.Store.PutPicture(picture.Id, picture.MediaType, content);
+                }
+            },
+            cancellationToken);
+        return await this.SendAsync(new AddFromBundle(taken, bundle.Name), cancellationToken);
     }
 
     // Takes over what the Dungeon Master changed in the campaign's files with another program.

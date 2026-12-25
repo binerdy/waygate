@@ -25,6 +25,7 @@ public static class Glyph
     public const string Map = "\uE707";
     public const string More = "\uE712";
     public const string Notes = "\uE70B";
+    public const string Package = "\uE7B8";
     public const string People = "\uE716";
     public const string Person = "\uE77B";
     public const string Picture = "\uE8B9";

@@ -34,6 +34,7 @@ public sealed class GameContext : IAsyncDisposable
         session.Signalled += this.OnSignalled;
         if (session is CampaignSession own)
         {
+            this.Bundles = new BundleDesk(this, own);
             this.Hosting = new HostingService(own, services.Tunnel);
             this.Hosting.Changed += this.OnSessionChanged;
         }
@@ -60,6 +61,8 @@ public sealed class GameContext : IAsyncDisposable
     public HostingService? Hosting { get; }
 
     public AssistantTalk Assistant { get; }
+
+    public BundleDesk? Bundles { get; }
 
     // Only for players; the Dungeon Master knows everything anyway.
     public ReadMarks? Marks { get; }

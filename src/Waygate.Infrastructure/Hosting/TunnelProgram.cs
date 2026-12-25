@@ -1,6 +1,5 @@
 ﻿using System.Formats.Tar;
 using System.IO.Compression;
-using System.Security.Cryptography;
 using Waygate.Core;
 
 namespace Waygate.Infrastructure.Hosting;
@@ -43,7 +42,11 @@ public sealed class TunnelProgram(string folder, TunnelRelease? release, HttpCli
         try
         {
             Directory.CreateDirectory(folder);
-            await this.LoadAsync(release, loading, progress, cancellationToken);
+            if (!await CheckedDownload.LoadAsync(http, release.Address, release.Sha256, release.Size, loading, progress, cancellationToken))
+            {
+                throw new RuleException("The downloaded cloudflared is not the expected file, so it was thrown away.");
+            }
+
             if (release.Address.AbsolutePath.EndsWith(".tgz", StringComparison.Ordinal))
             {
                 await UnpackAsync(loading, unpacked, cancellationToken);
@@ -86,39 +89,5 @@ public sealed class TunnelProgram(string folder, TunnelRelease? release, HttpCli
         }
 
         throw new InvalidDataException("The archive does not contain cloudflared.");
-    }
-
-    private async Task LoadAsync(TunnelRelease wanted, string target, Action<int> progress, CancellationToken cancellationToken)
-    {
-        using var response = await http.GetAsync(wanted.Address, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-        response.EnsureSuccessStatusCode();
-        await using var source = await response.Content.ReadAsStreamAsync(cancellationToken);
-        await using var file = File.Create(target);
-        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        var buffer = new byte[128 * 1024];
-        var loaded = 0L;
-        var shown = -1;
-        while (await source.ReadAsync(buffer, cancellationToken) is > 0 and var count)
-        {
-            loaded += count;
-            hash.AppendData(buffer, 0, count);
-            await file.WriteAsync(buffer.AsMemory(0, count), cancellationToken);
-            var percent = (int)(loaded * 100 / wanted.Size);
-            if (percent > 100)
-            {
-                break;
-            }
-
-            if (percent != shown)
-            {
-                shown = percent;
-                progress(percent);
-            }
-        }
-
-        if (!Convert.ToHexStringLower(hash.GetHashAndReset()).Equals(wanted.Sha256, StringComparison.Ordinal))
-        {
-            throw new RuleException("The downloaded cloudflared is not the expected file, so it was thrown away.");
-        }
     }
 }

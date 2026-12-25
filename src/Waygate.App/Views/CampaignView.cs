@@ -87,6 +87,7 @@ public sealed partial class CampaignView : UserControl
         new("maps", Tr("Maps"), Glyph.Map, () => new MapsPage(this.game, this.selection)),
         new("battles", Tr("Battles"), Glyph.Swords, () => new BattlesPage(this.game, this.selection, this.Show)),
         new("pictures", Tr("Pictures"), Glyph.Picture, () => new PicturesPage(this.game)),
+        new("bundles", Tr("Bundles"), Glyph.Package, () => new BundlesPage(this.game)),
         new("assistant", Tr("Assistant"), Glyph.Bot, () => new AssistantPage(this.game)),
         new("rules", Tr("Rules"), Glyph.Rules, () => new RulesPage(this.game)),
         new("players", Tr("Players"), Glyph.People, () => new PlayersPage(this.game)),

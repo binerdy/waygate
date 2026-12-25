@@ -5,6 +5,7 @@ namespace Waygate.Core.Table;
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "$type")]
 [JsonDerivedType(typeof(PutDocument), "put")]
 [JsonDerivedType(typeof(RemoveDocument), "remove")]
+[JsonDerivedType(typeof(AddFromBundle), "add-from-bundle")]
 [JsonDerivedType(typeof(UndoLast), "undo")]
 [JsonDerivedType(typeof(RegisterMember), "register-member")]
 [JsonDerivedType(typeof(IntroduceDungeonMaster), "introduce-dungeon-master")]
