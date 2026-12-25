@@ -14,6 +14,8 @@ internal sealed class GraphScene
 
     public string? SelectedId { get; set; }
 
+    public IReadOnlySet<string> Fresh { get; set; } = new HashSet<string>();
+
     public string? HoveredId { get; private set; }
 
     public double Focus { get; private set; }
@@ -66,6 +68,8 @@ internal sealed class GraphScene
     }
 
     public double VisibilityOf(string id) => this.near.Count == 0 || this.near.Contains(id) ? 1 : 1 - (0.82 * this.Focus);
+
+    public bool IsNextToSelection(string id) => this.SelectedId is { } chosen && this.Layout.Links.Any(l => (l.Edge.FromId == chosen && l.Edge.ToId == id) || (l.Edge.ToId == chosen && l.Edge.FromId == id));
 
     public string? HitTest(SKPoint point)
     {

@@ -64,6 +64,33 @@ public sealed partial class GraphCanvas : AnimatedCanvas
         }
     }
 
+    public IReadOnlySet<string> Fresh
+    {
+        get
+        {
+            return this.scene.Fresh;
+        }
+
+        set
+        {
+            this.scene.Fresh = value;
+            this.Wake();
+        }
+    }
+
+    public void Focus(string id)
+    {
+        const double Readable = 1.25;
+        if (this.scene.Layout.Find(id) is not { } body || this.shownSize.Width < 1)
+        {
+            return;
+        }
+
+        this.isFitWanted = false;
+        this.scene.View.Show(body.X, body.Y, Readable, this.shownSize);
+        this.Wake();
+    }
+
     public void FitToView()
     {
         this.isFitWanted = this.shownSize.Width < 1;

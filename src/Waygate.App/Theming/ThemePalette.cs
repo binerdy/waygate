@@ -20,7 +20,7 @@ public sealed record ThemePalette
         new()
         {
             Id = "wizard", Name = "Wizard", Stage = "#15122B", StageDeep = "#0A0818", Panel = "#211C40", PanelRaised = "#2D2756", Line = "#443B78", Text = "#F3EEFF", TextSoft = "#B2A8D8",
-            Accent = "#D9B45B", AccentSoft = "#40385C", OnAccent = "#1D1606", Danger = "#E76B86", Success = "#6FCBB2", DisplayFont = "Palatino Linotype",
+            Accent = "#D9B45B", AccentSoft = "#40385C", OnAccent = "#1D1606", Danger = "#E76B86", Success = "#6FCBB2", Secret = "#8FD3FF", DisplayFont = "Palatino Linotype",
         },
     ];
 
@@ -52,6 +52,8 @@ public sealed record ThemePalette
     public required string Danger { get; init; }
 
     public required string Success { get; init; }
+
+    public string Secret { get; init; } = "#D3A4F5";
 
     public required string DisplayFont { get; init; }
 
