@@ -5,6 +5,7 @@ using Waygate.Core.Characters;
 using Waygate.Core.Dice;
 using Waygate.Core.Rules;
 using Waygate.Core.Table;
+using Waygate.Infrastructure.Sessions;
 
 namespace Waygate.App.Views;
 
@@ -12,18 +13,22 @@ public sealed partial class HeroSheet : UserControl
 {
     private readonly GameContext game;
     private readonly string id;
+    private readonly Action? suggest;
     private readonly ContentControl modes = new() { IsTabStop = false };
     private RollMode mode;
 
-    public HeroSheet(GameContext game, string id)
+    public HeroSheet(GameContext game, string id, Action? suggest = null)
     {
         this.game = game;
         this.id = id;
+        this.suggest = suggest;
         this.ShowModes();
-        this.Content = new Live(game, () => LiveKey.Of(this.Hero is null, this.Hero?.Name, this.Hero?.PortraitId, this.Hero?.Level, this.Hero?.Status, this.Hero?.ClassId), this.Render);
+        this.Content = new Live(game, () => LiveKey.Of(this.Hero is null, this.Hero?.Name, this.Hero?.PortraitId, this.Hero?.Level, this.Hero?.Status, this.Hero?.ClassId, this.IsAlone), this.Render);
     }
 
     private Character? Hero => this.game.State.Get<Character>(this.id);
+
+    private bool IsAlone => !this.game.IsDungeonMaster && this.game.Session.Status != ConnectionStatus.Online;
 
     private static Dictionary<string, int> With(Character hero, ResourceLine resource, int used) => new(hero.ResourcesUsed) { [resource.Id] = Math.Clamp(used, 0, resource.Maximum) };
 
@@ -191,6 +196,17 @@ public sealed partial class HeroSheet : UserControl
 
     private Border Inventory(Character hero)
     {
+        if (this.IsAlone)
+        {
+            return Ui.Section(Tr("Belongings"), Ui.Column(6, [
+                hero.Inventory.Count == 0 ? Ui.Soft(Tr("Nothing.")) : null,
+                .. hero.Inventory.Select(i => Ui.Text(i.Quantity == 1 ? i.Name : $"{i.Quantity} × {i.Name}", isBold: i.IsEquipped)),
+                Ui.Soft(Tr($"{hero.Gold} gold")),
+                Ui.Text(Tr("You are not connected. You can still change your hero; your Dungeon Master looks at it once you are both connected.")).Margin(0, 6),
+                this.suggest is { } open ? Ui.Button(Tr("Change something"), open, Glyph.Edit).Align(HorizontalAlignment.Left) : null,
+            ]));
+        }
+
         var draft = new Draft<Character>(this.game, hero, c => new SaveCharacter(c));
         return Ui.Section(Tr("Belongings"), new Live(this.game, () => LiveKey.Of(draft.Sync()), () => Ui.Column(10,
             new InventoryEditor(this.game, draft.Value.Inventory, items => draft.Edit(c => c with { Inventory = items }), async item =>

@@ -105,7 +105,7 @@ public sealed partial class CampaignView : UserControl
 
     private Grid Layout()
     {
-        var rail = new Live(this.game, () => LiveKey.Of(this.PageId, this.isNarrow, this.game.State.All<Member>().Count(m => !m.IsApproved), this.Waiting(), this.OpenProposals(), this.BadgeFor("journal"), this.BadgeFor("graph")), this.Rail);
+        var rail = new Live(this.game, () => LiveKey.Of(this.PageId, this.isNarrow, this.game.State.All<Member>().Count(m => !m.IsApproved), this.Waiting(), this.OpenProposals(), this.BadgeFor("hero"), this.BadgeFor("journal"), this.BadgeFor("graph")), this.Rail);
         var activity = new Live(this.game, () => LiveKey.Of(this.ShowsActivity), () => this.ShowsActivity ? new ActivityPanel(this.game).At(width: 320) : new Border());
         var body = Ui.Columns("Auto,*,Auto", 0, rail, Ui.Layers(this.shade, this.page, this.game.IsDungeonMaster ? null : new NewsLayer(this.game, () => this.PageId == "table", () => this.Show("table"))), activity);
         return Ui.Layers(Ui.Rows("Auto,Auto,*", 0, this.Header(), new InitiativeBar(this.game, () => this.PageId, this.Show), body), new PromptLayer(this.game));
@@ -113,7 +113,7 @@ public sealed partial class CampaignView : UserControl
 
     private int OpenProposals() => this.game.State.All<Proposal>().Count() + this.game.State.All<BattleProposal>().Count();
 
-    private int Waiting() => this.game.State.All<Character>().Count(c => c.IsActive && c.Status == CharacterStatus.Submitted);
+    private int Waiting() => this.game.State.All<Character>().Count(c => c.IsActive && (c.Status == CharacterStatus.Submitted || this.game.State.Get<HeroChange>(HeroChange.IdOf(c.Id)) is { IsWaiting: true }));
 
     private Border Header()
     {
@@ -191,6 +191,7 @@ public sealed partial class CampaignView : UserControl
     {
         "players" => this.game.State.All<Member>().Count(m => !m.IsApproved),
         "heroes" => this.Waiting(),
+        "hero" when this.game.Hero is { } hero && this.game.State.Get<HeroChange>(HeroChange.IdOf(hero.Id)) is { Status: CharacterStatus.ChangesRequested } => 1,
         "assistant" => this.OpenProposals(),
         "journal" or "graph" when this.game.Marks is { } marks && this.PageId != id => marks.CountEntries(id) + (id == "journal" ? marks.CountNotes(id) : 0),
         _ => 0,

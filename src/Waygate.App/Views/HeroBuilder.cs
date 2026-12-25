@@ -4,6 +4,7 @@ using Waygate.Core.Characters;
 using Waygate.Core.Rules;
 using Waygate.Core.Table;
 using Waygate.Infrastructure.Ai;
+using Waygate.Infrastructure.Sessions;
 
 namespace Waygate.App.Views;
 
@@ -14,20 +15,24 @@ public sealed partial class HeroBuilder : UserControl
     private static readonly int[] StandardArray = [15, 14, 13, 12, 10, 8];
 
     private readonly GameContext game;
-    private readonly Draft<Character> draft;
+    private readonly HeroDraft draft;
+    private readonly string? changeId;
     private readonly ContentControl sidebar = new() { HorizontalContentAlignment = HorizontalAlignment.Stretch, IsTabStop = false };
 
-    public HeroBuilder(GameContext game, Character hero)
+    public HeroBuilder(GameContext game, Character hero, HeroChange? change = null)
     {
         this.game = game;
-        this.draft = new Draft<Character>(game, hero, c => new SaveCharacter(c));
-        var form = new Live(game, () => LiveKey.Of(this.draft.Sync()), this.Form);
+        this.changeId = change?.Id;
+        this.draft = change is null ? HeroDraft.Of(game, hero) : HeroDraft.OfChange(game, change);
+        var form = new Live(game, () => LiveKey.Of(this.draft.Sync(), this.IsSuggestion && game.Session.Status == ConnectionStatus.Online), this.Form);
         this.Content = Ui.Columns("*,290", 0, form, new Border { Child = Ui.Scroll(this.sidebar, 18), Background = Ui.Brush("PanelBrush"), BorderBrush = Ui.Brush("LineBrush"), BorderThickness = new Thickness(1, 0, 0, 0) });
     }
 
     private RulePack Pack => this.game.Pack;
 
     private Character Hero => this.draft.Value;
+
+    private bool IsSuggestion => this.changeId is not null;
 
     private static TextBlock? Hint(string? text) => string.IsNullOrWhiteSpace(text) ? null : Ui.Soft(text, 12);
 
@@ -121,7 +126,7 @@ public sealed partial class HeroBuilder : UserControl
     {
         var sheet = new CharacterSheet(this.Hero, this.Pack);
         this.sidebar.Content = this.Summary();
-        var column = this.Hero.IsSettled && !this.game.IsDungeonMaster ? this.Rise(sheet) : this.Everything(sheet);
+        var column = this.Hero.IsSettled && !this.game.IsDungeonMaster && !this.IsSuggestion ? this.Rise(sheet) : this.Everything(sheet);
         column.MaxWidth = 820;
         return Ui.Scroll(column, 24);
     }
@@ -299,7 +304,7 @@ public sealed partial class HeroBuilder : UserControl
     {
         var missing = this.Hero.Level - 1 - this.Hero.HitPointRolls.Count;
         var left = missing == 1 ? Tr("For your new level") : Tr($"{missing} rolls left");
-        return missing <= 0 || sheet.Class is null
+        return missing <= 0 || sheet.Class is null || this.IsSuggestion
             ? null
             : Ui.Row(10,
                 Ui.Primary(Tr($"Roll hit points (d{sheet.Class.HitDie})"), () => this.ThenAsync(new RollHitPoints(this.Hero.Id)), Glyph.Star),
@@ -334,7 +339,7 @@ public sealed partial class HeroBuilder : UserControl
             ? Ui.Soft(Tr($"You rolled {string.Join(", ", hero.RolledScores)}. Choose where each one goes; the scores swap places."))
             : Ui.Soft(Tr("Roll four dice per ability and drop the lowest, or take the fixed scores 15, 14, 13, 12, 10, 8."));
         var buttons = Ui.Row(8,
-            isRolled && !this.game.IsDungeonMaster ? null : Ui.Primary(Tr("Roll the dice"), () => this.ThenAsync(new RollAbilityScores(hero.Id)), Glyph.Star),
+            (isRolled && !this.game.IsDungeonMaster) || this.IsSuggestion ? null : Ui.Primary(Tr("Roll the dice"), () => this.ThenAsync(new RollAbilityScores(hero.Id)), Glyph.Star),
             isRolled || isAssigned ? null : Ui.Button(Tr("Take the fixed scores"), () => this.Edit(c => c with { BaseAbilities = FixedScores(sheet.Class) }, true)));
         return Ui.Section(Tr("Abilities"), Ui.Column(12, [sheet.Class is { MainAbilities.Count: > 0 } known ? Ui.Text(Tr($"Most important for a {known.Name}: {Names(known)}")) : null, start, buttons, Ui.Flow(8, tiles), .. this.Improvements(sheet)]));
     }
@@ -463,7 +468,44 @@ public sealed partial class HeroBuilder : UserControl
             Ui.Column(6, [Ui.Label(Tr("Weaknesses to play")), .. weaknesses, Ui.Button(Tr("Add a weakness"), () => this.Edit(c => c with { Weaknesses = [.. c.Weaknesses, string.Empty] }, true), Glyph.Add).Align(HorizontalAlignment.Left)])));
     }
 
-    private StackPanel Summary()
+    private StackPanel Summary() => this.IsSuggestion ? this.Suggestion() : this.Overview();
+
+    private StackPanel Suggestion()
+    {
+        var hero = this.game.State.Get<Character>(this.Hero.Id) ?? this.Hero;
+        var known = this.game.State.Get<HeroChange>(this.changeId);
+        var differences = HeroComparison.Between(hero, this.Hero, this.Pack);
+        var isOnline = this.game.Session.Status == ConnectionStatus.Online;
+        var isSent = known is { IsWaiting: true };
+        return Ui.Column(12,
+            Ui.Heading(Tr("Your changes")),
+            Ui.Soft(Tr("In the game your hero stays as it is until your Dungeon Master agrees.")),
+            Ui.Line(),
+            differences.Count == 0 ? Ui.Text(Tr("Nothing changed yet.")) : Ui.Column(4, differences.Select(d => Ui.Text($"• {Tr(d.Field)}"))),
+            isSent && isOnline ? Ui.Chip(Tr("Waiting for your Dungeon Master")).Align(HorizontalAlignment.Left) : null,
+            isOnline || differences.Count == 0 ? null : Ui.Text(Tr("Saved on this computer. Your Dungeon Master gets it as soon as you are both connected.")),
+            isOnline && !isSent && differences.Count > 0 ? Ui.Primary(Tr("Send for review"), this.SuggestAsync, Glyph.Send) : null,
+            known is null ? null : Ui.Link(Tr("Discard my changes"), () => _ = Ui.RunAsync(null, this.DiscardAsync)));
+    }
+
+    private async Task SuggestAsync()
+    {
+        await this.draft.FlushAsync();
+        if (this.game.Session.State.Get<HeroChange>(this.changeId) is { } change && (await this.game.SendAsync(new SaveHeroChange(change with { Status = CharacterStatus.Submitted }))).IsAccepted)
+        {
+            Toaster.Say(Tr("Your Dungeon Master will have a look."));
+        }
+    }
+
+    private async Task DiscardAsync()
+    {
+        if (await Ask.ConfirmAsync(Tr("Discard your changes?"), Tr("Your hero stays as it is in the game."), Tr("Discard")))
+        {
+            await this.ThenAsync(new DropHeroChange(this.Hero.Id));
+        }
+    }
+
+    private StackPanel Overview()
     {
         var sheet = new CharacterSheet(this.Hero, this.Pack);
         var issues = CharacterAudit.Review(sheet);

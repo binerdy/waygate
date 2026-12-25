@@ -12,16 +12,18 @@ public sealed class Draft<T>
     private readonly GameContext game;
     private readonly string id;
     private readonly Func<T, Command> toCommand;
+    private readonly Func<T, object> shown;
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(700) };
     private readonly List<Func<T, T>> edits = [];
     private T known;
     private bool isSaving;
 
-    public Draft(GameContext game, T document, Func<T, Command> toCommand)
+    public Draft(GameContext game, T document, Func<T, Command> toCommand, Func<T, object>? shown = null)
     {
         this.game = game;
         this.id = document.Id;
         this.toCommand = toCommand;
+        this.shown = shown ?? (d => d);
         this.known = document;
         this.Value = document;
         this.timer.Tick += async (_, _) => await this.FlushAsync();
@@ -85,7 +87,7 @@ public sealed class Draft<T>
         }
 
         this.known = current;
-        if (JsonSerializer.Serialize(current, WaygateJson.Options) != JsonSerializer.Serialize(this.Value, WaygateJson.Options))
+        if (this.Written(current) != this.Written(this.Value))
         {
             this.Version++;
         }
@@ -93,4 +95,6 @@ public sealed class Draft<T>
         this.Value = current;
         return this.Version;
     }
+
+    private string Written(T document) => JsonSerializer.Serialize(this.shown(document), WaygateJson.Options);
 }

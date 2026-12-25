@@ -154,5 +154,5 @@ public sealed partial class PlayersPage : UserControl
         return Ui.Card(Ui.Columns("Auto,180,*,Auto", 12, Avatar.Build(this.game, Avatar.PictureOf(this.game, member), member.Name, 40), Ui.Column(2, Ui.Text(member.Name, 15, isBold: true), Ui.Soft(member.IsApproved ? presence : Tr("wants to join"))), seats, action), 12, "PanelRaisedBrush");
     }
 
-    private StackPanel Taken(Character hero) => Ui.Row(0, Ui.Link(hero.Name, () => this.game.Open(hero.Id)), Ui.IconButton(Glyph.Clear, Tr($"Take {hero.Name} back"), () => this.game.SendAsync(new ClaimCharacter(hero.Id))));
+    private StackPanel Taken(Character hero) => Ui.Row(4, Ui.Link(hero.Name, () => this.game.Open(hero.Id)), Ui.Button(Tr("Unlock"), () => UnlockHero.AskAsync(this.game, hero), Glyph.Unlock).Tip(Tr($"Frees {hero.Name}, so that somebody else can choose it.")));
 }
