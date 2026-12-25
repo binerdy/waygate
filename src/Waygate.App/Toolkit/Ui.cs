@@ -321,11 +321,11 @@ public static class Ui
         {
             if (part.TargetId is not { } target)
             {
-                AddPlain(block, part.Text);
+                AddPlain(block, part.Text.Replace(ReferenceText.Unknown, Tr("someone or something unknown"), StringComparison.Ordinal));
                 continue;
             }
 
-            var run = new Microsoft.UI.Xaml.Documents.Run { Text = part.Text };
+            var run = new Microsoft.UI.Xaml.Documents.Run { Text = Words.Known(part.Text) };
             var link = new Microsoft.UI.Xaml.Documents.Hyperlink { Foreground = Brush("AccentBrush"), UnderlineStyle = Microsoft.UI.Xaml.Documents.UnderlineStyle.None };
             run.FontWeight = FontWeights.SemiBold;
             link.Inlines.Add(run);

@@ -19,6 +19,7 @@ public sealed class RemoteSession : IGameSession
 {
     private const string OutboxSetting = "outbox";
     private const string PackSetting = "pack";
+    private const string ReadMarksSetting = "read-marks";
     private const string PackVersionSetting = "pack-version";
 
     private readonly CampaignStore cache;
@@ -72,6 +73,12 @@ public sealed class RemoteSession : IGameSession
     public string? LastError { get; private set; }
 
     public string CampaignName => this.State.Info.Name.Length > 0 ? this.State.Info.Name : this.invitation.CampaignName;
+
+    public string? ReadMarks
+    {
+        get => this.cache.GetSetting(ReadMarksSetting);
+        set => this.cache.SetSetting(ReadMarksSetting, value ?? string.Empty);
+    }
 
     // Returns false when no address of the invitation answers; the session keeps trying in the background.
     public async Task<bool> ConnectAsync(CancellationToken cancellationToken = default)

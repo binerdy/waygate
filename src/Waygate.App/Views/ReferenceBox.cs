@@ -2,6 +2,7 @@
 using System.Text.RegularExpressions;
 using Waygate.App.Services;
 using Waygate.App.Toolkit;
+using Waygate.Core.Campaigns;
 using Waygate.Core.Catalog;
 using Waygate.Core.Table;
 
@@ -39,7 +40,8 @@ public sealed partial class ReferenceBox : UserControl
     private string? IdFor(string name) => this.known.GetValueOrDefault(name) ?? this.Targets().Where(t => SameName(t.Name, name)).Select(t => t.Id).FirstOrDefault();
 
     private IEnumerable<(string Id, string Name, string Kind)> Targets() =>
-        this.game.State.All<CatalogEntry>().Select(e => (e.Id, e.Name, e.Kind)).Concat(this.game.Heroes.Select(h => (h.Id, h.Name, EntryKind.Hero)));
+        this.game.State.All<CatalogEntry>().Select(e => (e.Id, e.Name, e.Kind)).Concat(this.game.Heroes.Select(h => (h.Id, h.Name, EntryKind.Hero)))
+            .Concat(this.game.State.All<Note>().Where(n => n.Title.Length > 0 && (!this.game.IsDungeonMaster || n.CharacterId is null)).Select(n => (n.Id, n.Title, EntryKind.Note)));
 
     private void Suggest()
     {
@@ -52,8 +54,8 @@ public sealed partial class ReferenceBox : UserControl
         }
 
         var query = match.Groups["query"].Value;
-        var found = this.Targets().Where(t => t.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase)).OrderBy(t => !t.Name.StartsWith(query, StringComparison.CurrentCultureIgnoreCase)).ThenBy(t => t.Name, StringComparer.CurrentCulture).Take(6).ToList();
-        var lines = found.Select(t => Ui.Ghost(Ui.Columns("*,Auto", 8, Ui.Text(t.Name), Ui.Soft(t.Kind, 11)), () => this.Insert(match.Index, caret, t.Name, t.Id), t.Name)).ToList();
+        var found = this.Targets().Where(t => t.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase)).OrderBy(t => !t.Name.StartsWith(query, StringComparison.CurrentCultureIgnoreCase)).ThenBy(t => t.Name, Words.Order).Take(6).ToList();
+        var lines = found.Select(t => Ui.Ghost(Ui.Columns("*,Auto", 8, Ui.Text(t.Name), Ui.Soft(Tr(t.Kind), 11)), () => this.Insert(match.Index, caret, t.Name, t.Id), t.Name)).ToList();
         if (this.game.IsDungeonMaster && query.Trim().Length > 1 && !found.Exists(t => SameName(t.Name, query.Trim())))
         {
             lines.AddRange(new[] { EntryKind.Person, EntryKind.Location, EntryKind.Item }.Select(kind => Ui.Ghost(Ui.Text(Tr($"New {Words.Inline(kind)} \"{query.Trim()}\""), 13, "AccentBrush"), async () =>
@@ -62,6 +64,18 @@ public sealed partial class ReferenceBox : UserControl
                 await this.game.SendAsync(new PutDocument(entry, $"Add {entry.Name}"));
                 this.Insert(match.Index, caret, entry.Name, entry.Id);
             }, Tr($"New {kind}"))));
+        }
+
+        if (!this.game.IsDungeonMaster && this.game.Hero is not null && query.Trim().Length > 1 && !found.Exists(t => SameName(t.Name, query.Trim())))
+        {
+            var title = query.Trim();
+            lines.Add(Ui.Ghost(Ui.Text(Tr($"New note about \"{title}\""), 13, "AccentBrush"), async () =>
+            {
+                if (await NotesView.AddAsync(this.game, title, string.Empty) is { } note)
+                {
+                    this.Insert(match.Index, caret, title, note.Id);
+                }
+            }, Tr("New note")));
         }
 
         this.suggestions.Content = Ui.Card(Ui.Column(0, lines), 4, "PanelRaisedBrush");

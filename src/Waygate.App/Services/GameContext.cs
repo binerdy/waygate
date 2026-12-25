@@ -1,6 +1,7 @@
 ﻿using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Waygate.Core.Battles;
+using Waygate.Core.Campaigns;
 using Waygate.Core.Catalog;
 using Waygate.Core.Characters;
 using Waygate.Core.Rules;
@@ -35,6 +36,7 @@ public sealed class GameContext : IAsyncDisposable
         if (session is RemoteSession remote)
         {
             remote.Refused += this.OnRefused;
+            this.Marks = new ReadMarks(this, remote);
         }
     }
 
@@ -51,6 +53,9 @@ public sealed class GameContext : IAsyncDisposable
     public HashSet<Func<Task>> Unsaved { get; } = [];
 
     public HostingService? Hosting { get; }
+
+    // Only for players; the Dungeon Master knows everything anyway.
+    public ReadMarks? Marks { get; }
 
     // Follows the session, but waits for a die to land before showing what it caused.
     public CampaignState State { get; private set; }
@@ -97,6 +102,7 @@ public sealed class GameContext : IAsyncDisposable
         null => string.Empty,
         _ when this.State.Get<CatalogEntry>(id) is { } entry => Words.NameOf(entry),
         _ when this.State.Get<Character>(id) is { } character => character.Name,
+        _ when this.State.Get<Note>(id) is { } note => note.Title.Length > 0 ? note.Title : Tr("Untitled"),
         _ when this.State.Get<GameMap>(id) is { } map => map.Name,
         _ when this.State.Get<Battle>(id) is { } battle => battle.Name,
         _ => Tr("Unknown"),

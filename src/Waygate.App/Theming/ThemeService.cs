@@ -53,7 +53,7 @@ public static class ThemeService
 
     public static void Prepare(ResourceDictionary resources)
     {
-        foreach (var key in new[] { "StageBrush", "StageDeepBrush", "PanelBrush", "PanelRaisedBrush", "LineBrush", "TextBrush", "TextSoftBrush", "AccentBrush", "AccentSoftBrush", "OnAccentBrush", "DangerBrush", "SuccessBrush" })
+        foreach (var key in new[] { "StageBrush", "StageDeepBrush", "PanelBrush", "PanelRaisedBrush", "LineBrush", "TextBrush", "TextSoftBrush", "AccentBrush", "AccentSoftBrush", "OnAccentBrush", "DangerBrush", "SuccessBrush", "SecretBrush" })
         {
             var brush = new SolidColorBrush();
             Brushes[key] = brush;
@@ -88,6 +88,7 @@ public static class ThemeService
         Paint("OnAccentBrush", palette.OnAccent);
         Paint("DangerBrush", palette.Danger);
         Paint("SuccessBrush", palette.Success);
+        Paint("SecretBrush", palette.Secret);
         Changed?.Invoke(null, EventArgs.Empty);
     }
 

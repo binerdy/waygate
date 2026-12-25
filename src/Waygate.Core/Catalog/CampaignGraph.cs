@@ -1,4 +1,5 @@
 ﻿using Waygate.Core.Battles;
+using Waygate.Core.Campaigns;
 using Waygate.Core.Characters;
 using Waygate.Core.Table;
 
@@ -9,16 +10,19 @@ public sealed record CampaignGraph(IReadOnlyList<GraphNode> Nodes, IReadOnlyList
     public const string ContainsLabel = "contains";
     public const string FightsLabel = "fights";
 
-    public static CampaignGraph Build(CampaignState state, string? startId = null, int depth = int.MaxValue)
+    public static CampaignGraph Build(CampaignState state, string? startId = null, int depth = int.MaxValue, bool withNotes = false)
     {
         ArgumentNullException.ThrowIfNull(state);
+        var notes = withNotes ? Linked(state) : [];
         var nodes = state.All<CatalogEntry>().Select(e => new GraphNode(e.Id, e.Name, e.Kind, e.PictureIds.Count > 0 ? e.PictureIds[0] : null, 0))
             .Concat(state.All<Character>().Where(c => c.IsActive).Select(c => new GraphNode(c.Id, c.Name, EntryKind.Hero, c.PortraitId, 0)))
             .Concat(Prepared(state).Select(b => new GraphNode(b.Id, b.Name, EntryKind.Battle, null, 0)))
+            .Concat(notes.Select(n => new GraphNode(n.Id, n.Title, EntryKind.Note, null, 0)))
             .ToDictionary(n => n.Id);
         var edges = state.All<CatalogEntry>().SelectMany(EdgesOf)
             .Concat(state.All<Character>().Where(c => c.IsActive).SelectMany(c => Mentions(c.Id, [c.Backstory])))
             .Concat(Prepared(state).SelectMany(EdgesOf))
+            .Concat(notes.SelectMany(n => Mentions(n.Id, [n.Text])))
             .Where(e => e.FromId != e.ToId && nodes.ContainsKey(e.FromId) && nodes.ContainsKey(e.ToId))
             .GroupBy(e => (e.FromId, e.ToId))
             .SelectMany(g => g.Any(e => !e.IsMention) ? g.Where(e => !e.IsMention).Distinct() : g.Take(1))
@@ -35,6 +39,12 @@ public sealed record CampaignGraph(IReadOnlyList<GraphNode> Nodes, IReadOnlyList
     }
 
     private static IEnumerable<Battle> Prepared(CampaignState state) => state.All<Battle>().Where(b => b.Status == BattleStatus.Prepared);
+
+    private static List<Note> Linked(CampaignState state)
+    {
+        var mentioned = state.All<Note>().SelectMany(n => ReferenceText.TargetsIn(n.Text)).ToHashSet();
+        return [.. state.All<Note>().Where(n => mentioned.Contains(n.Id) || ReferenceText.TargetsIn(n.Text).Count > 0)];
+    }
 
     private static IEnumerable<GraphEdge> EdgesOf(Battle battle) =>
         battle.Combatants.Select(c => c.EntryId).OfType<string>().Distinct().Select(id => new GraphEdge(battle.Id, id, FightsLabel, false)).Concat(Mentions(battle.Id, [battle.Notes]));

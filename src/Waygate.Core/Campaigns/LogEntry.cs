@@ -21,4 +21,7 @@ public sealed record LogEntry : Document
     public IReadOnlyList<string> CharacterIds { get; init; } = [];
 
     public bool IsForEveryone { get; init; }
+
+    // Only in a player's copy, which names nobody else.
+    public bool IsForOthersToo { get; init; }
 }

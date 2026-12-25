@@ -148,7 +148,9 @@ internal static class TableCommands
             return;
         }
 
-        foreach (var part in added.GroupBy(u => u.PartId))
+        // Whoever learns the name together with the texts reads about it once.
+        var named = added.Where(u => u.PartId == Catalog.Unlock.Name).Select(u => u.CharacterId).ToHashSet();
+        foreach (var part in added.Where(u => u.PartId == Catalog.Unlock.Name || !named.Contains(u.CharacterId)).GroupBy(u => u.PartId))
         {
             var snippet = entry.Snippets.FirstOrDefault(s => s.Id == part.Key);
             context.Log(LogKind.Discovery, DiscoveryText(entry, part.Key, snippet), [.. part.Select(u => u.CharacterId)], entryId: entry.Id, snippetId: snippet?.Id);
@@ -177,9 +179,11 @@ internal static class TableCommands
         context.RequireDungeonMaster();
         context.Put(new Scene { Kind = show.Kind, TargetId = show.TargetId, Caption = Limit(show.Caption, 300), CharacterIds = show.CharacterIds });
         context.Label = show.Kind == SceneKind.Nothing ? "Clear the table" : "Show it";
-        if (show.Kind == SceneKind.Picture)
+        var map = show.Kind == SceneKind.Map ? context.Find<GameMap>(show.TargetId) : null;
+        var picture = map is null ? show.TargetId : map.PictureId;
+        if (show.Kind is SceneKind.Picture or SceneKind.Map && picture is not null && map is not { HasFog: true })
         {
-            context.Log(LogKind.Story, show.Caption.Length > 0 ? $"Shown: {show.Caption}" : "A picture was shown.", show.CharacterIds, show.CharacterIds.Count == 0, pictureId: show.TargetId);
+            context.Log(LogKind.Story, show.Caption.Length > 0 ? $"Shown: {show.Caption}" : "A picture was shown.", show.CharacterIds, show.CharacterIds.Count == 0, pictureId: picture);
         }
     }
 
@@ -350,8 +354,14 @@ internal static class TableCommands
 
     private static void RemoveNote(CommandContext context, string noteId)
     {
-        RequireNoteOwner(context, context.Require<Note>(noteId));
+        var removed = context.Require<Note>(noteId);
+        RequireNoteOwner(context, removed);
         context.Remove(noteId);
+        foreach (var other in context.All<Note>().Where(n => n.CharacterId == removed.CharacterId && ReferenceText.TargetsIn(n.Text).Contains(noteId)).ToList())
+        {
+            context.Put(other with { Text = ReferenceText.Replace(other.Text, (id, shown) => id == noteId ? shown : ReferenceText.Write(shown, id)) });
+        }
+
         context.Label = "Remove a note";
         context.IsUndoable = context.Actor.IsDungeonMaster;
     }

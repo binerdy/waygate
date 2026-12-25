@@ -19,5 +19,10 @@ public static class EntryKind
     // Prepared battles are nodes of the graph as well.
     public const string Battle = "Battle";
 
+    public const string Note = "Note";
+
+    // Kinds a player can only call by what is known about them.
+    public static IReadOnlyList<string> Happenings { get; } = [Event, Quest, Secret, Handout, Session];
+
     public static IReadOnlyList<string> BuiltIn { get; } = [Person, Location, Faction, Item, Event, Quest, Secret, Creature, Handout, Session];
 }

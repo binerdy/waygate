@@ -28,29 +28,34 @@ public static class PicturePicker
         return await game.AddPictureAsync(bytes, wish.Length > 40 ? wish[..40] : wish);
     }
 
+    // One click chooses; there is nothing left to confirm.
     public static async Task<string?> ChooseAsync(GameContext game)
     {
-        var pictures = game.State.All<Picture>().OrderBy(p => p.Name, StringComparer.CurrentCulture).ToList();
-        if (pictures.Count == 0)
+        if (!game.State.All<Picture>().Any())
         {
             return await UploadAsync(game);
         }
 
         string? chosen = null;
-        var marks = new List<Border>();
-        var tiles = pictures.Select(p =>
+        var dialog = Ask.Dialog(Tr("Choose a picture"), new Border(), null, Tr("Cancel"));
+        var tiles = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch, IsTabStop = false };
+        PictureFilter? filter = null;
+        filter = new PictureFilter(game, Fill);
+        dialog.Content = Ui.Column(12, filter.Bar, Ui.Scroll(tiles).At(height: 440)).At(width: 800);
+        Fill();
+        await dialog.ShowAsync();
+        return chosen;
+
+        void Fill()
         {
-            var frame = new Border { Child = new PictureView(game, p.Id).At(width: 150, height: 104), BorderThickness = new Thickness(3), BorderBrush = Ui.Brush("LineBrush"), CornerRadius = new CornerRadius(10) };
-            marks.Add(frame);
-            return Ui.Ghost(Ui.Column(4, frame, Ui.Soft(p.Name, 12, false).At(maxWidth: 150)), () =>
-            {
-                chosen = p.Id;
-                foreach (var mark in marks)
-                {
-                    mark.BorderBrush = Ui.Brush(ReferenceEquals(mark, frame) ? "AccentBrush" : "LineBrush");
-                }
-            }, p.Name);
-        }).ToList();
-        return await Ask.ShowAsync(Tr("Choose a picture"), Ui.Scroll(Ui.Flow(8, tiles)).At(width: 540, height: 440), Tr("Use it")) ? chosen : null;
+            var found = filter!.Found();
+            tiles.Content = found.Count == 0 ? Ui.Soft(Tr("Nothing found.")) : Ui.Flow(6, found.Select(Tile));
+        }
+
+        Button Tile(Picture picture) => Ui.Ghost(Ui.Column(4, new PictureView(game, picture.Id).At(width: 172, height: 116), Ui.Soft(picture.Name, 12, false).At(maxWidth: 172)), () =>
+        {
+            chosen = picture.Id;
+            dialog.Hide();
+        }, picture.Name);
     }
 }

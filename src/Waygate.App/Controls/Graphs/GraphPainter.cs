@@ -158,6 +158,18 @@ internal sealed class GraphPainter(SKCanvas canvas, SKSize size, GraphScene scen
             canvas.DrawCircle(at, radius * 1.17f, paint);
         }
 
+        if (scene.Fresh.Contains(body.Node.Id))
+        {
+            var spot = new SKPoint(at.X + (radius * 0.8f), at.Y - (radius * 0.8f));
+            var dot = Math.Max(4, radius * 0.34f);
+            paint.Style = SKPaintStyle.Fill;
+            paint.Color = this.deep.ToColor(visible);
+            canvas.DrawCircle(spot, dot + 2, paint);
+            paint.Color = this.accent.ToColor(visible);
+            canvas.DrawCircle(spot, dot, paint);
+            paint.Style = SKPaintStyle.Stroke;
+        }
+
         if (body.Node.Id == scene.SelectedId)
         {
             paint.StrokeWidth = Math.Max(2, radius * 0.11f);
@@ -180,6 +192,7 @@ internal sealed class GraphPainter(SKCanvas canvas, SKSize size, GraphScene scen
             .OrderByDescending(b => b.Node.Id == scene.HoveredId)
             .ThenByDescending(b => b.Node.Id == scene.SelectedId)
             .ThenByDescending(b => scene.VisibilityOf(b.Node.Id))
+            .ThenByDescending(b => scene.IsNextToSelection(b.Node.Id))
             .ThenByDescending(b => b.Radius)
             .ThenBy(b => b.Node.Id, StringComparer.Ordinal);
         foreach (var body in ordered)

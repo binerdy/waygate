@@ -17,6 +17,7 @@ public static class Glyph
     public const string EyeOff = "\uED1A";
     public const string Fit = "\uE9A6";
     public const string Graph = "\uE9D9";
+    public const string History = "\uE81C";
     public const string Home = "\uE80F";
     public const string Library = "\uE8F1";
     public const string Link = "\uE71B";

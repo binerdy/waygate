@@ -1,6 +1,7 @@
 ﻿using Waygate.App.Services;
 using Waygate.App.Toolkit;
 using Waygate.Core.Campaigns;
+using Waygate.Core.Catalog;
 using Waygate.Core.Table;
 
 namespace Waygate.App.Views;
@@ -8,81 +9,56 @@ namespace Waygate.App.Views;
 public sealed partial class NotesView : UserControl
 {
     private readonly GameContext game;
-    private string? openId;
+    private readonly Selection selection;
 
-    public NotesView(GameContext game)
+    public NotesView(GameContext game, Selection selection)
     {
         this.game = game;
-        var list = new Live(game, () => LiveKey.Of(this.openId, this.Notes().Select(n => (n.Id, n.Title, n.IsShared, n.CharacterId))), this.List);
-        var editor = new Live(game, () => LiveKey.Of(this.openId, game.State.Get<Note>(this.openId) is not null), this.Editor);
-        this.Content = Ui.Columns("250,*", 18, list, editor);
+        this.selection = selection;
+        var list = new Live(game, () => LiveKey.Of(selection.NoteId, Sorted(game).Select(n => (n.Id, n.Title, n.IsShared, n.CharacterId, game.Marks?.IsNew(n.Id)))), this.List);
+        var note = new Live(game, () => LiveKey.Of(selection.NoteId, game.State.Get<Note>(selection.NoteId) is not null), this.Note);
+        this.Content = Ui.Columns("250,*", 18, list, note);
     }
 
-    private string? OwnerId => this.game.IsDungeonMaster ? null : this.game.Hero?.Id;
+    // The Dungeon Master's notes are a plan in order, those of a player a diary with the newest page on top.
+    public static IReadOnlyList<Note> Sorted(GameContext game) => game.IsDungeonMaster
+        ? [.. game.State.All<Note>().OrderBy(n => n.CharacterId is not null).ThenBy(n => game.NameOf(n.CharacterId), Words.Order).ThenBy(n => n.Title, Words.Order).ThenBy(n => n.Id, StringComparer.Ordinal)]
+        : [.. game.State.All<Note>().OrderBy(n => !NoteCard.IsOwn(game, n)).ThenByDescending(n => n.UpdatedAt).ThenBy(n => n.Id, StringComparer.Ordinal)];
 
-    private List<Note> Notes() => [.. this.game.State.All<Note>().OrderByDescending(n => n.UpdatedAt).ThenBy(n => n.Id, StringComparer.Ordinal)];
+    public static IEnumerable<Note> Mentioning(GameContext game, string id) => Sorted(game).Where(n => n.Id != id && ReferenceText.TargetsIn(n.Text).Contains(id));
 
-    private bool IsOwn(Note note) => this.game.IsDungeonMaster ? note.CharacterId is null : this.game.OwnHeroes.Any(h => h.Id == note.CharacterId);
-
-    private string About(Note note)
+    public static async Task<Note?> AddAsync(GameContext game, string title, string text)
     {
-        if (this.IsOwn(note))
-        {
-            return note.IsShared ? "shared" : string.Empty;
-        }
+        var note = new Note { CharacterId = game.IsDungeonMaster ? null : game.Hero?.Id, Title = title, Text = text };
+        return (await game.SendAsync(new SaveNote(note))).IsAccepted ? note : null;
+    }
 
-        var author = note.CharacterId is null ? Tr("Dungeon Master") : this.game.NameOf(note.CharacterId);
-        return Tr($"by {author}");
+    public static Button Line(GameContext game, Note note, bool isSelected, Action open)
+    {
+        var about = NoteCard.About(game, note);
+        var name = game.NameOf(note.Id);
+        return Ui.Pick(Ui.Columns("*,Auto", 6, Ui.Column(0, Ui.Text(name, wraps: false), about.Length > 0 ? Ui.Soft(about, 11, false) : null), game.Marks?.IsNew(note.Id) == true ? NewChip.Make() : null), isSelected, open, name);
     }
 
     private Grid List()
     {
-        var lines = this.Notes().Select(n =>
+        var add = Ui.Primary(Tr("New note"), async () =>
         {
-            var about = this.About(n);
-            return Ui.Pick(Ui.Column(0, Ui.Text(n.Title.Length > 0 ? n.Title : Tr("Untitled"), wraps: false), about.Length > 0 ? Ui.Soft(about, 11) : null), n.Id == this.openId, () =>
+            if (await AddAsync(this.game, string.Empty, string.Empty) is { } note)
             {
-                this.openId = n.Id;
-                this.game.Refresh();
-            }, n.Title.Length > 0 ? n.Title : Tr("Untitled"));
-        });
-        return Ui.Rows("Auto,*", 10, Ui.Primary(Tr("New note"), this.AddAsync, Glyph.Add), Ui.Scroll(Ui.Column(2, lines)));
+                this.Open(note.Id);
+            }
+        }, Glyph.Add);
+        return Ui.Rows("Auto,*", 10, add, Ui.Scroll(Ui.Column(2, Sorted(this.game).Select(n => Line(this.game, n, n.Id == this.selection.NoteId, () => this.Open(n.Id))))));
     }
 
-    private async Task AddAsync()
+    private void Open(string id)
     {
-        var note = new Note { CharacterId = this.OwnerId, Title = string.Empty };
-        await this.game.SendAsync(new SaveNote(note));
-        this.openId = note.Id;
+        this.selection.NoteId = id;
         this.game.Refresh();
     }
 
-    private UIElement Editor()
-    {
-        if (this.game.State.Get<Note>(this.openId) is not { } note)
-        {
-            return Ui.Empty(Glyph.Notes, Tr("Your notes"), Tr("Theories, debts, names you should not forget. Type @ to link to something you know."));
-        }
-
-        if (!this.IsOwn(note))
-        {
-            return Ui.Scroll(Ui.Section(note.Title, Ui.Rich(note.Text, this.game.Open)));
-        }
-
-        var draft = new Draft<Note>(this.game, note, n => new SaveNote(n));
-        return Ui.Scroll(Ui.Column(10,
-            Ui.Columns("*,Auto,Auto,Auto", 10,
-                Ui.Input(note.Title, t => draft.Edit(n => n with { Title = t }), Tr("Title")),
-                Ui.Tick(Tr("Everyone may read it"), note.IsShared, on => draft.Edit(n => n with { IsShared = on })),
-                this.game.IsDungeonMaster ? Ui.Tick(Tr("Only for this playthrough"), note.IsOnlyThisPlaythrough, on => draft.Edit(n => n with { IsOnlyThisPlaythrough = on })) : null,
-                Ui.IconButton(Glyph.Delete, Tr("Remove"), async () =>
-                {
-                    if (await Ask.ConfirmAsync(Tr("Remove this note?"), note.Title, Tr("Remove")))
-                    {
-                        await this.game.SendAsync(new RemoveNote(note.Id));
-                    }
-                })),
-            new ReferenceBox(this.game, note.Text, t => draft.Edit(n => n with { Text = t }), Tr("Write…"), 360),
-            this.game.IsDungeonMaster ? null : Ui.Soft(Tr("Your Dungeon Master can read all your notes."), 12)));
-    }
+    private UIElement Note() => this.game.State.Get<Note>(this.selection.NoteId) is { } note
+        ? Ui.Scroll(new NoteCard(this.game, note.Id))
+        : Ui.Empty(Glyph.Notes, Tr("Your notes"), Tr("Theories, debts, names you should not forget. Type @ to link to something you know."));
 }

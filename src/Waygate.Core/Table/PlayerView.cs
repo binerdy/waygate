@@ -11,6 +11,7 @@ namespace Waygate.Core.Table;
 public sealed partial class PlayerView(CampaignState state, string memberId)
 {
     private readonly HashSet<string> own = [.. state.All<Character>().Where(c => c.MemberId == memberId && c.IsActive).Select(c => c.Id)];
+    private HashSet<string>? remembered;
 
     public IReadOnlyDictionary<string, Document> Documents()
     {
@@ -28,6 +29,7 @@ public sealed partial class PlayerView(CampaignState state, string memberId)
 
     public bool CanSeePicture(string pictureId) =>
         this.IsShown(state.Scene, SceneKind.Picture, pictureId) ||
+        this.PicturesOnceShown().Contains(pictureId) ||
         this.FoggedMap(pictureId) is not null ||
         state.All<GameMap>().Any(m => !m.HasFog && m.PictureId == pictureId && this.CanSeeMap(m.Id)) ||
         state.All<Character>().Any(c => c.IsActive && c.PortraitId == pictureId) ||
@@ -39,9 +41,7 @@ public sealed partial class PlayerView(CampaignState state, string memberId)
     public GameMap? FoggedMap(string pictureId) => Fog.IsPicture(pictureId) ? state.All<GameMap>().FirstOrDefault(m => m.HasFog && this.CanSeeMap(m.Id) && Fog.PictureIdOf(m) == pictureId) : null;
 
     // Knowing an id is not enough: a portrait is public, so only what was shown or uploaded may become one.
-    public bool MayUsePicture(string pictureId) =>
-        state.Get<Picture>(pictureId) is not null &&
-        (this.CanSeePicture(pictureId) || state.All<LogEntry>().Any(l => l.PictureId == pictureId && this.IsAddressed(l.CharacterIds, l.IsForEveryone)));
+    public bool MayUsePicture(string pictureId) => state.Get<Picture>(pictureId) is not null && this.CanSeePicture(pictureId);
 
     public IReadOnlyList<TableSignal> Signals(IReadOnlyList<TableSignal> signals) =>
         [.. signals.Where(s => !s.IsForDungeonMasterOnly && (s.CharacterIds is null || s.CharacterIds.Any(this.own.Contains))).Select(this.OutOfFog).OfType<TableSignal>().Select(this.ProjectSignal)];
@@ -93,6 +93,16 @@ public sealed partial class PlayerView(CampaignState state, string memberId)
 
     private static string NumberOf(string name) => TrailingNumber().Match(name).Value;
 
+    // References are left out, so two entries that mention each other cannot send this into a circle.
+    private static string HeadingOf(Snippet snippet)
+    {
+        const int Few = 6;
+        var title = ReferenceText.Replace(snippet.Title, (_, _) => "…").Trim();
+        var words = ReferenceText.Replace(snippet.Text.Replace("**", string.Empty, StringComparison.Ordinal), (_, _) => "…").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        var beginning = words.Length > Few ? [.. words.Take(Few), "…"] : words;
+        return title.Length > 0 ? title : string.Join(' ', beginning);
+    }
+
     [GeneratedRegex(@"\s+\d+$")]
     private static partial Regex TrailingNumber();
 
@@ -119,6 +129,10 @@ public sealed partial class PlayerView(CampaignState state, string memberId)
 
     private bool IsAddressed(IReadOnlyList<string> characterIds, bool isForEveryone) => isForEveryone || characterIds.Any(this.own.Contains);
 
+    // Whatever was once put on the table can be looked at again.
+    private HashSet<string> PicturesOnceShown() =>
+        this.remembered ??= [.. state.All<LogEntry>().Where(l => l.PictureId is not null && this.IsAddressed(l.CharacterIds, l.IsForEveryone)).Select(l => l.PictureId!).Except(state.All<GameMap>().Where(m => m.HasFog).Select(m => m.PictureId!))];
+
     private bool IsShown(Scene scene, SceneKind kind, string id) =>
         scene.Kind == kind && scene.TargetId == id && this.IsAddressed(scene.CharacterIds, scene.CharacterIds.Count == 0);
 
@@ -134,9 +148,22 @@ public sealed partial class PlayerView(CampaignState state, string memberId)
 
     private LogEntry ProjectLog(LogEntry entry) => entry with
     {
-        Text = entry.Kind == LogKind.Battle ? this.Narrate(entry.Text) : this.Rename(entry.Text),
+        Text = entry.Kind == LogKind.Battle ? this.Narrate(entry.Text) : this.NewsOf(entry) ?? this.Rename(entry.Text),
         CharacterIds = this.Mine(entry.CharacterIds),
+        IsForOthersToo = entry.IsForEveryone || entry.CharacterIds.Any(c => !this.own.Contains(c)),
     };
+
+    // As long as the name is unknown, what was learned says more than "Unknown Event".
+    private string? NewsOf(LogEntry entry)
+    {
+        if (state.Get<CatalogEntry>(entry.EntryId) is not { Alias.Length: 0 } about || about.IsUnlocked(Unlock.Name, this.own))
+        {
+            return null;
+        }
+
+        var heading = about.Snippets.Where(s => s.Id == entry.SnippetId && about.IsUnlocked(s.Id, this.own)).Select(HeadingOf).FirstOrDefault(h => h.Length > 0);
+        return heading is null ? null : $"Something new: {ReferenceText.Write(heading, about.Id)}";
+    }
 
     private Picture ProjectPicture(Picture picture) => picture with
     {
@@ -183,9 +210,17 @@ public sealed partial class PlayerView(CampaignState state, string memberId)
 
     private Note? ProjectNote(Note note)
     {
-        var isOwn = note.CharacterId is not null && this.own.Contains(note.CharacterId);
-        return isOwn || note.IsShared ? note with { Text = this.Rename(note.Text), Title = this.Rename(note.Title) } : null;
+        if (!this.CanRead(note))
+        {
+            return null;
+        }
+
+        string Read(string text) => ReferenceText.Replace(text, (id, shown) =>
+            note.CharacterId is not null && state.Get<Note>(id) is { } other && other.CharacterId == note.CharacterId && !this.CanRead(other) ? shown : this.Redact(id, shown));
+        return note with { Text = Read(note.Text), Title = Read(note.Title) };
     }
+
+    private bool CanRead(Note note) => note.IsShared || (note.CharacterId is not null && this.own.Contains(note.CharacterId));
 
     private Check? ProjectCheck(Check check)
     {
@@ -307,7 +342,13 @@ public sealed partial class PlayerView(CampaignState state, string memberId)
             return entry.Name;
         }
 
-        return entry.Alias.Length > 0 ? entry.Alias : $"Unknown {entry.Kind}";
+        if (entry.Alias.Length > 0)
+        {
+            return entry.Alias;
+        }
+
+        var heading = EntryKind.Happenings.Contains(entry.Kind) ? entry.Snippets.Where(s => entry.IsUnlocked(s.Id, this.own)).Select(HeadingOf).FirstOrDefault(h => h.Length > 0) : null;
+        return heading ?? $"Unknown {entry.Kind}";
     }
 
     // On the field everybody sees a figure, known or not, so it needs a name; a number tells several of a kind apart.
@@ -349,6 +390,11 @@ public sealed partial class PlayerView(CampaignState state, string memberId)
 
             // The Dungeon Master may have written "the baker" instead of the name; that wording is only safe once the name is known.
             return ReferenceText.Write(entry.IsUnlocked(Unlock.Name, this.own) ? shown : this.KnownName(entry), id);
+        }
+
+        if (state.Get<Note>(id) is { } note && this.CanRead(note))
+        {
+            return ReferenceText.Write(shown, id);
         }
 
         return state.Get<Character>(id) is { IsActive: true } character ? ReferenceText.Write(character.Name, id) : ReferenceText.Unknown;

@@ -75,6 +75,12 @@ internal sealed class Viewport(double smallest, double largest)
         this.targetY = (size.Height / 2) - (y * this.targetScale);
     }
 
+    public void Show(double x, double y, double scale, SKSize size)
+    {
+        this.targetScale = Math.Clamp(Math.Max(scale, this.targetScale), smallest, largest);
+        this.Center(x, y, size);
+    }
+
     public void Fit(SKRect world, SKSize size, double margin)
     {
         var wide = Math.Max(1, size.Width - (2 * margin)) / Math.Max(1, world.Width);

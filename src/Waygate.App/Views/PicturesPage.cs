@@ -9,13 +9,15 @@ namespace Waygate.App.Views;
 public sealed partial class PicturesPage : UserControl
 {
     private readonly GameContext game;
+    private readonly PictureFilter filter;
 
     public PicturesPage(GameContext game)
     {
         this.game = game;
+        this.filter = new PictureFilter(game, game.Refresh);
         var tools = Ui.Row(8, Ui.Primary(Tr("Add a picture"), () => PicturePicker.UploadAsync(game), Glyph.Upload), Ui.Button(Tr("Paint with AI"), () => PicturePicker.PaintAsync(game, string.Empty), Glyph.Bot));
-        var gallery = new Live(game, () => LiveKey.Of(game.State.All<Picture>(), game.State.Scene), this.Gallery);
-        this.Content = Ui.Scroll(Ui.Column(18, Ui.Columns("*,Auto", 12, Ui.Title(Tr("Pictures")), tools), gallery), 24);
+        var gallery = new Live(game, () => LiveKey.Of(this.filter.Key, game.State.All<Picture>(), game.State.Scene), this.Gallery);
+        this.Content = Ui.Scroll(Ui.Column(18, Ui.Columns("*,Auto", 12, Ui.Title(Tr("Pictures")), tools), this.filter.Bar, gallery), 24);
     }
 
     public static MapGrid GridFor(Picture picture)
@@ -26,10 +28,13 @@ public sealed partial class PicturesPage : UserControl
 
     private UIElement Gallery()
     {
-        var pictures = this.game.State.All<Picture>().OrderBy(p => p.Name, StringComparer.CurrentCulture).ToList();
-        return pictures.Count == 0
-            ? Ui.Empty(Glyph.Picture, Tr("No pictures yet"), Tr("Portraits, places, handouts, maps: everything you add here can be shown to your players with one click."))
-            : Ui.Flow(14, pictures.Select(this.Tile));
+        if (!this.game.State.All<Picture>().Any())
+        {
+            return Ui.Empty(Glyph.Picture, Tr("No pictures yet"), Tr("Portraits, places, handouts, maps: everything you add here can be shown to your players with one click."));
+        }
+
+        var found = this.filter.Found();
+        return found.Count == 0 ? Ui.Soft(Tr("Nothing found.")) : Ui.Flow(14, found.Select(this.Tile));
     }
 
     private Border Tile(Picture picture)
@@ -51,7 +56,7 @@ public sealed partial class PicturesPage : UserControl
                 await this.game.SendAsync(new PutDocument(picture with { Name = text }, "Rename a picture"));
             }
         }, Tr("Rename"));
-        return Ui.Card(Ui.Column(8, new PictureView(this.game, picture.Id).At(width: 220, height: 150), name, Ui.Row(4, show, map, Ui.IconButton(Glyph.Delete, Tr("Remove"), async () =>
+        return Ui.Card(Ui.Column(8, Ui.Ghost(new PictureView(this.game, picture.Id).At(width: 220, height: 150), () => PictureDialog.OpenAsync(this.game, picture.Id, string.Empty), Tr($"Look at {picture.Name}")), name, Ui.Row(4, show, map, Ui.IconButton(Glyph.Delete, Tr("Remove"), async () =>
         {
             if (await Ask.ConfirmAsync(Tr("Remove this picture?"), Tr("Entries and maps that use it lose it. You can undo this."), Tr("Remove")))
             {

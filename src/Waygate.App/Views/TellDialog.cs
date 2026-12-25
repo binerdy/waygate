@@ -9,7 +9,7 @@ public static class TellDialog
 {
     public static async Task OpenAsync(GameContext game, CatalogEntry entry)
     {
-        var text = string.Join("\n\n", entry.Snippets.Select(s => s.Text.Trim()).Where(t => t.Length > 0));
+        var text = string.Join("\n\n", entry.Snippets.Where(s => !RevealDialog.IsForDungeonMaster(s)).Select(s => s.Text.Trim()).Where(t => t.Length > 0));
         var chosen = new HashSet<string>();
         var form = Ui.Column(12,
             Ui.Soft(Tr("Remove what your players must not read.")),

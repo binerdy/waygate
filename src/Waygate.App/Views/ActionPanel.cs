@@ -200,7 +200,8 @@ public sealed partial class ActionPanel : UserControl
     {
         if (battle.Pending.Count > 0)
         {
-            return Ui.Row(10, Ui.Text(Tr($"Waiting for {string.Join(", ", battle.Pending.Select(p => battle.Find(p.ReactorId)?.Name))} to react."), brush: "AccentBrush"), this.plan.Game.IsDungeonMaster ? Ui.Button(battle.Pending[0].Trigger == ReactionTrigger.SavingThrow ? Tr("Roll for them") : Tr("Let it pass"), () => this.plan.Game.SendAsync(new AnswerReaction(battle.Id, battle.Pending[0].Id, null))) : null);
+            var pass = battle.Pending[0].Trigger == ReactionTrigger.SavingThrow ? Tr("Roll for them") : Tr("Let it pass");
+            return Ui.Row(10, Ui.Text(Tr($"Waiting for {string.Join(", ", battle.Pending.Select(p => battle.Find(p.ReactorId)?.Name))} to react."), brush: "AccentBrush"), this.plan.Game.IsDungeonMaster ? Ui.Button(pass, () => this.plan.Game.SendAsync(new AnswerReaction(battle.Id, battle.Pending[0].Id, null))) : null);
         }
 
         if (!isActing)

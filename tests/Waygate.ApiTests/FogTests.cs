@@ -2,6 +2,7 @@
 using Waygate.ApiTests.Support;
 using Waygate.Core;
 using Waygate.Core.Battles;
+using Waygate.Core.Campaigns;
 using Waygate.Core.Catalog;
 using Waygate.Core.Table;
 
@@ -83,6 +84,21 @@ public sealed class FogTests
 
         this.table.Dm(new ChangeCombatant(battle.Id, "goblin") { IsHidden = false });
         Assert.False(this.table.Battle(battle.Id).Find("goblin")!.IsHidden);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AShownMapKeepsItsFogInTheLog(bool hadFogWhenShown)
+    {
+        this.table.StartBattle();
+        this.Uncover(m => m with { PictureId = "original" }, new Cell(0, 0));
+        this.table.Dm(new PutDocument(this.table.State.Get<GameMap>("map")! with { HasFog = hadFogWhenShown }));
+        this.table.Dm(new ShowScene(SceneKind.Map, "map", "The cellar", []));
+        this.table.Dm(new PutDocument(this.table.State.Get<GameMap>("map")! with { HasFog = true }));
+        this.table.Dm(new ShowScene(SceneKind.Nothing, null, string.Empty, []));
+
+        Assert.False(new PlayerView(this.table.State, TestTable.AnnaMember).CanSeePicture("original"));
     }
 
     private string PictureOfAnna() => ((GameMap)this.table.ViewOf(TestTable.AnnaMember)["map"]).PictureId!;
