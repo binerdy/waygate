@@ -214,6 +214,7 @@ public sealed class RemoteSession : IGameSession
     {
         SaveNote save => save.Note,
         SaveCharacter save => save.Character,
+        SaveHeroChange save => save.Change,
         _ => null,
     };
 
@@ -221,11 +222,23 @@ public sealed class RemoteSession : IGameSession
     {
         SaveNote save => save.Note,
         SaveCharacter { Character: var edited } when state.Get<Character>(edited.Id) is { Status: CharacterStatus.Draft or CharacterStatus.ChangesRequested } => edited,
+        SaveHeroChange { Change: var change } when state.Get<Character>(change.CharacterId) is { } hero && HeroChange.IsFor(hero) => change,
         _ => null,
     };
 
-    private CommandOutcome KeepForLater(Command command)
+    // What was written without the Dungeon Master is sent to them as soon as they are back.
+    private static Command ForLater(Command command) =>
+        command is SaveHeroChange save ? save with { Change = save.Change with { Status = CharacterStatus.Submitted } } : command;
+
+    private CommandOutcome KeepForLater(Command given)
     {
+        if (given is DropHeroChange drop && this.State.Get<HeroChange>(HeroChange.IdOf(drop.CharacterId)) is { Version: 0 } unsent)
+        {
+            this.Forget(unsent.Id);
+            return new CommandOutcome(null, [], null, null);
+        }
+
+        var command = ForLater(given);
         if (OfflineResult(this.State, command) is not { } document)
         {
             return CommandOutcome.Rejected("You are not connected to the campaign right now.");

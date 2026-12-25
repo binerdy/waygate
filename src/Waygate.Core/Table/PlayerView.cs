@@ -64,6 +64,7 @@ public sealed partial class PlayerView(CampaignState state, string memberId)
         Scene scene => this.IsAddressed(scene.CharacterIds, scene.CharacterIds.Count == 0) ? this.ProjectScene(scene) : new Scene(),
         Member member => new Member { Id = member.Id, Name = member.Name, IsApproved = member.IsApproved, DiceSkinId = member.DiceSkinId, PictureId = member.PictureId },
         Character character => this.ProjectCharacter(character),
+        HeroChange change => this.own.Contains(change.CharacterId) ? change with { Base = this.ProjectOwn(change.Base), Edited = this.ProjectOwn(change.Edited) } : null,
         Note note => this.ProjectNote(note),
         SessionRecord record => record.IsPublished ? record with { Title = this.Rename(record.Title), Text = this.Rename(record.Text) } : null,
         LogEntry entry => this.IsAddressed(entry.CharacterIds, entry.IsForEveryone) ? this.ProjectLog(entry) : null,
@@ -185,16 +186,7 @@ public sealed partial class PlayerView(CampaignState state, string memberId)
 
         if (character.MemberId == memberId)
         {
-            return character with
-            {
-                Appearance = this.Rename(character.Appearance),
-                Backstory = this.Rename(character.Backstory),
-                Personality = this.Rename(character.Personality),
-                Weaknesses = [.. character.Weaknesses.Select(this.Rename)],
-                Inventory = [.. character.Inventory.Select(i => i with { Name = this.Rename(i.Name), Notes = this.Rename(i.Notes), Powers = [.. i.Powers.Select(this.Rename)] })],
-                Comments = [.. character.Comments.Select(c => c with { Topic = this.Rename(c.Topic), Text = this.Rename(c.Text), Reply = this.Rename(c.Reply) })],
-                ExtraActions = [.. character.ExtraActions.Select(this.Rename)],
-            };
+            return this.ProjectOwn(character);
         }
 
         return new Character
@@ -210,6 +202,17 @@ public sealed partial class PlayerView(CampaignState state, string memberId)
             Appearance = this.Rename(character.Appearance),
         };
     }
+
+    private Character ProjectOwn(Character character) => character with
+    {
+        Appearance = this.Rename(character.Appearance),
+        Backstory = this.Rename(character.Backstory),
+        Personality = this.Rename(character.Personality),
+        Weaknesses = [.. character.Weaknesses.Select(this.Rename)],
+        Inventory = [.. character.Inventory.Select(i => i with { Name = this.Rename(i.Name), Notes = this.Rename(i.Notes), Powers = [.. i.Powers.Select(this.Rename)] })],
+        Comments = [.. character.Comments.Select(c => c with { Topic = this.Rename(c.Topic), Text = this.Rename(c.Text), Reply = this.Rename(c.Reply) })],
+        ExtraActions = [.. character.ExtraActions.Select(this.Rename)],
+    };
 
     private Note? ProjectNote(Note note)
     {

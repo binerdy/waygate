@@ -56,6 +56,7 @@ internal static class AdventureCommands
         }
 
         context.Put(character with { MemberId = null });
+        HeroChangeCommands.Forget(context, character.Id);
         context.Label = $"Leave {character.Name}";
     }
 

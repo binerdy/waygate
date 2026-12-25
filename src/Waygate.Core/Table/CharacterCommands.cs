@@ -8,7 +8,7 @@ namespace Waygate.Core.Table;
 
 internal static class CharacterCommands
 {
-    private const int MaxNameLength = 120;
+    public const int MaxNameLength = 120;
 
     private static readonly DiceExpression AbilityRoll = DiceExpression.Parse("4d6kh3");
 
@@ -30,12 +30,51 @@ internal static class CharacterCommands
         return true;
     }
 
+    // Everything a player may always write, with the references their copy could not show put back.
+    public static Character Written(CommandContext context, Character original, Character known, Character edited)
+    {
+        var view = context.ViewOfPlayer();
+        if (edited.PortraitId is { } picture && picture != known.PortraitId && picture != original.PortraitId && !view.MayUsePicture(picture))
+        {
+            throw new RuleException("Upload a portrait or choose a picture you were shown.");
+        }
+
+        var names = view.Restore([.. original.Inventory.Select(i => i.Name)], [.. edited.Inventory.Select(i => i.Name)]);
+        var notes = view.Restore([.. original.Inventory.Select(i => i.Notes)], [.. edited.Inventory.Select(i => i.Notes)]);
+        return known with
+        {
+            Inventory = [.. edited.Inventory.Select((item, i) => item with { Name = names[i], Notes = notes[i], Powers = known.Inventory.FirstOrDefault(k => k.Id == item.Id)?.Powers ?? [] })],
+            Gold = edited.Gold,
+            PortraitId = edited.PortraitId,
+            Appearance = view.Restore(original.Appearance, edited.Appearance),
+            Backstory = view.Restore(original.Backstory, edited.Backstory),
+            Personality = view.Restore(original.Personality, edited.Personality),
+            Weaknesses = view.Restore(original.Weaknesses, edited.Weaknesses),
+        };
+    }
+
+    public static List<ReviewComment> MergeReplies(PlayerView view, Character known, Character edited) =>
+    [
+        .. known.Comments.Select(c => edited.Comments.FirstOrDefault(e => e.Id == c.Id) is { } answer ? c with { Reply = view.Restore(c.Reply, answer.Reply), IsResolved = answer.IsResolved } : c),
+    ];
+
+    // More hit points at most are more hit points now, except for whoever lies on the ground.
+    public static Character Grow(CommandContext context, Character before, Character after)
+    {
+        var gained = context.Sheet(after).MaxHitPoints - context.Sheet(before).MaxHitPoints;
+        return before is { IsSettled: true, HitPoints: > 0 } ? after with { HitPoints = Math.Max(1, after.HitPoints + gained) } : after;
+    }
+
     private static void Claim(CommandContext context, ClaimCharacter claim)
     {
         var character = context.Require<Character>(claim.CharacterId);
         if (context.Actor.IsDungeonMaster)
         {
             context.Put(character with { MemberId = claim.MemberId });
+            if (character.MemberId != claim.MemberId)
+            {
+                HeroChangeCommands.Forget(context, character.Id);
+            }
         }
         else if (character.MemberId is not null || !character.IsActive)
         {
@@ -86,24 +125,7 @@ internal static class CharacterCommands
     // The player's copy is redacted and may be modified, so only what players may write is taken from it.
     private static Character Merge(CommandContext context, Character known, Character edited)
     {
-        var view = context.ViewOfPlayer();
-        if (edited.PortraitId is { } picture && picture != known.PortraitId && !view.MayUsePicture(picture))
-        {
-            throw new RuleException("Upload a portrait or choose a picture you were shown.");
-        }
-
-        var names = view.Restore([.. known.Inventory.Select(i => i.Name)], [.. edited.Inventory.Select(i => i.Name)]);
-        var notes = view.Restore([.. known.Inventory.Select(i => i.Notes)], [.. edited.Inventory.Select(i => i.Notes)]);
-        var written = known with
-        {
-            Inventory = [.. edited.Inventory.Select((item, i) => item with { Name = names[i], Notes = notes[i], Powers = known.Inventory.FirstOrDefault(k => k.Id == item.Id)?.Powers ?? [] })],
-            Gold = edited.Gold,
-            PortraitId = edited.PortraitId,
-            Appearance = view.Restore(known.Appearance, edited.Appearance),
-            Backstory = view.Restore(known.Backstory, edited.Backstory),
-            Personality = view.Restore(known.Personality, edited.Personality),
-            Weaknesses = view.Restore(known.Weaknesses, edited.Weaknesses),
-        };
+        var written = Written(context, known, known, edited);
         if (known.Status is not (CharacterStatus.Draft or CharacterStatus.ChangesRequested))
         {
             return written;
@@ -130,14 +152,9 @@ internal static class CharacterCommands
             FeatIds = edited.FeatIds,
             SpellIds = edited.SpellIds,
             PowerIds = edited.PowerIds,
-            Comments = MergeReplies(view, known, edited),
+            Comments = MergeReplies(context.ViewOfPlayer(), known, edited),
         };
     }
-
-    private static List<ReviewComment> MergeReplies(PlayerView view, Character known, Character edited) =>
-    [
-        .. known.Comments.Select(c => edited.Comments.FirstOrDefault(e => e.Id == c.Id) is { } answer ? c with { Reply = view.Restore(c.Reply, answer.Reply), IsResolved = answer.IsResolved } : c),
-    ];
 
     private static void Submit(CommandContext context, string characterId)
     {
@@ -177,13 +194,6 @@ internal static class CharacterCommands
         context.Put(approved with { HitPoints = isNew ? maximum : Math.Min(maximum, approved.HitPoints) });
         context.Log(LogKind.Character, $"{character.Name} is approved.", [character.Id]);
         context.Label = $"Approve {character.Name}";
-    }
-
-    // More hit points at most are more hit points now, except for whoever lies on the ground.
-    private static Character Grow(CommandContext context, Character before, Character after)
-    {
-        var gained = context.Sheet(after).MaxHitPoints - context.Sheet(before).MaxHitPoints;
-        return before is { IsSettled: true, HitPoints: > 0 } ? after with { HitPoints = Math.Max(1, after.HitPoints + gained) } : after;
     }
 
     private static void Grant(CommandContext context, IReadOnlyList<string> characterIds)

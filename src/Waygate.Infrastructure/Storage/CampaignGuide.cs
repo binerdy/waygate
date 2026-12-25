@@ -19,6 +19,7 @@ internal static class CampaignGuide
         start/               the heroes every new playthrough begins with
         playthroughs/        one folder for every group that plays the campaign:
             characters/      the heroes
+            changes/         what players would like to change about them
             players/         who takes part
             notes/           notes of the players and yours about this group
             battles/         battles that are running or over

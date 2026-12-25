@@ -20,7 +20,7 @@ internal sealed record DocumentPlace(string Folder, string Name)
 
     private static readonly (string Folder, Type Type)[] Playthrough =
     [
-        ("players", typeof(Member)), ("characters", typeof(Character)), ("notes", typeof(Note)), ("checks", typeof(Check)), ("records", typeof(SessionRecord)), ("battles", typeof(Battle)),
+        ("players", typeof(Member)), ("characters", typeof(Character)), ("changes", typeof(HeroChange)), ("notes", typeof(Note)), ("checks", typeof(Check)), ("records", typeof(SessionRecord)), ("battles", typeof(Battle)),
     ];
 
     public static IEnumerable<(string Folder, Type Type)> Folders(string playthrough) =>
@@ -42,6 +42,7 @@ internal sealed record DocumentPlace(string Folder, string Name)
         Battle battle => new($"{playthrough}/battles", FileNames.From(battle.Name, "Battle")),
         Member member => new($"{playthrough}/players", FileNames.From(member.Name, "Player")),
         Character character => new($"{playthrough}/characters", FileNames.From(character.Name, "Character")),
+        HeroChange change => new($"{playthrough}/changes", FileNames.From(change.Base.Name, "Character")),
         Note { CharacterId: null, IsOnlyThisPlaythrough: false } note => new("notes", FileNames.From(note.Title, "Note")),
         Note note => new($"{playthrough}/notes", FileNames.From(note.Title, "Note")),
         Check check => new($"{playthrough}/checks", FileNames.From(check.Title, "Check")),

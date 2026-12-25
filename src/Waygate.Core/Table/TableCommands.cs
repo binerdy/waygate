@@ -80,6 +80,7 @@ internal static class TableCommands
         }
 
         context.Remove(id);
+        HeroChangeCommands.Forget(context, id);
         foreach (var entry in context.All<CatalogEntry>().Where(e => e.ParentId == id || e.Relations.Any(r => r.TargetId == id)).ToList())
         {
             context.Put(entry with { ParentId = entry.ParentId == id ? null : entry.ParentId, Relations = [.. entry.Relations.Where(r => r.TargetId != id)] });
