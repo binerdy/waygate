@@ -4,8 +4,12 @@ using Waygate.Core;
 
 namespace Waygate.Infrastructure.Ai;
 
-internal static class AiEndpoint
+public static class AiEndpoint
 {
+    public const string Gemini = $"https://{GeminiHost}/v1beta/openai";
+
+    private const string GeminiHost = "generativelanguage.googleapis.com";
+
     public static bool TryParse(string? text, [NotNullWhen(true)] out Uri? address)
     {
         // Without the trailing slash, relative addresses would replace the last segment instead of following it.
@@ -13,6 +17,10 @@ internal static class AiEndpoint
         address = isValid ? address : null;
         return isValid;
     }
+
+    public static bool IsSame(string left, string right) => TryParse(left, out var first) && TryParse(right, out var second) && first == second;
+
+    public static bool IsGemini(AiSettings settings) => Of(settings).Host.Equals(GeminiHost, StringComparison.OrdinalIgnoreCase);
 
     public static bool IsWeb(Uri address) => address.Scheme == Uri.UriSchemeHttp || address.Scheme == Uri.UriSchemeHttps;
 

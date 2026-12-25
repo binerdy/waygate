@@ -1,5 +1,6 @@
 ﻿using Waygate.App.Services;
 using Waygate.App.Toolkit;
+using Waygate.Core;
 using Waygate.Core.Catalog;
 using Waygate.Infrastructure.Ai;
 
@@ -26,6 +27,24 @@ public static class PicturePicker
         Toaster.Say(Tr("Painting… this can take a minute."));
         var bytes = await new PictureGenerator().CreateAsync(wish, game.Services.Settings.Ai);
         return await game.AddPictureAsync(bytes, wish.Length > 40 ? wish[..40] : wish);
+    }
+
+    // Texts and pictures can come from different services, so one failing must not stop the other.
+    public static async Task<string> WishAsync(GameContext game, string plain, Func<CampaignAssistant, Task<string>> describe)
+    {
+        if (game.Services.Settings.Ai is not { IsChatReady: true, IsPictureReady: true } ai)
+        {
+            return plain;
+        }
+
+        try
+        {
+            return await describe(new CampaignAssistant(game.Session, ai));
+        }
+        catch (RuleException)
+        {
+            return plain;
+        }
     }
 
     // One click chooses; there is nothing left to confirm.

@@ -5,6 +5,7 @@ namespace Waygate.Infrastructure.Ai;
 
 public sealed class ModelCatalog(HttpClient? httpClient = null)
 {
+    private const string GeminiPrefix = "models/";
     private const int MaxBytes = 4 * 1024 * 1024;
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(30);
 
@@ -17,7 +18,7 @@ public sealed class ModelCatalog(HttpClient? httpClient = null)
         {
             if (JsonSerializer.Deserialize<ModelList>(content, WaygateJson.Options)?.Data is { } models)
             {
-                return [.. models.Select(m => m.Id).Distinct().Order(StringComparer.OrdinalIgnoreCase)];
+                return [.. models.Select(m => AiEndpoint.IsGemini(settings) && m.Id.StartsWith(GeminiPrefix, StringComparison.Ordinal) ? m.Id[GeminiPrefix.Length..] : m.Id).Distinct().Order(StringComparer.OrdinalIgnoreCase)];
             }
         }
         catch (JsonException)

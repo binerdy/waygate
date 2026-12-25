@@ -1,3 +1,5 @@
-﻿namespace Waygate.Infrastructure.Ai;
+﻿using System.Text.Json.Serialization;
 
-internal sealed record PictureRequest(string Model, string Prompt, int N = 1);
+namespace Waygate.Infrastructure.Ai;
+
+internal sealed record PictureRequest(string Model, string Prompt, int N = 1, [property: JsonPropertyName("response_format")] string? ResponseFormat = null);

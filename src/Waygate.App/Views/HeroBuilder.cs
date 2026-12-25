@@ -264,13 +264,8 @@ public sealed partial class HeroBuilder : UserControl
         }
     }
 
-    private async Task<string> WishAsync(CharacterSheet sheet)
-    {
-        var ai = this.game.Services.Settings.Ai;
-        return ai is { IsChatReady: true, IsPictureReady: true }
-            ? await new CampaignAssistant(this.game.Session, ai).DescribePictureAsync(this.Hero)
-            : Tr($"Portrait of {this.Hero.Name}, {sheet.Species?.Name} {sheet.Class?.Name}. {this.Hero.Appearance}");
-    }
+    private Task<string> WishAsync(CharacterSheet sheet) =>
+        PicturePicker.WishAsync(this.game, Tr($"Portrait of {this.Hero.Name}, {sheet.Species?.Name} {sheet.Class?.Name}. {this.Hero.Appearance}"), a => a.DescribePictureAsync(this.Hero));
 
     private Border Origin(CharacterSheet sheet)
     {

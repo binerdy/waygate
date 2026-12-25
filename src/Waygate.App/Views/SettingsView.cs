@@ -122,18 +122,26 @@ public static class SettingsView
         key.PasswordChanged += (_, _) => Change(a => a with { ApiKey = key.Password });
         var chat = Ui.Input(ai.ChatModel, t => Change(a => a with { ChatModel = t.Trim() }), Tr("Model for texts"), header: Tr("Chat model"));
         var picture = Ui.Input(ai.PictureModel, t => Change(a => a with { PictureModel = t.Trim() }), Tr("Optional"), header: Tr("Picture model"));
+        var pictureEndpoint = Ui.Input(ai.PictureEndpoint, t => Change(a => a with { PictureEndpoint = t.Trim() }), Tr("Empty for the same service as above"), header: Tr("Endpoint for pictures"));
+        var pictureKey = new PasswordBox { Password = ai.PictureApiKey, PlaceholderText = Tr("Only for a service of its own"), Header = Ui.Soft(Tr("API key for pictures"), 12), CornerRadius = new CornerRadius(8) };
+        pictureKey.PasswordChanged += (_, _) => Change(a => a with { PictureApiKey = pictureKey.Password });
+        var gemini = Ui.Button("Google Gemini", () => pictureEndpoint.Text = AiEndpoint.Gemini);
+        gemini.VerticalAlignment = VerticalAlignment.Bottom;
         return Ui.Column(12,
             Ui.Soft(Tr("Any OpenAI-compatible service works, including Ollama on your own computer. The key stays on this machine, encrypted for your account where the system supports it.")),
             Ui.Input(ai.Endpoint, t => Change(a => a with { Endpoint = t.Trim() }), "https://api.openai.com/v1, http://localhost:11434/v1", header: Tr("Endpoint")),
             key,
-            WithSearch(chat, Tr("Choose the chat model")),
-            WithSearch(picture, Tr("Choose the picture model")));
+            WithSearch(chat, Tr("Choose the chat model"), a => a),
+            Ui.Soft(Tr("Pictures can come from another provider with a key of its own. The key above is never sent there.")),
+            Ui.Columns("*,Auto", 8, pictureEndpoint, gemini),
+            pictureKey,
+            WithSearch(picture, Tr("Choose the picture model"), a => a.ForPictures));
 
-        Grid WithSearch(TextBox box, string title)
+        Grid WithSearch(TextBox box, string title, Func<AiSettings, AiSettings> service)
         {
             var search = Ui.Button(Tr("Choose…"), async () =>
             {
-                var models = await new ModelCatalog().ListAsync(services.Settings.Ai);
+                var models = await new ModelCatalog().ListAsync(service(services.Settings.Ai));
                 if (await Ask.ChooseAsync(title, models, box.Text, Tr("No model found.")) is { } model)
                 {
                     box.Text = model;

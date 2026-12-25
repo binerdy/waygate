@@ -64,7 +64,10 @@ internal static partial class AiErrors
         try
         {
             using var json = JsonDocument.Parse(body ?? string.Empty);
-            if (json.RootElement.ValueKind != JsonValueKind.Object || !json.RootElement.TryGetProperty("error", out var error))
+
+            // Gemini wraps its errors in a list.
+            var answer = json.RootElement is { ValueKind: JsonValueKind.Array } list && list.GetArrayLength() > 0 ? list[0] : json.RootElement;
+            if (answer.ValueKind != JsonValueKind.Object || !answer.TryGetProperty("error", out var error))
             {
                 return string.Empty;
             }
@@ -81,6 +84,6 @@ internal static partial class AiErrors
     [GeneratedRegex(@"\s+")]
     private static partial Regex Spaces();
 
-    [GeneratedRegex(@"\b(sk|key)-[A-Za-z0-9_*\-]{6,}")]
+    [GeneratedRegex(@"\b((sk|key)-|AIza)[A-Za-z0-9_*\-]{6,}")]
     private static partial Regex KeyLike();
 }

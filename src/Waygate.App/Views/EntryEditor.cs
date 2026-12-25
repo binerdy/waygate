@@ -3,7 +3,6 @@ using Waygate.App.Toolkit;
 using Waygate.Core.Campaigns;
 using Waygate.Core.Catalog;
 using Waygate.Core.Table;
-using Waygate.Infrastructure.Ai;
 
 namespace Waygate.App.Views;
 
@@ -88,11 +87,7 @@ public sealed partial class EntryEditor : UserControl
             Ui.IconButton(Glyph.Bot, Tr("Paint with AI"), () => this.AddPictureAsync(async () => await PicturePicker.PaintAsync(this.game, await this.WishAsync()))));
     }
 
-    private async Task<string> WishAsync()
-    {
-        var ai = this.game.Services.Settings.Ai;
-        return ai is { IsChatReady: true, IsPictureReady: true } ? await new CampaignAssistant(this.game.Session, ai).DescribePictureAsync(this.draft.Value) : $"{this.draft.Value.Kind}: {this.draft.Value.Name}";
-    }
+    private Task<string> WishAsync() => PicturePicker.WishAsync(this.game, $"{this.draft.Value.Kind}: {this.draft.Value.Name}", a => a.DescribePictureAsync(this.draft.Value));
 
     private async Task AddPictureAsync(Func<Task<string?>> pick)
     {

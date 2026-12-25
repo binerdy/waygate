@@ -12,11 +12,28 @@ public sealed record AiSettings
 
     public string PictureModel { get; init; } = string.Empty;
 
+    public string PictureEndpoint { get; init; } = string.Empty;
+
+    public string PictureApiKey { get; init; } = string.Empty;
+
+    [JsonIgnore]
+    public AiSettings ForPictures => this with
+    {
+        Endpoint = this.HasOwnPictureService ? this.PictureEndpoint : this.Endpoint,
+
+        // The key for texts must never reach another provider.
+        ApiKey = this.HasOwnPictureService || !string.IsNullOrWhiteSpace(this.PictureApiKey) ? this.PictureApiKey : this.ApiKey,
+        PictureEndpoint = string.Empty,
+        PictureApiKey = string.Empty,
+    };
+
     [JsonIgnore]
     public bool IsChatReady => AiEndpoint.TryParse(this.Endpoint, out _) && !string.IsNullOrWhiteSpace(this.ChatModel);
 
     [JsonIgnore]
-    public bool IsPictureReady => AiEndpoint.TryParse(this.Endpoint, out _) && !string.IsNullOrWhiteSpace(this.PictureModel);
+    public bool IsPictureReady => AiEndpoint.TryParse(this.ForPictures.Endpoint, out _) && !string.IsNullOrWhiteSpace(this.PictureModel);
+
+    private bool HasOwnPictureService => !string.IsNullOrWhiteSpace(this.PictureEndpoint) && !AiEndpoint.IsSame(this.PictureEndpoint, this.Endpoint);
 
     // The generated version would print the API key into any log or crash report.
     public override string ToString() => $"{nameof(AiSettings)} {{ {nameof(this.ChatModel)} = {this.ChatModel}, {nameof(this.PictureModel)} = {this.PictureModel} }}";

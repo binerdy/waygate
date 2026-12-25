@@ -237,11 +237,13 @@ public sealed class AiTests
     [Theory]
     [InlineData(HttpStatusCode.Unauthorized, "Incorrect API key provided: secret-key-4711", "refused the API key")]
     [InlineData(HttpStatusCode.BadRequest, "Key secret-key-4711 or sk-abcdef123456 has no tools", "has no tools")]
+    [InlineData(HttpStatusCode.BadRequest, "AIzaabcdef123456 is not valid", "is not valid", true)]
     [InlineData(HttpStatusCode.NotFound, "model 'chat' not found", "model 'chat' not found")]
-    public async Task ErrorsAreReadableAndNeverShowTheKey(HttpStatusCode status, string message, string expected)
+    public async Task ErrorsAreReadableAndNeverShowTheKey(HttpStatusCode status, string message, string expected, bool isList = false)
     {
         await using var campaign = await AiCampaign.CreateAsync();
-        var body = JsonSerializer.Serialize(new { error = new { message } });
+        var error = JsonSerializer.Serialize(new { error = new { message } });
+        var body = isList ? $"[{error}]" : error;
         campaign.Service.Answers(body, status).Answers(body, status).Answers(body, status).Says("Now it works.");
         var assistant = campaign.Assistant();
 
@@ -336,6 +338,44 @@ public sealed class AiTests
         Assert.Equal("""{"model":"picture","prompt":"A harbor","n":1}""", campaign.Service.Requests[0].Body);
         Assert.Equal("http://ai.test/v1/images/generations", campaign.Service.Requests[0].Address.ToString());
         Assert.Equal(("https://pictures.test/1.png", null), (campaign.Service.Requests[2].Address.ToString(), campaign.Service.Requests[2].Authorization));
+    }
+
+    [Fact]
+    public async Task PicturesCanComeFromAnotherProviderWithItsOwnKey()
+    {
+        await using var campaign = await AiCampaign.CreateAsync();
+        var answer = JsonSerializer.Serialize(new { data = new[] { new { b64_json = Convert.ToBase64String(HostedTable.Pixel()) } } });
+        campaign.Service.Answers(answer).Answers(answer).Answers("""{"data":[{"id":"models/gemini-2.5-flash-image"}]}""");
+        var gemini = campaign.Settings with { Endpoint = string.Empty, PictureEndpoint = $"{AiEndpoint.Gemini}/", PictureApiKey = "picture-key" };
+        var generator = new PictureGenerator(campaign.Service.Client());
+
+        await generator.CreateAsync("A harbor", gemini);
+        await generator.CreateAsync("A harbor", campaign.Settings with { PictureEndpoint = "http://pictures.test/v1" });
+        var models = await new ModelCatalog(campaign.Service.Client()).ListAsync(gemini.ForPictures);
+
+        var requests = campaign.Service.Requests;
+        Assert.True(gemini.IsPictureReady);
+        Assert.Equal(["gemini-2.5-flash-image"], models);
+        Assert.Equal(("https://generativelanguage.googleapis.com/v1beta/openai/images/generations", "Bearer picture-key"), (requests[0].Address.ToString(), requests[0].Authorization));
+        Assert.Equal("""{"model":"picture","prompt":"A harbor","n":1,"response_format":"b64_json"}""", requests[0].Body);
+        Assert.Equal(("http://pictures.test/v1/images/generations", null), (requests[1].Address.ToString(), requests[1].Authorization));
+        Assert.Equal(("https://generativelanguage.googleapis.com/v1beta/openai/models", "Bearer picture-key"), (requests[2].Address.ToString(), requests[2].Authorization));
+    }
+
+    [Theory]
+    [InlineData("", "", AiCampaign.Key)]
+    [InlineData("http://ai.test/v1/", "", AiCampaign.Key)]
+    [InlineData("", "picture-key", "picture-key")]
+    [InlineData("http://pictures.test/v1", "", "")]
+    [InlineData("http://pictures.test/v1", "picture-key", "picture-key")]
+    public async Task TheKeyForTextsStaysWithItsProvider(string endpoint, string key, string expected)
+    {
+        await using var campaign = await AiCampaign.CreateAsync();
+
+        var settings = campaign.Settings with { PictureEndpoint = endpoint, PictureApiKey = key };
+
+        Assert.Equal(expected, settings.ForPictures.ApiKey);
+        Assert.DoesNotContain("-key", settings.ToString(), StringComparison.Ordinal);
     }
 
     [Theory]

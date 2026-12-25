@@ -25,10 +25,17 @@ public sealed class PictureGenerator(HttpClient? httpClient = null)
             throw new RuleException("Choose a picture model in the settings.");
         }
 
-        using var request = AiEndpoint.Request(HttpMethod.Post, settings, "images/generations");
-        request.Content = JsonContent.Create(new PictureRequest(settings.PictureModel.Trim(), prompt.Length <= MaxPromptLength ? prompt : prompt[..MaxPromptLength]), options: WaygateJson.Options);
-        var answer = await AiHttp.SendAsync(this.client, request, settings.ApiKey, MaxAnswerBytes, RequestTimeout, cancellationToken);
-        var picture = await this.ReadAsync(answer, settings, cancellationToken);
+        var service = settings.ForPictures;
+        using var request = AiEndpoint.Request(HttpMethod.Post, service, "images/generations");
+
+        // Gemini documents only this format, while newer OpenAI models refuse the parameter.
+        var format = AiEndpoint.IsGemini(service) ? "b64_json" : null;
+        request.Content = JsonContent.Create(new PictureRequest(service.PictureModel.Trim(), prompt.Length <= MaxPromptLength ? prompt : prompt[..MaxPromptLength], ResponseFormat: format), options: WaygateJson.Options);
+
+        // Simple local servers need a Content-Length, which JsonContent only sends once it is buffered.
+        await request.Content.LoadIntoBufferAsync(cancellationToken);
+        var answer = await AiHttp.SendAsync(this.client, request, service.ApiKey, MaxAnswerBytes, RequestTimeout, cancellationToken);
+        var picture = await this.ReadAsync(answer, service, cancellationToken);
         PictureFormat.Describe(picture, string.Empty);
         return picture;
     }

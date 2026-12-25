@@ -73,8 +73,9 @@ things over from another campaign.
 
 ## AI is optional
 
-Enter any OpenAI-compatible endpoint under **Settings**, hosted or local (for example Ollama). The key stays on your
-computer: encrypted on Windows, in a file only you can read elsewhere. Other AI apps can read the campaign and leave
+Enter any OpenAI-compatible endpoint under **Settings**, hosted or local (for example Ollama). Pictures can come from
+another provider with a key of its own, for example Google Gemini. The keys stay on your computer: encrypted on Windows,
+in a file only you can read elsewhere. Other AI apps can read the campaign and leave
 suggestions through a local MCP server, which you switch on under **Assistant**.
 
 ## Rule packs
