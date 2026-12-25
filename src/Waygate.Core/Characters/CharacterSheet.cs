@@ -190,7 +190,7 @@ public sealed partial class CharacterSheet
     // Made up at this table, for the hero or for something they carry.
     private IEnumerable<ActionDefinition> OwnActions =>
         this.Character.ExtraActions
-            .Concat(this.Character.Inventory.Where(this.IsInUse).SelectMany(i => i.Powers.Select(p => p with { Source = i.Name, ItemId = i.ItemId ?? i.Id })))
+            .Concat(this.Character.Inventory.Where(this.IsInUse).SelectMany(i => i.Powers.Select(p => p with { Source = this.Pack.NameOf(i), ItemId = i.ItemId ?? i.Id })))
             .Select(this.Fill)
             .Select(a => a.Limit is { } limit ? a with { ResourceId = limit.Id } : a);
 

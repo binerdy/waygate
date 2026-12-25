@@ -24,6 +24,6 @@ public static class GiveDialog
         var form = Ui.Column(12,
             Ui.Choice(heroes, to, h => h.Name, h => to = h, Tr("To")),
             item.Quantity > 1 ? Ui.Number(quantity, n => quantity = Math.Clamp((int)(n ?? 1), 1, item.Quantity), Tr($"How many of {item.Quantity}")) : null);
-        return await Ask.ShowAsync(Tr($"Give {item.Name}"), form, Tr("Give")) ? new HandOver(to.Id, item with { Quantity = quantity }, from?.Id) : null;
+        return await Ask.ShowAsync(Tr($"Give {game.Pack.NameOf(item)}"), form, Tr("Give")) ? new HandOver(to.Id, item with { Quantity = quantity }, from?.Id) : null;
     }
 }

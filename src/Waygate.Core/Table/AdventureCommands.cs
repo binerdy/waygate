@@ -87,7 +87,7 @@ internal static class AdventureCommands
         {
             Inventory = known is null ? [.. receiver.Inventory, item] : [.. receiver.Inventory.Select(i => i.Id == known.Id ? i with { Quantity = i.Quantity + item.Quantity } : i)],
         });
-        var things = item.Quantity == 1 ? BaggageChange.NameOf(item, context.Pack) : string.Create(CultureInfo.InvariantCulture, $"{item.Quantity} × {BaggageChange.NameOf(item, context.Pack)}");
+        var things = item.Quantity == 1 ? context.Pack.NameOf(item) : string.Create(CultureInfo.InvariantCulture, $"{item.Quantity} × {context.Pack.NameOf(item)}");
         if (context.Find<Character>(give.FromId) is { } from)
         {
             context.Log(LogKind.Character, $"{from.Name} gives {receiver.Name}: {things}.", [from.Id, receiver.Id]);
@@ -97,7 +97,7 @@ internal static class AdventureCommands
             context.Log(LogKind.Character, $"{receiver.Name} receives: {things}.", [receiver.Id]);
         }
 
-        context.Label = $"Hand over {BaggageChange.NameOf(item, context.Pack)}";
+        context.Label = $"Hand over {context.Pack.NameOf(item)}";
     }
 
     private static void Use(CommandContext context, UseAbility use)

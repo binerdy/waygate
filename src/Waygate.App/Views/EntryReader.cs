@@ -43,7 +43,7 @@ public sealed partial class EntryReader : UserControl
             .. texts.Select(s => this.Text(entry, s)),
             this.Connections(entry),
             EntryCard.Notes(this.game, entry.Id, entry.Name),
-            entry.Inventory.Count > 0 ? Ui.Column(4, Ui.Label(Tr("Belongings")), Ui.Text(string.Join(", ", entry.Inventory.Select(i => i.Quantity == 1 ? i.Name : $"{i.Quantity} × {i.Name}")))) : null,
+            entry.Inventory.Count > 0 ? Ui.Column(4, Ui.Label(Tr("Belongings")), Ui.Text(string.Join(", ", entry.Inventory.Select(i => i.Quantity == 1 ? this.game.Pack.NameOf(i) : $"{i.Quantity} × {this.game.Pack.NameOf(i)}")))) : null,
             entry.Stats is null ? null : Ui.Column(4, Ui.Label(Tr("Fight")), Prose.Folded(CreaturePicker.Describe(entry.Stats), 14)),
         ]);
         column.MaxWidth = 820;

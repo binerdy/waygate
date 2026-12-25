@@ -1,4 +1,6 @@
-﻿namespace Waygate.Core.Rules;
+﻿using Waygate.Core.Catalog;
+
+namespace Waygate.Core.Rules;
 
 public sealed record RulePack
 {
@@ -68,6 +70,8 @@ public sealed record RulePack
     public Spell? FindSpell(string? id) => this.Spells.FirstOrDefault(s => s.Id == id);
 
     public Item? FindItem(string? id) => this.Items.FirstOrDefault(s => s.Id == id);
+
+    public string NameOf(InventoryItem item) => item.Name.Length > 0 ? item.Name : this.FindItem(item.ItemId)?.Name ?? "something";
 
     public Creature? FindCreature(string? id) => this.Creatures.FirstOrDefault(s => s.Id == id);
 

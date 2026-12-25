@@ -60,12 +60,13 @@ public sealed partial class InventoryEditor : UserControl
         }
 
         var editor = new ActionListEditor(this.game, item.Powers, powers => this.Set([.. this.items.Select(i => i.Id == item.Id ? i with { Powers = powers } : i)], false), true);
-        return Ui.Card(Ui.Column(8, Ui.Label(Tr($"What {item.Name} can do")), editor), 12);
+        return Ui.Card(Ui.Column(8, Ui.Label(Tr($"What {this.game.Pack.NameOf(item)} can do")), editor), 12);
     }
 
     private Grid Line(InventoryItem item)
     {
         var known = this.game.Pack.FindItem(item.ItemId);
+        var called = this.game.Pack.NameOf(item);
         void Change(Func<InventoryItem, InventoryItem> edit, bool rebuilds = false) => this.Set([.. this.items.Select(i => i.Id == item.Id ? edit(i) : i)], rebuilds);
         var details = known switch
         {
@@ -74,7 +75,7 @@ public sealed partial class InventoryEditor : UserControl
             null => string.Empty,
             _ => known.Category,
         };
-        var name = Ui.Text(item.Name, isBold: item.IsEquipped);
+        var name = Ui.Text(called, isBold: item.IsEquipped);
         if (known is { Text.Length: > 0 })
         {
             name.Tip(known.Text);
@@ -85,11 +86,11 @@ public sealed partial class InventoryEditor : UserControl
             Ui.Column(0, [name, Ui.Soft(details, 11), .. item.Powers.Select(p => Ui.Soft($"✦ {p.Name}", 11).Tip(p.Text.Length > 0 ? p.Text : p.Name))]),
             Ui.Input(item.Notes, t => Change(i => i with { Notes = t }), Tr("Note")).At(width: 130),
             known?.Weapon is not null || known?.Armor is not null ? Ui.Tick(Tr("Equipped"), item.IsEquipped, on => Change(i => i with { IsEquipped = on }, true)) : null,
-            this.game.IsDungeonMaster ? Ui.IconButton(Glyph.Star, Tr($"What {item.Name} can do"), () => this.Unfold(item.Id)) : null,
-            this.give is { } hand ? Ui.IconButton(Glyph.Send, Tr($"Give {item.Name} to somebody"), () => hand(item)) : null,
-            Ui.IconButton(Glyph.Clear, Tr($"Remove {item.Name}"), async () =>
+            this.game.IsDungeonMaster ? Ui.IconButton(Glyph.Star, Tr($"What {called} can do"), () => this.Unfold(item.Id)) : null,
+            this.give is { } hand ? Ui.IconButton(Glyph.Send, Tr($"Give {called} to somebody"), () => hand(item)) : null,
+            Ui.IconButton(Glyph.Clear, Tr($"Remove {called}"), async () =>
             {
-                if (await Ask.ConfirmAsync(Tr($"Remove {item.Name}?"), Tr("It is gone for good."), Tr("Remove")))
+                if (await Ask.ConfirmAsync(Tr($"Remove {called}?"), Tr("It is gone for good."), Tr("Remove")))
                 {
                     this.Set([.. this.items.Where(i => i.Id != item.Id)]);
                 }

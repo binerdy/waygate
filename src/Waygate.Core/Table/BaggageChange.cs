@@ -1,5 +1,4 @@
 ﻿using System.Globalization;
-using Waygate.Core.Catalog;
 using Waygate.Core.Characters;
 using Waygate.Core.Rules;
 
@@ -17,8 +16,6 @@ internal static class BaggageChange
             .Where(c => c.Amount != 0)
             .Select(c => string.Create(CultureInfo.InvariantCulture, $"{c.Amount:+#;−#} {c.Name}"));
         return string.Join(", ", changes);
-        Dictionary<string, int> Count(Character character) => character.Inventory.GroupBy(i => NameOf(i, pack)).ToDictionary(g => g.Key, g => g.Sum(i => i.Quantity));
+        Dictionary<string, int> Count(Character character) => character.Inventory.GroupBy(pack.NameOf).ToDictionary(g => g.Key, g => g.Sum(i => i.Quantity));
     }
-
-    public static string NameOf(InventoryItem item, RulePack pack) => item.Name.Length > 0 ? item.Name : pack.FindItem(item.ItemId)?.Name ?? "something";
 }

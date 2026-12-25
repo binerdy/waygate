@@ -103,7 +103,7 @@ public sealed partial class HeroesPage : UserControl
         var player = this.game.State.Get<Member>(hero.MemberId)?.Name ?? Tr("no player yet");
         var isReady = hero.Status == CharacterStatus.Approved;
         var slots = string.Join("  ", sheet.Slots.Select(s => $"L{s.Level} {s.Left}/{s.Maximum}"));
-        var worn = string.Join(", ", hero.Inventory.Where(i => i.IsEquipped).Select(i => i.Name));
+        var worn = string.Join(", ", hero.Inventory.Where(i => i.IsEquipped).Select(sheet.Pack.NameOf));
         var health = isReady ? Vitals(hero, sheet, slots) : Progress(hero);
         var things = hero.Inventory.Count switch { 0 => string.Empty, 1 => Tr("One thing"), var many => Tr($"{many} things") };
         var change = this.ChangeOf(hero);
