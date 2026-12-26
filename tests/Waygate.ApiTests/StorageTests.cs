@@ -65,6 +65,7 @@ public sealed class StorageTests : IDisposable
     [InlineData(4000)]
     public async Task AVirusScannerLookingAtNewFilesDoesNotSpoilAnImport(int milliseconds)
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Elsewhere a scanner does not keep others from a file; only .NET programs lock each other out.");
         var library = new CampaignLibrary(this.folder.Path);
         await (await library.CreateAsync(new CampaignInfo { Name = "Watched", PackId = "test" }, TestPack.Create())).DisposeAsync();
         library.Remove(library.List()[0].Path);
