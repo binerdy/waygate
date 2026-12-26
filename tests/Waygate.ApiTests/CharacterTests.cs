@@ -63,6 +63,36 @@ public sealed class CharacterTests
     }
 
     [Fact]
+    public void TheNextReviewShowsWhatIsNew()
+    {
+        this.table.Dm(new PutDocument(new Character { Id = "seat", Name = "Nyra", MemberId = TestTable.AnnaMember, SpeciesId = "human", ClassId = "fighter", Backstory = "Born at sea." }));
+        this.table.As(TestTable.AnnaMember, new SubmitCharacter("seat"));
+        Assert.Null(this.table.State.Get<SeenHero>("seat-seen"));
+
+        this.table.Dm(new ReviewCharacter("seat", false, []));
+        this.table.As(TestTable.AnnaMember, new SaveCharacter(this.table.State.Get<Character>("seat")! with { Backstory = "Born on a mountain.", Weaknesses = ["afraid of water"] }));
+        this.table.As(TestTable.AnnaMember, new SubmitCharacter("seat"));
+
+        var news = HeroComparison.Between(this.table.State.Get<SeenHero>("seat-seen")!.Hero, this.table.State.Get<Character>("seat")!, this.table.Engine.Pack);
+        Assert.Equal(["Background story", "Weaknesses"], news.Select(n => n.Field));
+        Assert.Equal(("Born at sea.", "Born on a mountain."), (news[0].Before, news[0].After));
+        Assert.DoesNotContain("seat-seen", this.table.ViewOf(TestTable.AnnaMember).Keys);
+
+        this.table.Dm(new ReviewCharacter("seat", true, []));
+        Assert.Null(this.table.State.Get<SeenHero>("seat-seen"));
+
+        var hero = this.table.State.Get<Character>("seat")!;
+        var rolled = Assert.Single(HeroComparison.Between(hero, hero with { HitPointRolls = [4, 6] }, this.table.Engine.Pack));
+        Assert.Equal(("Rolled hit points", "4, 6"), (rolled.Field, rolled.After));
+
+        this.table.Dm(new GrantLevel(["seat"]));
+        Assert.Equal(1, this.table.State.Get<SeenHero>("seat-seen")!.Hero.Level);
+
+        this.table.Dm(new RemoveDocument("seat"));
+        Assert.Null(this.table.State.Get<SeenHero>("seat-seen"));
+    }
+
+    [Fact]
     public void ChecksAreRolledByTheHubAndOnlyThoseInvolvedLearnWhetherItWasEnough()
     {
         this.table.Dm(new CallCheck(new Check { Id = "check", Kind = CheckKind.Ability, Ability = Ability.Strength, TargetNumber = 15, CharacterIds = ["anna"] }));

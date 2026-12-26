@@ -114,6 +114,11 @@ internal static class CharacterCommands
         var known = context.RequireOwnCharacter(edited.Id);
         var saved = context.Actor.IsDungeonMaster ? edited : Grow(context, known, Merge(context, known, edited));
         context.Put(saved);
+        if (context.Actor.IsDungeonMaster && saved.Status == CharacterStatus.ChangesRequested && known.Status is CharacterStatus.Submitted or CharacterStatus.Approved)
+        {
+            context.Put(SeenHero.Of(saved));
+        }
+
         if (!context.Actor.IsDungeonMaster && known.IsSettled && BaggageChange.Between(known, saved, context.Pack) is { Length: > 0 } change)
         {
             context.Log(LogKind.Character, $"{known.Name}, belongings: {change}.", [known.Id]);
@@ -183,6 +188,7 @@ internal static class CharacterCommands
         if (!review.IsApproved)
         {
             context.Put(character with { Status = CharacterStatus.ChangesRequested, Comments = comments });
+            context.Put(SeenHero.Of(character));
             context.Log(LogKind.Character, $"The Dungeon Master commented on {character.Name}.", [character.Id]);
             context.Label = $"Comment on {character.Name}";
             return;
@@ -192,6 +198,7 @@ internal static class CharacterCommands
         var maximum = context.Sheet(approved).MaxHitPoints;
         var isNew = !character.IsSettled && (approved.HitPoints <= 0 || approved.Level == 1);
         context.Put(approved with { HitPoints = isNew ? maximum : Math.Min(maximum, approved.HitPoints) });
+        HeroChangeCommands.ForgetSeen(context, character.Id);
         context.Log(LogKind.Character, $"{character.Name} is approved.", [character.Id]);
         context.Label = $"Approve {character.Name}";
     }
@@ -202,6 +209,11 @@ internal static class CharacterCommands
         foreach (var character in characterIds.Select(context.Require<Character>).Where(c => c.Level < 20))
         {
             var known = character with { IsSettled = character.IsSettled || character.Status == CharacterStatus.Approved };
+            if (known.IsSettled && context.Find<SeenHero>(SeenHero.IdOf(character.Id)) is null)
+            {
+                context.Put(SeenHero.Of(character));
+            }
+
             context.Put(Grow(context, known, known with { Level = known.Level + 1, Status = CharacterStatus.ChangesRequested }));
             context.Signal(new TableSignal { Kind = SignalKind.LevelUp, Text = character.Name, Amount = character.Level + 1, CharacterIds = [character.Id] });
             context.Log(LogKind.Character, string.Create(CultureInfo.InvariantCulture, $"{character.Name} reaches level {character.Level + 1}!"), [character.Id]);

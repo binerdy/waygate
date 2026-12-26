@@ -20,6 +20,7 @@ namespace Waygate.Core.Campaigns;
 [JsonDerivedType(typeof(BattleProposal), "battle-proposal")]
 [JsonDerivedType(typeof(Character), "character")]
 [JsonDerivedType(typeof(HeroChange), "hero-change")]
+[JsonDerivedType(typeof(SeenHero), "seen-hero")]
 [JsonDerivedType(typeof(Battle), "battle")]
 public abstract record Document
 {

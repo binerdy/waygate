@@ -23,6 +23,8 @@ public sealed class HeroComparison
 
     private static string Amount(int value) => value.ToString(CultureInfo.InvariantCulture);
 
+    private static string Amounts(IReadOnlyList<int> values) => string.Join(", ", values.Select(Amount));
+
     private static string Describe(InventoryItem item)
     {
         var amount = item.Quantity == 1 ? item.Name : string.Create(CultureInfo.InvariantCulture, $"{item.Quantity} × {item.Name}");
@@ -44,6 +46,7 @@ public sealed class HeroComparison
             this.Value(ability.ToString(), Amount(before.BaseAbilities[ability]), Amount(after.BaseAbilities[ability]));
         }
 
+        this.Value("Rolled hit points", Amounts(before.HitPointRolls), Amounts(after.HitPointRolls));
         this.List("Ability bonuses", before.FreeSpeciesBonuses, after.FreeSpeciesBonuses, a => a.ToString());
         this.List("Ability improvements", before.Improvements, after.Improvements, a => a.ToString());
         this.List("Skills", before.SkillIds, after.SkillIds, id => this.pack.FindSkill(id)?.Name);

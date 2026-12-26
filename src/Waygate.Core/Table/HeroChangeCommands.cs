@@ -25,6 +25,16 @@ internal static class HeroChangeCommands
         {
             context.Remove(change.Id);
         }
+
+        ForgetSeen(context, characterId);
+    }
+
+    public static void ForgetSeen(CommandContext context, string characterId)
+    {
+        if (context.Find<SeenHero>(SeenHero.IdOf(characterId)) is { } seen)
+        {
+            context.Remove(seen.Id);
+        }
     }
 
     private static HeroChange Require(CommandContext context, string characterId) =>

@@ -477,7 +477,7 @@ public sealed partial class HeroBuilder : UserControl
     {
         var hero = this.game.State.Get<Character>(this.Hero.Id) ?? this.Hero;
         var known = this.game.State.Get<HeroChange>(this.changeId);
-        var differences = HeroComparison.Between(hero, this.Hero, this.Pack);
+        var differences = HeroComparison.Between(hero, known is null ? this.Hero : HeroMerge.Apply(hero, known.Base, this.Hero), this.Pack);
         var isOnline = this.game.Session.Status == ConnectionStatus.Online;
         var isSent = known is { IsWaiting: true };
         return Ui.Column(12,
