@@ -20,6 +20,7 @@ internal sealed class AssistantConversation(Kernel kernel, string instructions, 
     private readonly IChatCompletionService chat = kernel.GetRequiredService<IChatCompletionService>();
     private readonly List<KernelFunction> functions = [.. tools.Functions.Select(f => f.AsKernelFunction())];
     private bool hasWritten;
+    private bool hasUsedTools;
 
     public async Task AnswerAsync(CancellationToken cancellationToken)
     {
@@ -33,6 +34,7 @@ internal sealed class AssistantConversation(Kernel kernel, string instructions, 
             }
 
             await this.InvokeAsync(text, calls, cancellationToken);
+            this.hasUsedTools = true;
         }
 
         this.Finish((await this.StreamAsync(FunctionChoiceBehavior.None(this.functions), cancellationToken)).Text);
@@ -44,15 +46,15 @@ internal sealed class AssistantConversation(Kernel kernel, string instructions, 
         return line.Length <= MaxSummary ? line : $"{line[..MaxSummary]}…";
     }
 
-    // Semantic Kernel turns every argument into text, and "True" is no valid JSON.
-    private static object? Restore(AIFunction function, string name, object? value)
-    {
-        var type = function.UnderlyingMethod?.GetParameters().FirstOrDefault(p => p.Name == name)?.ParameterType;
-        return (type == typeof(bool) || type == typeof(bool?)) && bool.TryParse(value as string, out var isOn) ? isOn : value;
-    }
-
     private void Finish(string text)
     {
+        if (string.IsNullOrWhiteSpace(text) && this.hasUsedTools)
+        {
+            // Small models often say nothing after their last tool, and some services expect an answer before the next question.
+            history.AddAssistantMessage("Done.");
+            return;
+        }
+
         if (string.IsNullOrWhiteSpace(text))
         {
             throw new RuleException("The AI model sent an empty answer.");
@@ -65,22 +67,32 @@ internal sealed class AssistantConversation(Kernel kernel, string instructions, 
     {
         var text = new StringBuilder();
         var calls = new FunctionCallContentBuilder();
+        var written = new WrittenCalls(tools.Functions.Select(f => f.Name));
         var request = new ChatHistory([new ChatMessageContent(AuthorRole.System, instructions), .. history]);
         var settings = new OpenAIPromptExecutionSettings { FunctionChoiceBehavior = behavior };
         await foreach (var update in this.chat.GetStreamingChatMessageContentsAsync(request, settings, kernel, cancellationToken))
         {
             calls.Append(update);
-            if (update.Content is { Length: > 0 } content)
-            {
-                // Text before and after a tool call belongs to separate messages.
-                var isNewMessage = text.Length == 0 && this.hasWritten;
-                text.Append(content);
-                writer.TryWrite(new TextDelta(isNewMessage ? $"\n\n{content}" : content));
-            }
+            this.Show(written.Read(update.Content ?? string.Empty), text);
         }
 
+        var (rest, writtenCalls) = written.Finish();
+        this.Show(rest, text);
         this.hasWritten |= text.Length > 0;
-        return (text.ToString(), calls.Build());
+        return (text.ToString(), [.. calls.Build(), .. writtenCalls]);
+    }
+
+    private void Show(string content, StringBuilder text)
+    {
+        if (content.Length == 0)
+        {
+            return;
+        }
+
+        // Text before and after a tool call belongs to separate messages.
+        var isNewMessage = text.Length == 0 && this.hasWritten;
+        text.Append(content);
+        writer.TryWrite(new TextDelta(isNewMessage ? $"\n\n{content}" : content));
     }
 
     private async Task InvokeAsync(string text, IReadOnlyList<FunctionCallContent> calls, CancellationToken cancellationToken)
@@ -118,7 +130,7 @@ internal sealed class AssistantConversation(Kernel kernel, string instructions, 
         try
         {
             // Models send null for parameters they leave out, which numbers cannot take.
-            var arguments = new AIFunctionArguments((call.Arguments ?? []).Where(a => a.Value is not null).ToDictionary(a => a.Key, a => Restore(function, a.Key, a.Value)));
+            var arguments = new AIFunctionArguments((call.Arguments ?? []).Where(a => a.Value is not null).ToDictionary(a => a.Key, a => ToolArgument.Restore(function, a.Key, a.Value)));
             var result = await function.InvokeAsync(arguments, cancellationToken) as string ?? string.Empty;
             return result.Length <= MaxResult ? result : $"{result[..MaxResult]}…";
         }

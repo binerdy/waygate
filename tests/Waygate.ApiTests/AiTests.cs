@@ -221,6 +221,82 @@ public sealed class AiTests
         Assert.Contains("Invent a clue.", campaign.Service.Requests[3].Body, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("""["Limps.", "Is watched."]""")]
+    [InlineData("""[{"text":"Limps."},{"text":"Is watched."}]""")]
+    [InlineData("""["{\"text\":\"Limps.\"}","Is watched."]""")]
+    [InlineData("""{"text":"Limps."}""", 1)]
+    [InlineData("Limps.", 1)]
+    public async Task ListsFromSmallModelsAreUnderstood(string snippets, int count = 2)
+    {
+        await using var campaign = await AiCampaign.CreateAsync();
+        campaign.Service.Calls("propose_entry", new { kind = "Person", name = "Silas", snippets, tags = "innkeeper" }).Says("Done.");
+
+        await campaign.Assistant().AskAsync("Invent an innkeeper.").ToListAsync();
+
+        var entry = Assert.Single(campaign.Session.State.All<Proposal>()).Entry;
+        Assert.Equal(count == 1 ? "Limps." : "Limps. Is watched.", string.Join(' ', entry.Snippets.Select(s => s.Text)));
+        Assert.Equal(["innkeeper"], entry.Tags);
+    }
+
+    [Theory]
+    [InlineData("""propose_entry{kind:<|"|>Person<|"|>,name:<|"|>Silas "The Quill"<|"|>,snippets:[<|"|>Limps, a {little}.<|"|>,{text:<|"|>Is watched.<|"|>}],tags:[<|"|>Local<|"|>]}<tool_call|>""")]
+    [InlineData("""<|tool_call>call:propose_entry{"kind":"Person","name":"Silas \"The Quill\"","snippets":["Limps, a {little}.","Is watched."],"tags":["Local"]}""")]
+    [InlineData("""propose_entry(kind="Person", name='Silas "The Quill"', snippets=["Limps, a {little}.", "Is watched."], tags=["Local"])""")]
+    public async Task ACallWrittenIntoTheAnswerIsCarriedOut(string call)
+    {
+        await using var campaign = await AiCampaign.CreateAsync();
+        campaign.Service.Says(["I propose Silas. ", .. call.Chunk(5).Select(c => new string(c))]).Says("Done.");
+
+        var events = await campaign.Assistant().AskAsync("Invent an innkeeper.").ToListAsync();
+
+        var entry = Assert.Single(campaign.Session.State.All<Proposal>()).Entry;
+        Assert.Equal(("Silas \"The Quill\"", EntryKind.Person), (entry.Name, entry.Kind));
+        Assert.Equal(["Limps, a {little}.", "Is watched."], entry.Snippets.Select(s => s.Text));
+        Assert.Equal("I propose Silas. \n\nDone.", string.Concat(events.OfType<TextDelta>().Select(t => t.Text)));
+    }
+
+    [Fact]
+    public async Task NothingMoreToSayAfterASuggestionIsNoError()
+    {
+        await using var campaign = await AiCampaign.CreateAsync();
+        campaign.Service.Calls("propose_entry", new { kind = "Person", name = "Silas" }).Says(string.Empty).Says("Gladly.");
+        var assistant = campaign.Assistant();
+
+        var events = await assistant.AskAsync("Invent an innkeeper.").ToListAsync();
+        var next = await assistant.AskAsync("Thanks!").ToListAsync();
+
+        Assert.IsType<Completed>(events[^1]);
+        Assert.IsType<Completed>(next[^1]);
+    }
+
+    [Fact]
+    public async Task SeveralWrittenCallsAndTheTextBetweenThemAreKept()
+    {
+        await using var campaign = await AiCampaign.CreateAsync();
+        campaign.Service.Says("First: propose_entry{kind:Person,name:Silas}\npropose_entry(kind=\"Location\", name='The Smuggler's Flagon')\nBoth wait for you.").Says("Done.");
+
+        var events = await campaign.Assistant().AskAsync("Invent an innkeeper.").ToListAsync();
+
+        Assert.Equal(["Silas", "The Smuggler's Flagon"], campaign.Session.State.All<Proposal>().Select(p => p.Entry.Name).Order());
+        Assert.Equal("First: Both wait for you.\n\nDone.", string.Concat(events.OfType<TextDelta>().Select(t => t.Text)));
+    }
+
+    [Theory]
+    [InlineData("Use propose_entry{name", "")]
+    [InlineData("Use propose_", "changes with care")]
+    [InlineData("Use propose_entry{", "[}")]
+    public async Task TextThatOnlyLooksLikeACallStaysText(string first, string second)
+    {
+        await using var campaign = await AiCampaign.CreateAsync();
+        campaign.Service.Says(first, second);
+
+        var events = await campaign.Assistant().AskAsync("How do you work?").ToListAsync();
+
+        Assert.IsType<Completed>(events[^1]);
+        Assert.Equal(first + second, string.Concat(events.OfType<TextDelta>().Select(t => t.Text)));
+    }
+
     [Fact]
     public async Task WrongToolCallsAreReportedToTheModel()
     {

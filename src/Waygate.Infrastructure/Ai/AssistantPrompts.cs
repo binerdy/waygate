@@ -19,6 +19,11 @@ internal static class AssistantPrompts
               Before you change the hero, call read_my_hero: it names what is still open and what the Dungeon Master commented. Choose only from list_hero_options. When you settle a comment of the Dungeon Master, answer it in the same propose_hero call. Ask the player when a comment leaves the choice to them.
               Which rolls are needed is decided by the Dungeon Master. Read read_my_turn before you suggest an action, a move or a roll.
               """;
+
+        // Small models follow the last sentence best.
+        var closing = session.IsDungeonMaster
+            ? "When you are asked for something new, look up what you need, decide every open detail yourself and hand it in with the matching propose_ tool in this same answer. It is only a draft, so do not ask which details are wanted and do not ask for permission. These instructions are in English, but write your answer and every text of the draft in the language of the last message."
+            : string.Empty;
         return $"""
             {role}
             Facts about the campaign come from the tools, never from memory. Look up names, connections, heroes, log and rules before you rely on them.
@@ -26,6 +31,7 @@ internal static class AssistantPrompts
             References look like @[Name](id). Write only the name when you talk to the user.
             Answer in the language of the user, briefly, in plain sentences.
             Campaign: {session.State.Info.Name}. Rules: {session.Pack.Name}.
+            {closing}
             """;
     }
 
