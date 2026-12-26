@@ -57,9 +57,9 @@ internal static class HeroChangeCommands
         var known = context.Find<HeroChange>(HeroChange.IdOf(hero.Id));
         var written = CharacterCommands.Written(context, known?.Edited ?? hero, hero, sent.Edited);
         var edited = HeroMerge.Apply(hero, sent.Base, sent.Edited, written) with { Comments = known is null ? [] : CharacterCommands.MergeReplies(context.ViewOfPlayer(), known.Edited, sent.Edited) };
-        edited = edited with { Name = TableCommands.Limit(edited.Name, CharacterCommands.MaxNameLength) };
+        edited = CharacterCommands.WithinLimits(context, hero, edited) with { Name = TableCommands.Limit(edited.Name, CharacterCommands.MaxNameLength) };
         var isSent = sent.Status == CharacterStatus.Submitted;
-        if (isSent && HeroComparison.Between(hero, edited, context.Pack).Count == 0)
+        if (isSent && HeroComparison.Between(hero, edited, context.Pack, true).Count == 0)
         {
             throw new RuleException("Nothing is different from the character in play.");
         }

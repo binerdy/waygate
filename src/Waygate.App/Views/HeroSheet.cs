@@ -2,11 +2,11 @@
 using Waygate.App.Services;
 using Waygate.App.Toolkit;
 using Waygate.Core.Battles;
+using Waygate.Core.Catalog;
 using Waygate.Core.Characters;
 using Waygate.Core.Dice;
 using Waygate.Core.Rules;
 using Waygate.Core.Table;
-using Waygate.Infrastructure.Sessions;
 
 namespace Waygate.App.Views;
 
@@ -17,6 +17,7 @@ public sealed partial class HeroSheet : UserControl
     private readonly Action? suggest;
     private readonly ContentControl modes = new() { IsTabStop = false };
     private RollMode mode;
+    private (Character Hero, HeroChange Change, Character Shown)? suggested;
 
     public HeroSheet(GameContext game, string id, Action? suggest = null)
     {
@@ -24,12 +25,28 @@ public sealed partial class HeroSheet : UserControl
         this.id = id;
         this.suggest = suggest;
         this.ShowModes();
-        this.Content = new Live(game, () => LiveKey.Of(this.Hero is null, this.Hero?.Name, this.Hero?.PortraitId, this.Hero?.Level, this.Hero?.Status, this.Hero?.ClassId, this.IsAlone), this.Render);
+        this.Content = new Live(game, () => LiveKey.Of(this.Hero is null, this.Hero?.Name, this.Hero?.PortraitId, this.Hero?.Level, this.Hero?.Status, this.Hero?.ClassId, game.IsAlone), this.Render);
     }
 
-    private Character? Hero => this.game.State.Get<Character>(this.id);
+    // Without a connection the sheet shows what the player suggests; at the table only what the Dungeon Master agreed to.
+    private Character? Hero
+    {
+        get
+        {
+            var hero = this.game.State.Get<Character>(this.id);
+            if (hero is null || !this.game.IsAlone || this.game.State.Get<HeroChange>(HeroChange.IdOf(this.id)) is not { } change)
+            {
+                return hero;
+            }
 
-    private bool IsAlone => !this.game.IsDungeonMaster && this.game.Session.Status != ConnectionStatus.Online;
+            if (this.suggested is not { } known || known.Hero != hero || known.Change != change)
+            {
+                this.suggested = (hero, change, change.ApplyTo(hero));
+            }
+
+            return this.suggested?.Shown;
+        }
+    }
 
     private static Dictionary<string, int> With(Character hero, ResourceLine resource, int used) => new(hero.ResourcesUsed) { [resource.Id] = Math.Clamp(used, 0, resource.Maximum) };
 
@@ -69,10 +86,14 @@ public sealed partial class HeroSheet : UserControl
             Ui.Button(Tr("Save as PDF"), () => HeroExport.SaveAsync(this.game, [this.Hero ?? hero]), Glyph.Print).Tip(Tr("To print and play at one table.")).Align(HorizontalAlignment.Right, VerticalAlignment.Top));
         var left = Ui.Column(16, this.Part(this.Numbers), this.Part(this.Skills));
         var right = Ui.Column(16, this.Part(this.Magic), this.Part(this.Actions), this.Part(this.Conditions), this.Inventory(hero), this.Gifts(hero), this.Part(Features), this.Part(this.Story));
-        var column = Ui.Column(18, Ui.Card(head), Ui.Columns("300,*", 16, left, right));
+        var column = Ui.Column(18, Ui.Card(head), this.game.IsAlone && HeroChange.IsFor(hero) ? this.Alone() : null, Ui.Columns("300,*", 16, left, right));
         column.MaxWidth = 1040;
         return Ui.Scroll(column, 24);
     }
+
+    private Border Alone() => Ui.Card(Ui.Columns("*,Auto", 12,
+        Ui.Text(Tr("You are not connected. You can still change your hero; your Dungeon Master looks at it once you are both connected.")),
+        this.suggest is { } open ? Ui.Button(Tr("Change something"), open, Glyph.Edit) : null), 14);
 
     private Task<CommandOutcome> Track(TrackCharacter track) => this.game.SendAsync(track);
 
@@ -198,28 +219,21 @@ public sealed partial class HeroSheet : UserControl
 
     private Border Inventory(Character hero)
     {
-        if (this.IsAlone)
+        var isSuggested = this.game.IsAlone && HeroChange.IsFor(hero);
+        var draft = isSuggested ? HeroDraft.OfChange(this.game, this.game.State.Get<HeroChange>(HeroChange.IdOf(this.id)) ?? HeroChange.Of(hero)) : HeroDraft.Of(this.game, hero);
+
+        async Task GiveAsync(InventoryItem item)
         {
-            return Ui.Section(Tr("Belongings"), Ui.Column(6, [
-                hero.Inventory.Count == 0 ? Ui.Soft(Tr("Nothing.")) : null,
-                .. hero.Inventory.Select(i => Ui.Text(i.Quantity == 1 ? i.Name : $"{i.Quantity} × {i.Name}", isBold: i.IsEquipped)),
-                Ui.Soft(Tr($"{hero.Gold} gold")),
-                Ui.Text(Tr("You are not connected. You can still change your hero; your Dungeon Master looks at it once you are both connected.")).Margin(0, 6),
-                this.suggest is { } open ? Ui.Button(Tr("Change something"), open, Glyph.Edit).Align(HorizontalAlignment.Left) : null,
-            ]));
+            if (await GiveDialog.AskAsync(this.game, item, draft.Value) is { } gift)
+            {
+                await draft.FlushAsync();
+                await this.game.SendAsync(gift);
+            }
         }
 
-        var draft = new Draft<Character>(this.game, hero, c => new SaveCharacter(c));
         return Ui.Section(Tr("Belongings"), new Live(this.game, () => LiveKey.Of(draft.Sync()), () => Ui.Column(10,
-            new InventoryEditor(this.game, draft.Value.Inventory, items => draft.Edit(c => c with { Inventory = items }), async item =>
-            {
-                if (await GiveDialog.AskAsync(this.game, item, draft.Value) is { } gift)
-                {
-                    await draft.FlushAsync();
-                    await this.game.SendAsync(gift);
-                }
-            }),
-            Ui.Number(draft.Value.Gold, n => draft.Edit(c => c with { Gold = Math.Max(0, (int)(n ?? 0)) }), Tr("Gold")))));
+            new InventoryEditor(this.game, draft.Value.Inventory, items => draft.Edit(c => c with { Inventory = items }, false), this.game.IsAlone ? null : GiveAsync),
+            Ui.Number(draft.Value.Gold, n => draft.Edit(c => c with { Gold = Math.Max(0, (int)(n ?? 0)) }, false), Tr("Gold")))));
     }
 
     private Border? Gifts(Character hero)

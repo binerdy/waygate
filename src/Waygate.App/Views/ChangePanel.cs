@@ -54,7 +54,7 @@ public sealed partial class ChangePanel : UserControl
         }
 
         var after = change.ApplyTo(hero);
-        var differences = HeroComparison.Between(hero, after, this.game.Pack);
+        var differences = HeroComparison.Between(hero, after, this.game.Pack, true);
         var known = CharacterAudit.Review(this.game.SheetOf(hero));
         var issues = CharacterAudit.Review(new CharacterSheet(after, this.game.Pack)).Except(known).ToList();
         var state = change.Status switch

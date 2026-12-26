@@ -11,19 +11,27 @@ public sealed class HeroComparison
 
     private HeroComparison(RulePack pack) => this.pack = pack;
 
-    public static IReadOnlyList<HeroDifference> Between(Character before, Character after, RulePack pack)
+    // What is tracked during play, such as hit points, only counts where a player suggests it.
+    public static IReadOnlyList<HeroDifference> Between(Character before, Character after, RulePack pack, bool withTracked = false)
     {
         ArgumentNullException.ThrowIfNull(before);
         ArgumentNullException.ThrowIfNull(after);
         ArgumentNullException.ThrowIfNull(pack);
         var comparison = new HeroComparison(pack);
         comparison.Read(before, after);
+        if (withTracked)
+        {
+            comparison.ReadTracked(before, after);
+        }
+
         return comparison.found;
     }
 
     private static string Amount(int value) => value.ToString(CultureInfo.InvariantCulture);
 
     private static string Amounts(IReadOnlyList<int> values) => string.Join(", ", values.Select(Amount));
+
+    private static string Slots(Character hero) => Amounts([.. hero.SlotsUsed.Take(hero.SlotsUsed.ToList().FindLastIndex(s => s > 0) + 1)]);
 
     private static string Describe(InventoryItem item)
     {
@@ -69,6 +77,19 @@ public sealed class HeroComparison
         this.Value("Background story", before.Backstory, after.Backstory);
         this.Value("Personality", before.Personality, after.Personality);
         this.List("Weaknesses", before.Weaknesses, after.Weaknesses, text => text);
+    }
+
+    private void ReadTracked(Character before, Character after)
+    {
+        this.Value("Hit points", Amount(before.HitPoints), Amount(after.HitPoints));
+        this.Value("Temporary hit points", Amount(before.TemporaryHitPoints), Amount(after.TemporaryHitPoints));
+        this.Value("Hit dice used", Amount(before.HitDiceUsed), Amount(after.HitDiceUsed));
+        this.Value("Spell slots used", Slots(before), Slots(after));
+        var names = new CharacterSheet(after, this.pack).Resources.ToDictionary(r => r.Id, r => r.Name);
+        var changed = before.ResourcesUsed.Keys.Union(after.ResourcesUsed.Keys).Where(id => before.ResourcesUsed.GetValueOrDefault(id) != after.ResourcesUsed.GetValueOrDefault(id)).ToList();
+        string[] Uses(Character hero) => [.. changed.Select(id => string.Create(CultureInfo.InvariantCulture, $"{names.GetValueOrDefault(id, id)}: {hero.ResourcesUsed.GetValueOrDefault(id)}"))];
+        this.List("Uses spent", Uses(before), Uses(after), text => text);
+        this.List("Conditions", before.Conditions, after.Conditions, id => this.pack.Conditions.FirstOrDefault(c => c.Id == id)?.Name);
     }
 
     private string? Subclass(Character hero) => this.pack.FindClass(hero.ClassId)?.Subclasses.FirstOrDefault(s => s.Id == hero.SubclassId)?.Name;

@@ -2,9 +2,10 @@
 
 namespace Waygate.Infrastructure.Sessions;
 
-public sealed class RefusedEventArgs(Command command, string message) : EventArgs
+public sealed class RefusedEventArgs(Command? command, string message) : EventArgs
 {
-    public Command Command { get; } = command;
+    // Nothing for a picture, which is no command.
+    public Command? Command { get; } = command;
 
     public string Message { get; } = message;
 }

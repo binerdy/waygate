@@ -16,6 +16,10 @@ public static class SeatRow
         game.State.All<Member>().Select(m => (m.Id, m.Name, m.IsApproved, Avatar.PictureOf(game, m), m.PictureId)),
         game.Heroes.Select(h => (h.Name, h.MemberId)));
 
+    public static UIElement? OwnSeat(GameContext game) => game.State.Get<Member>(game.Session.MemberId) is { } member
+        ? Own(game, Seat(Avatar.Build(game, Avatar.PictureOf(game, member), member.Name, FaceSize), member.Name, string.Empty, false))
+        : null;
+
     public static StackPanel Build(GameContext game)
     {
         var players = game.State.All<Member>().Where(m => m.IsApproved).OrderBy(m => m.Name, StringComparer.CurrentCulture).Select(m =>

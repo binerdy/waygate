@@ -7,7 +7,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Waygate.Core;
 using Waygate.Core.Battles;
 using Waygate.Core.Campaigns;
-using Waygate.Core.Characters;
 using Waygate.Core.Rules;
 using Waygate.Core.Table;
 using Waygate.Infrastructure.Hosting;
@@ -30,6 +29,10 @@ public sealed class RemoteSession : IGameSession
     private readonly SemaphoreSlim updating = new(1, 1);
     private readonly SemaphoreSlim delivering = new(1, 1);
     private readonly CancellationTokenSource stopping = new();
+
+    // A big picture takes minutes on a slow line.
+    private readonly HttpClient uploads = new() { Timeout = TimeSpan.FromMinutes(5) };
+    private readonly PictureOutbox pictures;
     private readonly Lock gate = new();
 
     // What the hub says about documents that still show the player's own unsent version.
@@ -42,6 +45,7 @@ public sealed class RemoteSession : IGameSession
     {
         ArgumentNullException.ThrowIfNull(cache);
         this.cache = cache;
+        this.pictures = new PictureOutbox(cache);
         this.identity = identity;
         this.invitation = invitation;
         this.State = cache.Load();
@@ -117,20 +121,21 @@ public sealed class RemoteSession : IGameSession
 
         var outcome = this.KeepForLater(command);
 
-        // The connection may have come back just before the edit was put aside.
-        if (outcome.IsAccepted && this.connection is { State: HubConnectionState.Connected } back && this.Status == ConnectionStatus.Online)
+        if (outcome.IsAccepted)
         {
-            try
-            {
-                await this.DeliverAsync(back);
-            }
-            catch (Exception exception) when (IsConnectionProblem(exception))
-            {
-                // It stays in the outbox for the next connection.
-            }
+            await this.DeliverIfOnlineAsync();
         }
 
         return outcome;
+    }
+
+    // Handed in without the hub, so the Dungeon Master has not seen it and the player may go on writing.
+    public bool IsHandedInLater(string characterId)
+    {
+        lock (this.gate)
+        {
+            return this.Outbox().OfType<SubmitCharacter>().Any(s => s.CharacterId == characterId);
+        }
     }
 
     public async Task<PictureContent?> GetPictureAsync(string pictureId, CancellationToken cancellationToken = default)
@@ -170,18 +175,22 @@ public sealed class RemoteSession : IGameSession
 
     public async Task<string> AddPictureAsync(byte[] content, string name, IReadOnlyList<string> tags, CancellationToken cancellationToken = default)
     {
-        PictureFormat.Describe(content, name);
-        using var request = await this.RequestAsync(HttpMethod.Post, "pictures", cancellationToken) ?? throw new RuleException("Pictures can only be added while connected.");
-        request.Content = new ByteArrayContent(content);
-        request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
-        using var response = await this.http.SendAsync(request, cancellationToken);
-        var answer = await response.Content.ReadAsStringAsync(cancellationToken);
-        if (!response.IsSuccessStatusCode)
+        var picture = PictureFormat.Describe(content, name);
+        if (this.connection is { State: HubConnectionState.Connected } live && this.Status == ConnectionStatus.Online)
         {
-            throw new RuleException(answer.Length > 0 ? answer.Trim('"') : "The picture was not accepted.");
+            try
+            {
+                return await this.UploadAsync(live, content, cancellationToken) is { } error ? throw new RuleException(error) : picture.Id;
+            }
+            catch (Exception exception) when (IsConnectionProblem(exception) && !cancellationToken.IsCancellationRequested)
+            {
+                // It is kept below for the next connection.
+            }
         }
 
-        return answer;
+        this.pictures.Add(picture, content);
+        await this.DeliverIfOnlineAsync();
+        return picture.Id;
     }
 
     public async ValueTask DisposeAsync()
@@ -200,6 +209,7 @@ public sealed class RemoteSession : IGameSession
         await this.updating.WaitAsync(CancellationToken.None);
         this.cache.Dispose();
         this.http.Dispose();
+        this.uploads.Dispose();
         this.updating.Dispose();
         this.delivering.Dispose();
         this.stopping.Dispose();
@@ -217,65 +227,72 @@ public sealed class RemoteSession : IGameSession
         }
     }
 
-    private static Document? EditedBy(Command command) => command switch
-    {
-        SaveNote save => save.Note,
-        SaveCharacter save => save.Character,
-        SaveHeroChange save => save.Change,
-        _ => null,
-    };
-
-    private static Document? OfflineResult(CampaignState state, Command command) => command switch
-    {
-        SaveNote save => save.Note,
-        SaveCharacter { Character: var edited } when state.Get<Character>(edited.Id) is { Status: CharacterStatus.Draft or CharacterStatus.ChangesRequested } => edited,
-        SaveHeroChange { Change: var change } when state.Get<Character>(change.CharacterId) is { } hero && HeroChange.IsFor(hero) => change,
-        _ => null,
-    };
-
-    // What was written without the Dungeon Master is sent to them as soon as they are back.
-    private static Command ForLater(Command command) =>
-        command is SaveHeroChange save ? save with { Change = save.Change with { Status = CharacterStatus.Submitted } } : command;
-
     private CommandOutcome KeepForLater(Command given)
     {
-        if (given is DropHeroChange drop && this.State.Get<HeroChange>(HeroChange.IdOf(drop.CharacterId)) is { Version: 0 } unsent)
-        {
-            this.Forget(unsent.Id);
-            return new CommandOutcome(null, [], null, null);
-        }
-
-        var command = ForLater(given);
-        if (OfflineResult(this.State, command) is not { } document)
-        {
-            return CommandOutcome.Rejected("You are not connected to the campaign right now.");
-        }
-
+        string? shownId;
         lock (this.gate)
         {
-            var outbox = this.Outbox().Where(c => EditedBy(c)?.Id != document.Id).Append(command).ToList();
-            this.confirmed.TryAdd(document.Id, this.State.Documents.GetValueOrDefault(document.Id));
-            this.cache.SetSetting(OutboxSetting, JsonSerializer.Serialize(outbox, WaygateJson.Options));
-            this.cache.Merge([document], []);
-            this.State = this.State with { Documents = this.State.Documents.SetItem(document.Id, document) };
+            OfflineEdit edit;
+            try
+            {
+                edit = OfflineEdits.Of(this.State, this.Pack, this.identity.MemberId, given);
+            }
+            catch (RuleException exception)
+            {
+                return CommandOutcome.Rejected(exception.Message);
+            }
+
+            shownId = edit.Document?.Id;
+            if (edit.Document is null && OfflineEdits.IsUnsent(this.State.Documents.GetValueOrDefault(edit.Id)))
+            {
+                this.Discard(edit.Id);
+            }
+            else
+            {
+                this.Remember(OfflineEdits.Queue(this.Outbox(), edit.Command, this.identity.MemberId));
+                this.confirmed.TryAdd(edit.Id, this.State.Documents.GetValueOrDefault(edit.Id));
+                this.Show(edit.Id, edit.Document);
+            }
         }
 
         this.Changed?.Invoke(this, EventArgs.Empty);
-        return new CommandOutcome(null, [], null, document.Id);
+        return new CommandOutcome(null, [], null, shownId);
     }
 
     private void Forget(string id)
     {
         lock (this.gate)
         {
-            this.cache.SetSetting(OutboxSetting, JsonSerializer.Serialize(this.Outbox().Where(c => EditedBy(c)?.Id != id).ToList(), WaygateJson.Options));
-            this.confirmed.Remove(id);
-            this.cache.Merge([], [id]);
-            this.State = this.State with { Documents = this.State.Documents.Remove(id) };
+            this.Discard(id);
         }
 
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
+
+    private void Discard(string id)
+    {
+        this.Remember(this.Outbox().Where(c => this.TargetOf(c) != id));
+        this.confirmed.Remove(id);
+        this.Show(id, null);
+    }
+
+    private bool IsGone(string id)
+    {
+        lock (this.gate)
+        {
+            return this.confirmed.TryGetValue(id, out var known) && known is null;
+        }
+    }
+
+    private void Show(string id, Document? document)
+    {
+        this.cache.Merge(document is null ? [] : [document], document is null ? [id] : []);
+        this.State = this.State with { Documents = document is null ? this.State.Documents.Remove(id) : this.State.Documents.SetItem(id, document) };
+    }
+
+    private string? TargetOf(Command command) => OfflineEdits.TargetOf(command, this.identity.MemberId);
+
+    private void Remember(IEnumerable<Command> commands) => this.cache.SetSetting(OutboxSetting, JsonSerializer.Serialize(commands.ToList(), WaygateJson.Options));
 
     private List<Command> Outbox() => this.cache.GetSetting(OutboxSetting) is { Length: > 0 } json ? JsonSerializer.Deserialize<List<Command>>(json, WaygateJson.Options)! : [];
 
@@ -456,14 +473,44 @@ public sealed class RemoteSession : IGameSession
         await this.DeliverAsync(live);
     }
 
+    // The connection may have come back just before something was put aside.
+    private async Task DeliverIfOnlineAsync()
+    {
+        if (this.connection is not { State: HubConnectionState.Connected } live || this.Status != ConnectionStatus.Online)
+        {
+            return;
+        }
+
+        try
+        {
+            await this.DeliverAsync(live);
+        }
+        catch (Exception exception) when (IsConnectionProblem(exception))
+        {
+            // It stays in the outbox for the next connection.
+        }
+    }
+
     // An edit leaves the outbox only once the hub has answered, so a lost connection never costs one.
     private async Task DeliverAsync(HubConnection live)
     {
         await this.delivering.WaitAsync(this.stopping.Token);
         try
         {
+            while (this.pictures.Next is { } pictureId)
+            {
+                await this.DeliverPictureAsync(live, pictureId);
+            }
+
             while (this.Outbox() is [var command, ..])
             {
+                var id = this.TargetOf(command)!;
+                if (OfflineEdits.IsWithoutEffect(command) || (OfflineEdits.IsRemoval(command) && this.IsGone(id)))
+                {
+                    this.Forget(id);
+                    continue;
+                }
+
                 var error = await this.SubmitAsync(live, command);
                 this.Settle(command, error is not null);
                 if (error is not null)
@@ -478,6 +525,43 @@ public sealed class RemoteSession : IGameSession
         finally
         {
             this.delivering.Release();
+        }
+    }
+
+    private async Task DeliverPictureAsync(HubConnection live, string pictureId)
+    {
+        var error = this.cache.GetPicture(pictureId) is { } picture ? await this.UploadAsync(live, picture.Bytes, this.stopping.Token) : null;
+        this.pictures.Remove(pictureId);
+        if (error is not null)
+        {
+            this.LastError = $"A picture you added offline was not accepted: {error}";
+            this.Refused?.Invoke(this, new RefusedEventArgs(null, this.LastError));
+        }
+    }
+
+    // Returns why the hub does not want the picture; a lost connection is an exception.
+    private async Task<string?> UploadAsync(HubConnection live, byte[] content, CancellationToken cancellationToken)
+    {
+        using var lost = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, this.stopping.Token);
+        Task OnClosed(Exception? exception) => lost.CancelAsync();
+        live.Closed += OnClosed;
+        try
+        {
+            using var request = await this.RequestAsync(HttpMethod.Post, "pictures", lost.Token) ?? throw new IOException("The hub is gone.");
+            request.Content = new ByteArrayContent(content);
+            request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+            using var response = await this.uploads.SendAsync(request, lost.Token);
+            if (response.IsSuccessStatusCode)
+            {
+                return null;
+            }
+
+            var answer = await response.Content.ReadAsStringAsync(lost.Token);
+            return answer.Length > 0 ? answer.Trim('"') : "The picture was not accepted.";
+        }
+        finally
+        {
+            live.Closed -= OnClosed;
         }
     }
 
@@ -497,16 +581,17 @@ public sealed class RemoteSession : IGameSession
     {
         lock (this.gate)
         {
-            var left = this.Outbox().Where(c => c.CommandId != command.CommandId).ToList();
-            this.cache.SetSetting(OutboxSetting, JsonSerializer.Serialize(left, WaygateJson.Options));
-            var id = EditedBy(command)!.Id;
-            if (left.Exists(c => EditedBy(c)?.Id == id) || !this.confirmed.Remove(id, out var known) || (known is null && !isRefused))
+            var id = this.TargetOf(command)!;
+
+            // Without the refused text the character would be handed in unfinished.
+            var left = this.Outbox().Where(c => c.CommandId != command.CommandId && !(isRefused && c is SubmitCharacter && this.TargetOf(c) == id)).ToList();
+            this.Remember(left);
+            if (left.Exists(c => this.TargetOf(c) == id) || !this.confirmed.Remove(id, out var known) || (known is null && !isRefused))
             {
                 return;
             }
 
-            this.cache.Merge(known is null ? [] : [known], known is null ? [id] : []);
-            this.State = this.State with { Documents = known is null ? this.State.Documents.Remove(id) : this.State.Documents.SetItem(id, known) };
+            this.Show(id, known);
         }
     }
 
@@ -540,7 +625,7 @@ public sealed class RemoteSession : IGameSession
 
     private void Take(TableUpdate update)
     {
-        var pending = this.Outbox().Select(EditedBy).OfType<Document>().Where(d => this.State.Documents.ContainsKey(d.Id)).ToDictionary(d => d.Id, d => this.State.Documents[d.Id]);
+        var pending = this.Outbox().Where(c => OfflineEdits.IsRemoval(c) || this.State.Documents.ContainsKey(this.TargetOf(c)!)).Select(c => this.TargetOf(c)!).Distinct().ToDictionary(id => id, this.State.Documents.GetValueOrDefault);
         if (update.IsComplete)
         {
             this.confirmed.Clear();
@@ -549,7 +634,7 @@ public sealed class RemoteSession : IGameSession
                 this.confirmed[id] = update.Changed.FirstOrDefault(d => d.Id == id);
             }
 
-            var documents = update.Changed.Where(d => !pending.ContainsKey(d.Id)).Concat(pending.Values).ToList();
+            var documents = update.Changed.Where(d => !pending.ContainsKey(d.Id)).Concat(pending.Values.OfType<Document>()).ToList();
             this.State = CampaignState.From(documents, update.Revision);
             this.cache.Replace(documents);
             return;

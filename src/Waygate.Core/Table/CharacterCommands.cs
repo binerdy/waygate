@@ -62,7 +62,20 @@ internal static class CharacterCommands
     public static Character Grow(CommandContext context, Character before, Character after)
     {
         var gained = context.Sheet(after).MaxHitPoints - context.Sheet(before).MaxHitPoints;
-        return before is { IsSettled: true, HitPoints: > 0 } ? after with { HitPoints = Math.Max(1, after.HitPoints + gained) } : after;
+        return before is { IsSettled: true, HitPoints: > 0 } && after.HitPoints > 0 ? after with { HitPoints = Math.Max(1, after.HitPoints + gained) } : after;
+    }
+
+    public static Character WithinLimits(CommandContext context, Character known, Character tracked)
+    {
+        var sheet = context.Sheet(tracked);
+        return tracked with
+        {
+            HitPoints = Math.Clamp(tracked.HitPoints, 0, Math.Max(sheet.MaxHitPoints, known.HitPoints)),
+            TemporaryHitPoints = Math.Clamp(tracked.TemporaryHitPoints, 0, 999),
+            SlotsUsed = [.. tracked.SlotsUsed.Take(9).Select(s => Math.Clamp(s, 0, 20))],
+            ResourcesUsed = context.Actor.IsDungeonMaster ? tracked.ResourcesUsed : ResourcesWithin(sheet, known, tracked.ResourcesUsed),
+            HitDiceUsed = Math.Clamp(tracked.HitDiceUsed, 0, tracked.Level),
+        };
     }
 
     private static void Claim(CommandContext context, ClaimCharacter claim)
@@ -248,16 +261,15 @@ internal static class CharacterCommands
     private static void Track(CommandContext context, TrackCharacter track)
     {
         var character = context.RequireOwnCharacter(track.CharacterId);
-        var maximum = context.Sheet(character).MaxHitPoints;
-        var healed = character.WithHitPoints(Math.Clamp(track.HitPoints ?? character.HitPoints, 0, Math.Max(maximum, character.HitPoints)));
-        var changed = healed with
+        var healed = character.WithHitPoints(track.HitPoints ?? character.HitPoints);
+        var changed = WithinLimits(context, character, healed with
         {
-            TemporaryHitPoints = Math.Clamp(track.TemporaryHitPoints ?? character.TemporaryHitPoints, 0, 999),
-            SlotsUsed = track.SlotsUsed is { } slots ? [.. slots.Take(9).Select(s => Math.Clamp(s, 0, 20))] : character.SlotsUsed,
-            ResourcesUsed = track.ResourcesUsed is { } used ? ResourcesWithin(context, character, used) : character.ResourcesUsed,
+            TemporaryHitPoints = track.TemporaryHitPoints ?? character.TemporaryHitPoints,
+            SlotsUsed = track.SlotsUsed ?? character.SlotsUsed,
+            ResourcesUsed = track.ResourcesUsed ?? character.ResourcesUsed,
             Conditions = track.Conditions ?? healed.Conditions,
-            HitDiceUsed = Math.Clamp(track.HitDiceUsed ?? character.HitDiceUsed, 0, character.Level),
-        };
+            HitDiceUsed = track.HitDiceUsed ?? character.HitDiceUsed,
+        });
         context.Put(changed);
         if (changed.HitPoints != character.HitPoints)
         {
@@ -267,10 +279,12 @@ internal static class CharacterCommands
         context.Label = $"Track {character.Name}";
     }
 
-    private static IReadOnlyDictionary<string, int> ResourcesWithin(CommandContext context, Character character, IReadOnlyDictionary<string, int> used) =>
-        context.Actor.IsDungeonMaster
-            ? used
-            : context.Sheet(character).Resources.Where(r => used.ContainsKey(r.Id)).ToDictionary(r => r.Id, r => Math.Clamp(used[r.Id], 0, r.Maximum));
+    private static Dictionary<string, int> ResourcesWithin(CharacterSheet sheet, Character known, IReadOnlyDictionary<string, int> used)
+    {
+        var limits = sheet.Resources.ToDictionary(r => r.Id, r => r.Maximum);
+        bool IsUntouched(string id, int amount) => known.ResourcesUsed.TryGetValue(id, out var before) && before == amount;
+        return used.Where(u => limits.ContainsKey(u.Key) || IsUntouched(u.Key, u.Value)).ToDictionary(u => u.Key, u => IsUntouched(u.Key, u.Value) ? u.Value : Math.Clamp(u.Value, 0, limits[u.Key]));
+    }
 
     private static void RequireEditable(CommandContext context, Character character)
     {

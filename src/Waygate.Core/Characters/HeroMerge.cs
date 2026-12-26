@@ -30,6 +30,12 @@ public static class HeroMerge
             PowerIds = Lists(current.PowerIds, before.PowerIds, after.PowerIds),
             Inventory = Belongings(current.Inventory, before.Inventory, after.Inventory, texts.Inventory),
             Gold = Math.Max(0, current.Gold + after.Gold - before.Gold),
+            HitPoints = before.HitPoints == after.HitPoints ? current.HitPoints : after.HitPoints,
+            TemporaryHitPoints = before.TemporaryHitPoints == after.TemporaryHitPoints ? current.TemporaryHitPoints : after.TemporaryHitPoints,
+            HitDiceUsed = before.HitDiceUsed == after.HitDiceUsed ? current.HitDiceUsed : after.HitDiceUsed,
+            SlotsUsed = before.SlotsUsed.SequenceEqual(after.SlotsUsed) ? current.SlotsUsed : after.SlotsUsed,
+            ResourcesUsed = Uses(current.ResourcesUsed, before.ResourcesUsed, after.ResourcesUsed),
+            Conditions = Lists(current.Conditions, before.Conditions, after.Conditions),
             PortraitId = before.PortraitId == after.PortraitId ? current.PortraitId : after.PortraitId,
             Appearance = before.Appearance == after.Appearance ? current.Appearance : texts.Appearance,
             Backstory = before.Backstory == after.Backstory ? current.Backstory : texts.Backstory,
@@ -58,6 +64,12 @@ public static class HeroMerge
         }
 
         return merged;
+    }
+
+    private static IReadOnlyDictionary<string, int> Uses(IReadOnlyDictionary<string, int> current, IReadOnlyDictionary<string, int> before, IReadOnlyDictionary<string, int> after)
+    {
+        var changed = before.Keys.Union(after.Keys).Where(id => before.GetValueOrDefault(id) != after.GetValueOrDefault(id)).ToList();
+        return changed.Count == 0 ? current : new Dictionary<string, int>(current.Where(u => !changed.Contains(u.Key)).Concat(changed.Select(id => KeyValuePair.Create(id, after.GetValueOrDefault(id)))));
     }
 
     private static List<T> Without<T>(IReadOnlyList<T> all, IReadOnlyList<T> others)

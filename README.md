@@ -8,8 +8,9 @@ computer, players join with an invitation. Voice stays where it already is, for 
   assistant that only ever suggests. You can change every number, any time.
 - **For players** – build a character, get it reviewed, throw your own dice, see on the map what you can do on your
   turn, and keep notes about everything you have discovered.
-- **Between the evenings** – players can open their character while nobody hosts and suggest changes. When both are back,
-  the Dungeon Master sees what would change and approves it or comments. Until then the hero plays on as it is.
+- **Between the evenings** – players can open their character while nobody hosts and change everything about it: the build,
+  pictures, belongings, hit points, spell slots, notes. When both are back, the Dungeon Master sees what would change
+  and approves it or comments. Until then the hero plays on as it is.
 - **Your character stays yours** – a key on your computer proves who you are and never leaves it. The Dungeon Master can
   unlock a character, for example for a player with a new computer.
 - **Reviews that show what is new** – the Dungeon Master comments on a character, the player answers, and the next review

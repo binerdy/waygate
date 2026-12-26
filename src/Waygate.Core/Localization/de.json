@@ -981,6 +981,7 @@
     "Use another service": "Anderen Dienst verwenden",
     "Use these values": "Diese Werte verwenden",
     "Use {0}": "{0} verwenden",
+    "Uses spent": "Verbrauchte Anwendungen",
     "Version {0}": "Version {0}",
     "Very easy": "Sehr leicht",
     "Victory!": "Sieg!",
@@ -1356,7 +1357,6 @@
     "Only PNG, JPEG, GIF and WebP pictures are supported.": "Nur PNG-, JPEG-, GIF- und WebP-Bilder werden unterstützt.",
     "Only the Dungeon Master can do this.": "Das kann nur der Dungeon Master.",
     "Pictures can be up to 25 MB.": "Bilder dürfen höchstens 25 MB groß sein.",
-    "Pictures can only be added while connected.": "Bilder können nur bei bestehender Verbindung hinzugefügt werden.",
     "Resolve the open comments first.": "Erledige zuerst die offenen Kommentare.",
     "Saved": "Geschafft",
     "Shown: {0}": "Gezeigt: {0}",
@@ -1732,6 +1732,7 @@
     "The program for the local AI is missing. Set it up again in the settings.": "Das Programm für die lokale KI fehlt. Richte sie in den Einstellungen neu ein.",
     "The programs for the local AI could not be found. Check the internet connection and try again.": "Die Programme für die lokale KI wurden nicht gefunden. Prüfe die Internetverbindung und versuche es noch einmal.",
     "There is no local AI for this kind of computer yet.": "Für diese Art Computer gibt es noch keine lokale KI.",
-    "Waygate is being closed.": "Waygate wird gerade geschlossen."
+    "Waygate is being closed.": "Waygate wird gerade geschlossen.",
+    "A picture you added offline was not accepted: {0}": "Ein Bild, das du offline hinzugefügt hast, wurde nicht übernommen: {0}"
   }
 }

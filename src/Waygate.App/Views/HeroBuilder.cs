@@ -477,7 +477,7 @@ public sealed partial class HeroBuilder : UserControl
     {
         var hero = this.game.State.Get<Character>(this.Hero.Id) ?? this.Hero;
         var known = this.game.State.Get<HeroChange>(this.changeId);
-        var differences = HeroComparison.Between(hero, known is null ? this.Hero : HeroMerge.Apply(hero, known.Base, this.Hero), this.Pack);
+        var differences = HeroComparison.Between(hero, known is null ? this.Hero : HeroMerge.Apply(hero, known.Base, this.Hero), this.Pack, true);
         var isOnline = this.game.Session.Status == ConnectionStatus.Online;
         var isSent = known is { IsWaiting: true };
         return Ui.Column(12,
@@ -533,14 +533,18 @@ public sealed partial class HeroBuilder : UserControl
         }
     }
 
-    private StackPanel Submission() => Ui.Column(6, Ui.Primary(Tr("Send for review"), async () =>
+    private StackPanel Submission() => this.Hero.Status == CharacterStatus.Submitted
+        ? Ui.Column(6, Ui.Text(Tr("Saved on this computer. Your Dungeon Master gets it as soon as you are both connected.")))
+        : Ui.Column(6, Ui.Primary(Tr("Send for review"), this.SubmitAsync, Glyph.Send), Ui.Soft(Tr("Changes are saved while you type. You may send it with open points; your Dungeon Master decides."), 12));
+
+    private async Task SubmitAsync()
     {
         await this.draft.FlushAsync();
         if ((await this.game.SendAsync(new SubmitCharacter(this.Hero.Id))).IsAccepted)
         {
             Toaster.Say(Tr("Your Dungeon Master will have a look."));
         }
-    }, Glyph.Send), Ui.Soft(Tr("Changes are saved while you type. You may send it with open points; your Dungeon Master decides."), 12));
+    }
 
     private async Task AskAssistantAsync(string question)
     {

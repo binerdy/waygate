@@ -120,7 +120,7 @@ public sealed partial class CampaignView : UserControl
     private Border Header()
     {
         var name = new Live(this.game, () => LiveKey.Of(this.game.State.Info.Name), this.Title);
-        var status = new Live(this.game, () => LiveKey.Of(this.game.Session.Status, SeatRow.KeyOf(this.game)), this.Status);
+        var status = new Live(this.game, () => LiveKey.Of(this.game.IsAlone, this.IsWaiting, SeatRow.KeyOf(this.game)), this.Status);
         var heroes = new Live(this.game, () => LiveKey.Of(this.game.OwnHeroes.Select(h => h.Name), this.game.Hero?.Id), this.HeroSwitch);
         var bar = Ui.Columns("Auto,*,Auto,Auto,Auto,Auto", 12,
             Ui.IconButton(Glyph.Home, Tr("Back to the start page"), this.LeaveAsync),
@@ -161,7 +161,7 @@ public sealed partial class CampaignView : UserControl
         _ when this.game.IsDungeonMaster => SeatRow.Build(this.game),
         ConnectionStatus.Online => SeatRow.Build(this.game),
         ConnectionStatus.WaitingForApproval => Ui.Row(6, Ui.Chip(Tr("Waiting for the Dungeon Master"))),
-        _ => Ui.Row(6, Ui.Chip(Tr("Offline – trying to reconnect"), "DangerBrush", "OnAccentBrush")),
+        _ => Ui.Row(6, Ui.Chip(Tr("Offline – trying to reconnect"), "DangerBrush", "OnAccentBrush"), SeatRow.OwnSeat(this.game)),
     };
 
     private Border Rail() => new()

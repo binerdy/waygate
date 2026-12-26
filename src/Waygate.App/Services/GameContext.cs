@@ -84,6 +84,9 @@ public sealed class GameContext : IAsyncDisposable
 
     public IReadOnlyList<Character> OwnHeroes => [.. this.State.All<Character>().Where(c => c.IsActive && c.MemberId == this.Session.MemberId && !this.IsDungeonMaster).OrderBy(c => c.Name, StringComparer.CurrentCulture)];
 
+    // The player goes on without the Dungeon Master, who then decides about everything that was changed.
+    public bool IsAlone => !this.IsDungeonMaster && this.Session.Status != ConnectionStatus.Online;
+
     public Character? Hero
     {
         get
@@ -158,6 +161,8 @@ public sealed class GameContext : IAsyncDisposable
     public Task<ImageSource?> ImageAsync(string id) => RememberAsync(this.images, id, async () => await this.PictureBytesAsync(id) is { } bytes ? await DecodeAsync(bytes) : null);
 
     public Task<ImageSource?> FaceAsync(string id) => RememberAsync(this.faces, id, async () => await this.PictureBytesAsync(id) is { } bytes && await Task.Run(() => PictureShelf.Face(bytes, FaceSide)) is { } face ? await DecodeAsync(face) : null);
+
+    public bool IsOpen(Character hero) => hero.Status is CharacterStatus.Draft or CharacterStatus.ChangesRequested || (this.Session as RemoteSession)?.IsHandedInLater(hero.Id) == true;
 
     public async Task<string> AddPictureAsync(byte[] content, string name)
     {
