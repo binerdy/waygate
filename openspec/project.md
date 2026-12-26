@@ -112,7 +112,7 @@ Code style, testing strategy and CUPID follow Idefix `openspec/project.md`.
 
 ### Git Workflow
 - Work happens on `develop`. A merge into `main` builds Windows, macOS and Linux and publishes a release
-  named `<date>-<build id>`, for example `2026-12-24-17`.
+  named `<date>.<build id>`, for example `2026-12-24.17`.
 - Commits are authored only as `Binerdy`, without co-author trailers or
   tool-generated footers.
 - Rename files with `git mv`, committing the pure rename separately from content changes.

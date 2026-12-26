@@ -21,7 +21,7 @@ jobs:
       # Velopack only accepts semantic versions, so the package carries the same date and build id as numbers.
       - id: version
         run: |
-          echo "tag=$(date -u +%Y-%m-%d)-${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          echo "tag=$(date -u +%Y-%m-%d).${{ github.run_number }}" >> "$GITHUB_OUTPUT"
           echo "package=$(date -u +%Y.%-m%d).${{ github.run_number }}" >> "$GITHUB_OUTPUT"
 
   pack:
@@ -75,7 +75,7 @@ jobs:
         run: >
           gh release create "${{ needs.version.outputs.tag }}" releases/* bundles/*
           --repo "${{ github.repository }}" --target "${{ github.sha }}"
-          --title "${{ needs.version.outputs.tag }}" --generate-notes
+          --title "${{ needs.version.outputs.tag }}" --generate-notes --latest
 
   # GitHub sometimes has no macOS machine for hours, so its package joins the finished release.
   macos:

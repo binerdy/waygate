@@ -104,7 +104,7 @@ dotnet test --solution Waygate.slnx
 dotnet run --project src/Waygate.App
 ```
 
-Work happens on `develop`. Merging into `main` publishes a release named `<date>-<build id>`.
+Work happens on `develop`. Merging into `main` publishes a release named `<date>.<build id>`.
 
 ## Licence and credits
 
