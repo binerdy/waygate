@@ -22,10 +22,10 @@ public static class Files
         return file?.Path;
     }
 
-    public static async Task<string?> PickTargetAsync(string name, string extension)
+    public static async Task<string?> PickTargetAsync(string name, string extension, string kind)
     {
         var picker = new FileSavePicker { SuggestedStartLocation = PickerLocationId.DocumentsLibrary, SuggestedFileName = name };
-        picker.FileTypeChoices.Add(Tr("Waygate campaign"), [extension]);
+        picker.FileTypeChoices.Add(kind, [extension]);
         var file = await picker.PickSaveFileAsync();
         return file?.Path;
     }

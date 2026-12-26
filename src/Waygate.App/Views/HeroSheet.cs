@@ -1,4 +1,5 @@
-﻿using Waygate.App.Services;
+﻿using Waygate.App.Printing;
+using Waygate.App.Services;
 using Waygate.App.Toolkit;
 using Waygate.Core.Battles;
 using Waygate.Core.Characters;
@@ -62,9 +63,10 @@ public sealed partial class HeroSheet : UserControl
         }
 
         var sheet = this.game.SheetOf(hero);
-        var head = Ui.Columns("120,*", 18,
+        var head = Ui.Columns("120,*,Auto", 18,
             new PictureView(this.game, hero.PortraitId).At(width: 120, height: 140),
-            Ui.Column(8, Ui.Title(hero.Name), Ui.Soft(Tr($"Level {hero.Level} {sheet.Species?.Name} {sheet.Class?.Name}") + (sheet.Subclass is { } sub ? $" · {sub.Name}" : string.Empty), 15), hero.Status == CharacterStatus.Submitted ? Ui.Chip(Tr("In review")).Align(HorizontalAlignment.Left) : null, this.Part(this.Health)));
+            Ui.Column(8, Ui.Title(hero.Name), Ui.Soft(Tr($"Level {hero.Level} {sheet.Species?.Name} {sheet.Class?.Name}").Trim() + (sheet.Subclass is { } sub ? $" · {sub.Name}" : string.Empty), 15), hero.Status == CharacterStatus.Submitted ? Ui.Chip(Tr("In review")).Align(HorizontalAlignment.Left) : null, this.Part(this.Health)),
+            Ui.Button(Tr("Save as PDF"), () => HeroExport.SaveAsync(this.game, [this.Hero ?? hero]), Glyph.Print).Tip(Tr("To print and play at one table.")).Align(HorizontalAlignment.Right, VerticalAlignment.Top));
         var left = Ui.Column(16, this.Part(this.Numbers), this.Part(this.Skills));
         var right = Ui.Column(16, this.Part(this.Magic), this.Part(this.Actions), this.Part(this.Conditions), this.Inventory(hero), this.Gifts(hero), this.Part(Features), this.Part(this.Story));
         var column = Ui.Column(18, Ui.Card(head), Ui.Columns("300,*", 16, left, right));

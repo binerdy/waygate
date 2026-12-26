@@ -30,6 +30,7 @@ public static class Glyph
     public const string Person = "\uE77B";
     public const string Picture = "\uE8B9";
     public const string Play = "\uE768";
+    public const string Print = "\uE749";
     public const string Refresh = "\uE72C";
     public const string Rules = "\uE82D";
     public const string Search = "\uE721";

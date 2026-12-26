@@ -59,7 +59,7 @@ public sealed partial class CampaignSettingsPage : UserControl
     {
         var withPlaythroughs = true;
         var form = Ui.Column(10, Ui.Tick(Tr("With all playthroughs"), withPlaythroughs, on => withPlaythroughs = on), Ui.Soft(Tr("Leave them out to give the campaign to somebody else. Playthroughs contain your players' heroes, notes and the invitation.")));
-        if (await Ask.ShowAsync(Tr("Save a copy"), form.At(width: 420), Tr("Save")) && await Services.Files.PickTargetAsync(this.game.State.Info.Name, CampaignStore.Extension) is { } path)
+        if (await Ask.ShowAsync(Tr("Save a copy"), form.At(width: 420), Tr("Save")) && await Services.Files.PickTargetAsync(this.game.State.Info.Name, CampaignStore.Extension, Tr("Waygate campaign")) is { } path)
         {
             await Task.Run(() => store.CopyTo(path, withPlaythroughs));
             Toaster.Say(Tr("Saved. The file contains everything, including pictures."));

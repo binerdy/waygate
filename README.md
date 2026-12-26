@@ -14,6 +14,8 @@ computer, players join with an invitation. Voice stays where it already is, for 
   unlock a character, for example for a player with a new computer.
 - **Reviews that show what is new** – the Dungeon Master comments on a character, the player answers, and the next review
   starts with everything that is different since then.
+- **Meeting in person?** – save one character or the whole party as a PDF: a sheet with boxes to fill in, attacks,
+  spells with their full text, belongings and the story.
 - **Decide fast** – when it is your turn to roll, attack or react, you see your options as a graph: every way open to
   you, what helps, and what it changes. Feats, class features, spells and items speak up by themselves when their moment
   comes, and the Dungeon Master can give a hero or an item a trigger of its own.

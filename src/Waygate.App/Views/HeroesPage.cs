@@ -1,4 +1,5 @@
-﻿using Waygate.App.Services;
+﻿using Waygate.App.Printing;
+using Waygate.App.Services;
 using Waygate.App.Toolkit;
 using Waygate.Core.Campaigns;
 using Waygate.Core.Characters;
@@ -84,7 +85,8 @@ public sealed partial class HeroesPage : UserControl
                 {
                     await this.game.SendAsync(new GrantLevel([.. all]));
                 }
-            }, Glyph.Star));
+            }, Glyph.Star),
+            Ui.IconButton(Glyph.Print, Tr("Save all characters as one PDF, to print and play at one table"), () => HeroExport.SaveAsync(this.game, [.. this.game.Heroes])));
         var rows = new Live(this.game, () => LiveKey.Of(this.game.State.All<Character>(), this.game.State.All<HeroChange>(), this.game.State.All<Member>().Select(m => m.Name)), this.Rows);
         return Ui.Scroll(Ui.Column(18, Ui.Columns("*,Auto", 12, Ui.Title(Tr("Heroes")), tools), rows), 24);
     }
@@ -148,6 +150,7 @@ public sealed partial class HeroesPage : UserControl
 
         Add(Tr("Short rest"), () => this.game.SendAsync(new TakeRest(RestKind.ShortRest, [hero.Id])));
         Add(Tr("Long rest"), () => this.game.SendAsync(new TakeRest(RestKind.LongRest, [hero.Id])));
+        Add(Tr("Save as PDF"), () => HeroExport.SaveAsync(this.game, [hero]));
         Add(Tr("Remove"), async () =>
         {
             if (await Ask.ConfirmAsync(Tr($"Remove {hero.Name}?"), Tr("The character leaves the campaign. You can undo this."), Tr("Remove")))
