@@ -7,8 +7,8 @@ using Waygate.Core.Dice;
 using Waygate.Core.Localization;
 using Waygate.Core.Table;
 using Waygate.Infrastructure.Ai;
-using Waygate.Infrastructure.LocalAi;
 using Waygate.Infrastructure.Hosting;
+using Waygate.Infrastructure.LocalAi;
 
 namespace Waygate.App.Views;
 
