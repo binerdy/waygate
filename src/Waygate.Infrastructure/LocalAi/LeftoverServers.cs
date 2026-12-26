@@ -23,13 +23,14 @@ internal static class LeftoverServers
             return;
         }
 
-        using var self = Process.GetCurrentProcess();
+        var self = Path.GetFileName(Environment.ProcessPath);
         foreach (var note in Directory.GetFiles(runFolder, "*" + Ending))
         {
             var owner = int.TryParse(File.ReadAllText(note), CultureInfo.InvariantCulture, out var id) ? Find(id) : null;
             using (owner)
             {
-                if (owner is not null && PathOf(owner) == PathOf(self))
+                // Only the name counts: an AppImage runs from a new folder at every start.
+                if (owner is not null && PathOf(owner) is { } running && Path.GetFileName(running) == self)
                 {
                     continue;
                 }
@@ -62,10 +63,16 @@ internal static class LeftoverServers
     {
         try
         {
+            if (OperatingSystem.IsLinux())
+            {
+                // The main module is only the first file in memory there, which need not be the program.
+                return File.ResolveLinkTarget(string.Create(CultureInfo.InvariantCulture, $"/proc/{process.Id}/exe"), false)?.FullName;
+            }
+
             // Windows may answer with a short name such as PROGRA~1, which the full path resolves.
             return process.MainModule?.FileName is { } path ? Path.GetFullPath(path) : null;
         }
-        catch (Exception exception) when (exception is Win32Exception or InvalidOperationException)
+        catch (Exception exception) when (exception is Win32Exception or InvalidOperationException or IOException or UnauthorizedAccessException)
         {
             return null;
         }
