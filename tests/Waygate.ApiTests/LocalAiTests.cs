@@ -120,7 +120,7 @@ public sealed class LocalAiTests : IDisposable
         Assert.Equal(["b1", "b2"], this.Versions());
 
         using var answer = await this.AskAsync(LocalUse.Texts);
-        Assert.Contains("b2", this.runner.Started[^1].Program, StringComparison.Ordinal);
+        Assert.Contains("b2", FakeLocalRunner.FoldersOf(this.runner.Started[^1].Program));
         Assert.Equal(["b2"], this.Versions());
     }
 
@@ -135,7 +135,7 @@ public sealed class LocalAiTests : IDisposable
 
         using var answer = await this.AskAsync(LocalUse.Texts);
 
-        Assert.Contains("b1", this.runner.Started[^1].Program, StringComparison.Ordinal);
+        Assert.Contains("b1", FakeLocalRunner.FoldersOf(this.runner.Started[^1].Program));
         this.time.Pass(TimeSpan.FromDays(8));
         await this.service.UpdateAsync(Stop);
         Assert.Equal(["b1"], this.Versions());

@@ -11,11 +11,14 @@ internal sealed class FakeLocalRunner : ILocalRunner
 
     public string NotStarting { get; set; } = "none";
 
-    public Task<bool> CanRunAsync(string program, CancellationToken cancellationToken) => Task.FromResult(!program.Contains(this.Broken, StringComparison.Ordinal));
+    // The random name of the test folder may contain a version such as "b2", so only whole folder names count.
+    public static string[] FoldersOf(string program) => program.Split(Path.DirectorySeparatorChar);
+
+    public Task<bool> CanRunAsync(string program, CancellationToken cancellationToken) => Task.FromResult(!FoldersOf(program).Contains(this.Broken));
 
     public Task<ILocalServer> StartAsync(LocalUse use, string program, IEnumerable<string> arguments, string runFolder, CancellationToken cancellationToken)
     {
-        if (program.Contains(this.NotStarting, StringComparison.Ordinal))
+        if (FoldersOf(program).Contains(this.NotStarting))
         {
             throw new RuleException("It did not start.");
         }
