@@ -1,5 +1,6 @@
 ﻿using System.Text;
 using Waygate.Core;
+using Waygate.Infrastructure.LocalAi;
 
 namespace Waygate.Infrastructure.Ai;
 
@@ -7,8 +8,10 @@ internal static class AiHttp
 {
     private const int MaxErrorBytes = 64 * 1024;
 
+    public static LocalAiHandler Local { get; } = new(new SocketsHttpHandler());
+
     // Every request has its own time limit; answers of local models can take minutes.
-    public static HttpClient Shared { get; } = new() { Timeout = Timeout.InfiniteTimeSpan };
+    public static HttpClient Shared { get; } = new(Local) { Timeout = Timeout.InfiniteTimeSpan };
 
     public static async Task<byte[]> SendAsync(HttpClient client, HttpRequestMessage request, string apiKey, int maxBytes, TimeSpan timeout, CancellationToken cancellationToken)
     {

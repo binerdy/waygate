@@ -1,5 +1,6 @@
 ﻿using System.Text.Json;
 using Waygate.Core;
+using Waygate.Infrastructure.LocalAi;
 using Waygate.Infrastructure.Storage;
 
 namespace Waygate.Infrastructure.Ai;
@@ -9,6 +10,7 @@ public sealed class PictureGenerator(HttpClient? httpClient = null)
     private const int MaxPromptLength = 4000;
     private const int MaxAnswerBytes = (PictureFormat.MaxBytes / 3 * 4) + (64 * 1024);
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan LocalTimeout = TimeSpan.FromMinutes(20);
 
     private readonly HttpClient client = httpClient ?? AiHttp.Shared;
 
@@ -34,7 +36,7 @@ public sealed class PictureGenerator(HttpClient? httpClient = null)
 
         // Simple local servers need a Content-Length, which JsonContent only sends once it is buffered.
         await request.Content.LoadIntoBufferAsync(cancellationToken);
-        var answer = await AiHttp.SendAsync(this.client, request, service.ApiKey, MaxAnswerBytes, RequestTimeout, cancellationToken);
+        var answer = await AiHttp.SendAsync(this.client, request, service.ApiKey, MaxAnswerBytes, settings.IsLocal(LocalUse.Pictures) ? LocalTimeout : RequestTimeout, cancellationToken);
         var picture = await this.ReadAsync(answer, service, cancellationToken);
         PictureFormat.Describe(picture, string.Empty);
         return picture;

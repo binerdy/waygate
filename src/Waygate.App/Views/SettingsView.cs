@@ -7,6 +7,7 @@ using Waygate.Core.Dice;
 using Waygate.Core.Localization;
 using Waygate.Core.Table;
 using Waygate.Infrastructure.Ai;
+using Waygate.Infrastructure.LocalAi;
 using Waygate.Infrastructure.Hosting;
 
 namespace Waygate.App.Views;
@@ -45,7 +46,7 @@ public static class SettingsView
             Ui.Section(Tr("Language"), Speech(services)),
             Ui.Section(Tr("Look and sound"), looks),
             Ui.Section(Tr("Your dice"), DicePicker(services, game)),
-            Ui.Section(Tr("AI"), AiForm(services)),
+            Ui.Section(Tr("AI"), AiPart(services)),
             Ui.Soft(Tr($"Waygate {AppVersion.Current}"), 12));
     }
 
@@ -114,41 +115,70 @@ public static class SettingsView
 
     private static TextBlock Center(TextBlock block) => block.Align(HorizontalAlignment.Center);
 
-    private static StackPanel AiForm(AppServices services)
+    private static StackPanel AiPart(AppServices services)
     {
-        void Change(Func<AiSettings, AiSettings> edit) => _ = services.ChangeAsync(s => s with { Ai = edit(s.Ai) });
+        var form = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch, IsTabStop = false };
+        LocalAiCard? local = null;
+        void Refresh() => form.Content = Ui.Column(12,
+            Ui.Soft(Tr("You can also use any OpenAI-compatible service, for texts, for pictures or for both. The key stays on this machine, encrypted for your account where the system supports it.")),
+            services.Settings.Ai.IsLocal(LocalUse.Texts) ? FromThisComputer(LocalUse.Texts) : TextService(services),
+            services.Settings.Ai.IsLocal(LocalUse.Pictures) ? FromThisComputer(LocalUse.Pictures) : PictureService(services));
+        Refresh();
+        local = new LocalAiCard(services, Refresh);
+        return Ui.Column(16, local, form);
+
+        Grid FromThisComputer(LocalUse use) => Ui.Columns("*,Auto", 8,
+            Ui.Text(use == LocalUse.Texts ? Tr("Texts come from the AI on this computer.") : Tr("Pictures come from the AI on this computer.")),
+            Ui.Button(Tr("Use another service"), async () =>
+            {
+                await services.ChangeAsync(s => s with { Ai = s.Ai.WithoutLocal(use) });
+                Refresh();
+                local?.Refresh();
+            }));
+    }
+
+    private static void Change(AppServices services, Func<AiSettings, AiSettings> edit) => _ = services.ChangeAsync(s => s with { Ai = edit(s.Ai) });
+
+    private static StackPanel TextService(AppServices services)
+    {
         var ai = services.Settings.Ai;
         var key = new PasswordBox { Password = ai.ApiKey, PlaceholderText = Tr("Empty for a local model"), Header = Ui.Soft(Tr("API key"), 12), CornerRadius = new CornerRadius(8) };
-        key.PasswordChanged += (_, _) => Change(a => a with { ApiKey = key.Password });
-        var chat = Ui.Input(ai.ChatModel, t => Change(a => a with { ChatModel = t.Trim() }), Tr("Model for texts"), header: Tr("Chat model"));
-        var picture = Ui.Input(ai.PictureModel, t => Change(a => a with { PictureModel = t.Trim() }), Tr("Optional"), header: Tr("Picture model"));
-        var pictureEndpoint = Ui.Input(ai.PictureEndpoint, t => Change(a => a with { PictureEndpoint = t.Trim() }), Tr("Empty for the same service as above"), header: Tr("Endpoint for pictures"));
-        var pictureKey = new PasswordBox { Password = ai.PictureApiKey, PlaceholderText = Tr("Only for a service of its own"), Header = Ui.Soft(Tr("API key for pictures"), 12), CornerRadius = new CornerRadius(8) };
-        pictureKey.PasswordChanged += (_, _) => Change(a => a with { PictureApiKey = pictureKey.Password });
-        var gemini = Ui.Button("Google Gemini", () => pictureEndpoint.Text = AiEndpoint.Gemini);
-        gemini.VerticalAlignment = VerticalAlignment.Bottom;
+        key.PasswordChanged += (_, _) => Change(services, a => a with { ApiKey = key.Password });
+        var model = Ui.Input(ai.ChatModel, t => Change(services, a => a with { ChatModel = t.Trim() }), Tr("Model for texts"), header: Tr("Chat model"));
         return Ui.Column(12,
-            Ui.Soft(Tr("Any OpenAI-compatible service works, including Ollama on your own computer. The key stays on this machine, encrypted for your account where the system supports it.")),
-            Ui.Input(ai.Endpoint, t => Change(a => a with { Endpoint = t.Trim() }), "https://api.openai.com/v1, http://localhost:11434/v1", header: Tr("Endpoint")),
+            Ui.Input(ai.Endpoint, t => Change(services, a => a with { Endpoint = t.Trim() }), "https://api.openai.com/v1, http://localhost:11434/v1", header: Tr("Endpoint")),
             key,
-            WithSearch(chat, Tr("Choose the chat model"), a => a),
-            Ui.Soft(Tr("Pictures can come from another provider with a key of its own. The key above is never sent there.")),
-            Ui.Columns("*,Auto", 8, pictureEndpoint, gemini),
-            pictureKey,
-            WithSearch(picture, Tr("Choose the picture model"), a => a.ForPictures));
+            WithSearch(services, model, Tr("Choose the chat model"), a => a));
+    }
 
-        Grid WithSearch(TextBox box, string title, Func<AiSettings, AiSettings> service)
+    private static StackPanel PictureService(AppServices services)
+    {
+        var ai = services.Settings.Ai;
+        var hasLocalTexts = ai.IsLocal(LocalUse.Texts);
+        var endpoint = Ui.Input(ai.PictureEndpoint, t => Change(services, a => a with { PictureEndpoint = t.Trim() }), hasLocalTexts ? "https://api.openai.com/v1" : Tr("Empty for the same service as above"), header: Tr("Endpoint for pictures"));
+        var gemini = Ui.Button("Google Gemini", () => endpoint.Text = AiEndpoint.Gemini);
+        gemini.VerticalAlignment = VerticalAlignment.Bottom;
+        var key = new PasswordBox { Password = ai.PictureApiKey, PlaceholderText = Tr("Only for a service of its own"), Header = Ui.Soft(Tr("API key for pictures"), 12), CornerRadius = new CornerRadius(8) };
+        key.PasswordChanged += (_, _) => Change(services, a => a with { PictureApiKey = key.Password });
+        var model = Ui.Input(ai.PictureModel, t => Change(services, a => a with { PictureModel = t.Trim() }), Tr("Optional"), header: Tr("Picture model"));
+        return Ui.Column(12,
+            hasLocalTexts ? null : Ui.Soft(Tr("Pictures can come from another provider with a key of its own. The key above is never sent there.")),
+            Ui.Columns("*,Auto", 8, endpoint, gemini),
+            key,
+            WithSearch(services, model, Tr("Choose the picture model"), a => a.ForPictures));
+    }
+
+    private static Grid WithSearch(AppServices services, TextBox box, string title, Func<AiSettings, AiSettings> service)
+    {
+        var search = Ui.Button(Tr("Choose…"), async () =>
         {
-            var search = Ui.Button(Tr("Choose…"), async () =>
+            var models = await new ModelCatalog().ListAsync(service(services.Settings.Ai));
+            if (await Ask.ChooseAsync(title, models, box.Text, Tr("No model found.")) is { } model)
             {
-                var models = await new ModelCatalog().ListAsync(service(services.Settings.Ai));
-                if (await Ask.ChooseAsync(title, models, box.Text, Tr("No model found.")) is { } model)
-                {
-                    box.Text = model;
-                }
-            }, Glyph.Search);
-            search.VerticalAlignment = VerticalAlignment.Bottom;
-            return Ui.Columns("*,Auto", 8, box, search);
-        }
+                box.Text = model;
+            }
+        }, Glyph.Search);
+        search.VerticalAlignment = VerticalAlignment.Bottom;
+        return Ui.Columns("*,Auto", 8, box, search);
     }
 }

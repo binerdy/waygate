@@ -20,6 +20,7 @@ public sealed class AppServices
         this.Packs = packs;
         this.Campaigns = new CampaignLibrary(DataDirectory) { NameFirstPlaythrough = () => Tr("Playthrough 1") };
         this.Sounds.IsOn = settings.HasSound;
+        this.LocalAi = new LocalAiDesk(this);
     }
 
     // A second instance with its own data makes it possible to try both roles on one machine.
@@ -37,6 +38,8 @@ public sealed class AppServices
     public Updates Updates { get; } = new();
 
     public TunnelProgram Tunnel { get; } = new(Path.Combine(DataDirectory, "tools"), TunnelRelease.ForThisComputer, new HttpClient());
+
+    public LocalAiDesk LocalAi { get; }
 
     public BundleShelf Bundles { get; } = new(Path.Combine(DataDirectory, "bundles"), new HttpClient());
 

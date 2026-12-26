@@ -43,7 +43,9 @@ public sealed partial class WaygateApplication : Application
         var shell = new ShellView(services);
         this.window.Content = shell;
         this.window.Closed += async (_, _) => await shell.CloseAsync();
+        this.window.Closed += (_, _) => services.LocalAi.Dispose();
         this.window.Activate();
+        _ = services.LocalAi.WatchAsync();
         await services.Updates.WatchAsync();
     }
 }

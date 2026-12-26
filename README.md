@@ -77,8 +77,14 @@ things over from another campaign.
 
 ## AI is optional
 
-Enter any OpenAI-compatible endpoint under **Settings**, hosted or local (for example Ollama). Pictures can come from
-another provider with a key of its own, for example Google Gemini. The keys stay on your computer: encrypted on Windows,
+The easy way is **AI on this computer** under **Settings**: one click loads
+[llama.cpp](https://github.com/ggml-org/llama.cpp) for texts and
+[stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) for pictures (both MIT) with a model for each
+(Gemma 4 and FLUX.2 klein 4B, both Apache 2.0). Every file is checked before it is used, the programs run only while they
+are needed, and new versions come by themselves.
+
+Or enter any OpenAI-compatible endpoint, hosted or local. Texts and pictures can come from different providers, each with
+a key of its own, for example pictures from Google Gemini. The keys stay on your computer: encrypted on Windows,
 in a file only you can read elsewhere.
 
 The Dungeon Master and every player have an **Assistant** of their own. It knows only what its owner may see, and it only
